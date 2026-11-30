@@ -18,6 +18,20 @@ public actor SyntheticFrameSource: FrameSource {
         public var seeingJitter = 0.6
         public var noise = 3.0
         public var framesPerSecond = 10.0
+        /// Shadow movement per full turn of tightening each secondary screw, pixels at zoom 1.
+        /// Three directions 120° apart, rotated arbitrarily like a phone in an adapter.
+        public var screwResponses: [ScrewID: Point2] = SyntheticFrameSource.Scene.defaultScrewResponses
+
+        public static let defaultScrewResponses: [ScrewID: Point2] = {
+            let magnitude = 16.0 // 1/8 turn ≈ 2 px
+            let base = 100.0 * .pi / 180
+            var r: [ScrewID: Point2] = [:]
+            for (k, id) in ScrewID.allCases.enumerated() {
+                let a = base + Double(k) * 2 * .pi / 3
+                r[id] = Point2(cos(a), sin(a)) * magnitude
+            }
+            return r
+        }()
 
         public init() {}
     }
@@ -46,8 +60,14 @@ public actor SyntheticFrameSource: FrameSource {
     /// Moves the star in the field (used by the simulated mount).
     public func moveStar(by delta: Point2) { scene.starOffset = scene.starOffset + delta }
 
-    /// Moves the shadow (used to simulate secondary-mirror screw turns).
+    /// Moves the shadow directly.
     public func moveShadow(by delta: Point2) { scene.shadowOffset = scene.shadowOffset + delta }
+
+    /// Simulates turning a secondary screw (positive = tighten).
+    public func turnScrew(_ screw: ScrewID, turns: Double) {
+        guard let r = scene.screwResponses[screw] else { return }
+        scene.shadowOffset = scene.shadowOffset + r * turns
+    }
 
     public func start(settings: CameraSettings) async throws -> FrameStreamStart {
         stopLoop()

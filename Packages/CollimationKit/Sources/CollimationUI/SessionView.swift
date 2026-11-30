@@ -20,11 +20,14 @@ public struct SessionView<S: ControlSurface>: View {
                     result: surface.latestResult,
                     estimate: surface.estimate,
                     framesPerSecond: surface.framesPerSecond,
-                    message: statusText
+                    message: statusText,
+                    isCollimated: surface.guidance.isCollimated
                 )
                 .frame(maxWidth: 460, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer()
+                GuidancePanel(surface: surface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 controlBar
             }
             .padding()
@@ -85,6 +88,24 @@ public struct SessionView<S: ControlSurface>: View {
             }
             .pickerStyle(.inline)
             Divider()
+            Section("Screws (\(surface.analysisMode == .coarse ? "Coarse" : "Fine"))") {
+                Button {
+                    surface.startScrewCalibration()
+                } label: {
+                    Label(surface.guidance.isCalibrated ? "Recalibrate Screws" : "Calibrate Screws", systemImage: "scope")
+                }
+                if surface.guidance.isCalibrated {
+                    Button(role: .destructive) {
+                        surface.clearScrewCalibration()
+                    } label: {
+                        Label("Clear Calibration", systemImage: "trash")
+                    }
+                }
+            }
+            Divider()
+            Toggle(isOn: Binding(get: { surface.soundCues }, set: { surface.setSoundCues($0) })) {
+                Label("Sound When Collimated", systemImage: "speaker.wave.2")
+            }
             Toggle(isOn: Binding(get: { surface.usesSimulatedStar }, set: { surface.setUsesSimulatedStar($0) })) {
                 Label("Simulated Star", systemImage: "sparkles")
             }

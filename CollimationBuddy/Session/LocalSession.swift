@@ -3,7 +3,7 @@ import CollimationUI
 import Foundation
 import Observation
 
-/// The scope-camera session: frames → analysis → smoothing → auto exposure.
+/// The scope-camera session: frames → analysis → smoothing → auto exposure → guidance.
 @MainActor
 @Observable
 final class LocalSession: ControlSurface {
@@ -18,6 +18,8 @@ final class LocalSession: ControlSurface {
     private(set) var usesSimulatedStar: Bool
     private(set) var framesPerSecond: Double = 0
     private(set) var statusMessage: String?
+    private(set) var guidance = GuidanceState()
+    private(set) var soundCues: Bool
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -30,11 +32,21 @@ final class LocalSession: ControlSurface {
     /// analyzed when the source was switched) is discarded instead of reaching the screen.
     @ObservationIgnored private var generation = 0
 
+    // Guidance
+    @ObservationIgnored private var calibrations: [AnalysisMode: ScrewCalibration]
+    @ObservationIgnored private var calibrator: ScrewCalibrator?
+    @ObservationIgnored private var detector = CollimationDetector()
+    @ObservationIgnored private let feedback = FeedbackPlayer()
+    /// Smoothed samples needed for one calibration measurement.
+    private static let calibrationSamples = 10
+
     private enum Keys {
         static let settings = "cameraSettings"
         static let autoExposure = "autoExposure"
         static let simulated = "useSimulatedStar"
         static let observingMode = "observingMode"
+        static let calibrations = "screwCalibrations"
+        static let soundCues = "soundCues"
     }
 
     init() {
@@ -49,7 +61,12 @@ final class LocalSession: ControlSurface {
         autoExposure = defaults.object(forKey: Keys.autoExposure) as? Bool ?? true
         cameraSettings = defaults.data(forKey: Keys.settings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
+        soundCues = defaults.object(forKey: Keys.soundCues) as? Bool ?? true
+        let saved = defaults.data(forKey: Keys.calibrations)
+            .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
+        calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
         source = Self.makeSource(simulated: simulated)
+        guidance = makeGuidance()
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
@@ -90,8 +107,10 @@ final class LocalSession: ControlSurface {
         latestResult = nil
         estimator.reset()
         estimate = nil
+        detector.reset()
         framesPerSecond = 0
         lastFrameTime = nil
+        guidance = makeGuidance()
         let source = self.source
         Task { await source.stop() }
     }
@@ -103,6 +122,9 @@ final class LocalSession: ControlSurface {
         analysisMode = mode
         estimator.reset()
         estimate = nil
+        detector.reset()
+        calibrator = nil // calibrations are per mode
+        guidance = makeGuidance()
     }
 
     func setObservingMode(_ mode: ObservingMode) {
@@ -154,6 +176,104 @@ final class LocalSession: ControlSurface {
         if wasRunning { start() }
     }
 
+    // MARK: Guidance
+
+    func startScrewCalibration() {
+        calibrator = ScrewCalibrator(mode: analysisMode)
+        estimator.reset()
+        estimate = nil
+        detector.reset()
+        guidance = makeGuidance()
+    }
+
+    func confirmScrewTurned() {
+        guard var cal = calibrator, case .awaitingTurn(let screw) = cal.phase else { return }
+        if let synthetic = source as? SyntheticFrameSource {
+            let turns = cal.step
+            Task { await synthetic.turnScrew(screw, turns: turns) }
+        }
+        cal.confirmTurn()
+        calibrator = cal
+        estimator.reset() // measure only frames taken after the turn
+        estimate = nil
+        guidance = makeGuidance()
+    }
+
+    func cancelScrewCalibration() {
+        calibrator = nil
+        guidance = makeGuidance()
+    }
+
+    func clearScrewCalibration() {
+        calibrations[analysisMode] = nil
+        persistCalibrations()
+        guidance = makeGuidance()
+    }
+
+    func setSoundCues(_ enabled: Bool) {
+        soundCues = enabled
+        UserDefaults.standard.set(enabled, forKey: Keys.soundCues)
+    }
+
+    func simulateScrewTurn(_ instruction: ScrewInstruction) {
+        guard let synthetic = source as? SyntheticFrameSource else { return }
+        Task { await synthetic.turnScrew(instruction.screw, turns: instruction.turns) }
+        estimator.reset() // the pattern just changed
+        estimate = nil
+    }
+
+    /// Advances the calibration wizard and the collimation detector after each frame.
+    private func updateGuidance() {
+        if var cal = calibrator, cal.phase.isMeasuring, let e = estimate,
+           e.sampleCount >= Self.calibrationSamples, e.confidence >= 0.35 {
+            cal.record(GuidanceSolver.errorVector(e))
+            estimator.reset()
+            estimate = nil
+            if let result = cal.result {
+                calibrations[result.mode] = result
+                persistCalibrations()
+                calibrator = nil
+                feedback.calibrationFinished()
+            } else {
+                calibrator = cal
+                feedback.step()
+            }
+        }
+        if calibrator == nil {
+            let became = detector.update(
+                estimate: estimate,
+                threshold: CollimationThresholds.threshold(for: analysisMode),
+                time: ProcessInfo.processInfo.systemUptime
+            )
+            if became { feedback.collimated(withSound: soundCues) }
+        }
+        guidance = makeGuidance()
+    }
+
+    private func makeGuidance() -> GuidanceState {
+        var g = GuidanceState(
+            mode: analysisMode,
+            isCalibrated: calibrations[analysisMode] != nil,
+            calibrationStep: ScrewCalibrator.step(for: analysisMode)
+        )
+        if let cal = calibrator {
+            g.calibrationPhase = cal.phase
+            g.measurementProgress = min(1, Double(estimate?.sampleCount ?? 0) / Double(Self.calibrationSamples))
+            return g
+        }
+        g.isCollimated = detector.isCollimated
+        if !g.isCollimated, let c = calibrations[analysisMode], let e = estimate, e.mode == analysisMode, e.sampleCount >= 5 {
+            g.instructions = GuidanceSolver.solve(error: GuidanceSolver.errorVector(e), calibration: c)
+        }
+        return g
+    }
+
+    private func persistCalibrations() {
+        if let data = try? JSONEncoder().encode(Array(calibrations.values)) {
+            UserDefaults.standard.set(data, forKey: Keys.calibrations)
+        }
+    }
+
     // MARK: Processing
 
     private func process(_ frame: CapturedFrame, generation gen: Int) async {
@@ -177,6 +297,7 @@ final class LocalSession: ControlSurface {
         }
         lastFrameTime = now
 
+        updateGuidance()
         runAutoExposure(result, now: now)
     }
 

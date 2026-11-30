@@ -26,16 +26,21 @@ public protocol ControlSurface: AnyObject, Observable {
     func setCameraSettings(_ settings: CameraSettings)
     func setAutoExposure(_ enabled: Bool)
     func setUsesSimulatedStar(_ enabled: Bool)
-}
 
-/// Thresholds for calling the scope collimated (tuned on real data in M6).
-public enum CollimationThresholds {
-    /// Coarse mode: shadow offset / ring radius.
-    public static let coarse = 0.015
-    /// Fine mode: relative ring brightness asymmetry.
-    public static let fine = 0.05
+    // MARK: Guidance (M3)
 
-    public static func threshold(for mode: AnalysisMode) -> Double {
-        mode == .coarse ? coarse : fine
-    }
+    /// Calibration wizard state, screw instructions and collimated state.
+    var guidance: GuidanceState { get }
+    /// Play a sound when the scope becomes collimated.
+    var soundCues: Bool { get }
+
+    func startScrewCalibration()
+    /// The user finished turning the screw the wizard asked for.
+    func confirmScrewTurned()
+    func cancelScrewCalibration()
+    /// Forgets the calibration for the current analysis mode.
+    func clearScrewCalibration()
+    func setSoundCues(_ enabled: Bool)
+    /// Simulated star only: performs a screw turn on the simulated telescope.
+    func simulateScrewTurn(_ instruction: ScrewInstruction)
 }

@@ -8,14 +8,16 @@ public struct StatusPanel: View {
     var estimate: RollingEstimator.Estimate?
     var framesPerSecond: Double
     var message: String?
+    var isCollimated: Bool
 
     public init(mode: AnalysisMode, result: AnalysisResult?, estimate: RollingEstimator.Estimate?,
-                framesPerSecond: Double, message: String?) {
+                framesPerSecond: Double, message: String?, isCollimated: Bool = false) {
         self.mode = mode
         self.result = result
         self.estimate = estimate
         self.framesPerSecond = framesPerSecond
         self.message = message
+        self.isCollimated = isCollimated
     }
 
     public var body: some View {
@@ -48,6 +50,7 @@ public struct StatusPanel: View {
     @ViewBuilder private var readout: some View {
         if let e = estimate, e.mode == mode {
             let ok = e.error < CollimationThresholds.threshold(for: mode)
+            let label = isCollimated ? "Collimated" : "Almost there…"
             VStack(alignment: .leading, spacing: 2) {
                 Text(mode == .coarse ? "Shadow offset" : "Ring asymmetry")
                     .font(.caption)
@@ -57,7 +60,7 @@ public struct StatusPanel: View {
                         .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(ok ? .green : .white)
                     if ok {
-                        Text("Looks collimated").font(.headline).foregroundStyle(.green)
+                        Text(label).font(.headline).foregroundStyle(.green)
                     }
                 }
                 ProgressView(value: e.confidence) {

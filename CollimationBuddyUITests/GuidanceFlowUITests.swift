@@ -1,0 +1,50 @@
+import XCTest
+
+/// Drives the scope-camera screen with the simulated star: calibrate the three screws,
+/// follow the instructions, and reach "Collimated".
+final class GuidanceFlowUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testCalibrateAndCollimateSimulatedStar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let calibrate = app.buttons["Calibrate"]
+        XCTAssertTrue(calibrate.waitForExistence(timeout: 30), "Uncalibrated panel should offer Calibrate")
+        snapshot(app, "1-uncalibrated")
+        calibrate.tap()
+
+        // Baseline is measured automatically; then each screw is "turned" with Done.
+        for screw in ["A", "B", "C"] {
+            let done = app.buttons["Done"]
+            XCTAssertTrue(done.waitForExistence(timeout: 90), "Wizard should ask to turn screw \(screw)")
+            if screw == "A" { snapshot(app, "2-turn-screw-A") }
+            done.tap()
+        }
+
+        // Calibration done: follow the instructions until the scope is collimated.
+        let collimated = app.staticTexts["Collimated"].firstMatch
+        let apply = app.buttons["Apply"].firstMatch
+        XCTAssertTrue(apply.waitForExistence(timeout: 90), "Instructions should appear after calibration")
+        snapshot(app, "3-instructions")
+        for _ in 0..<12 where !collimated.exists {
+            if apply.waitForExistence(timeout: 20) {
+                apply.tap()
+            }
+        }
+        XCTAssertTrue(collimated.waitForExistence(timeout: 60), "Should reach Collimated")
+        snapshot(app, "4-collimated")
+    }
+
+    @MainActor
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

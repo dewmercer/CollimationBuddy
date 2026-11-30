@@ -53,6 +53,22 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
+    scheme:
+      testTargets:
+        - CollimationBuddyUITests
+
+  CollimationBuddyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - CollimationBuddyUITests
+    dependencies:
+      - target: CollimationBuddy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dewmercer.CollimationBuddyUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
 
   CollimationBuddyMac:
     type: application
