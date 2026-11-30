@@ -10,15 +10,15 @@ struct ScopeCameraView: View {
     var body: some View {
         SessionView(surface: session)
             .onAppear {
-                session.start()
+                session.activate()
                 UIApplication.shared.isIdleTimerDisabled = true
             }
             .onDisappear {
-                session.stop()
+                session.deactivate()
                 UIApplication.shared.isIdleTimerDisabled = false
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { session.start() } else if phase == .background { session.stop() }
+                if phase == .active { session.activate() } else if phase == .background { session.deactivate() }
             }
     }
 }

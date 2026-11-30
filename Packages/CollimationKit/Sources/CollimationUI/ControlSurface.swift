@@ -1,5 +1,6 @@
 import CollimationCore
 import Observation
+import RemoteLink
 
 /// Everything the session UI shows and can change. Implemented by the local session on the
 /// scope-camera iPhone, and (in M4) by a remote session that mirrors it over the network,
@@ -20,6 +21,8 @@ public protocol ControlSurface: AnyObject, Observable {
     var framesPerSecond: Double { get }
     /// An error or notice to show the user (e.g. camera unavailable).
     var statusMessage: String? { get }
+    /// Remotes connected to the scope camera.
+    var remoteViewers: Int { get }
 
     func setAnalysisMode(_ mode: AnalysisMode)
     func setObservingMode(_ mode: ObservingMode)

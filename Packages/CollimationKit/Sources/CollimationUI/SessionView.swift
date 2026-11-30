@@ -4,10 +4,16 @@ import SwiftUI
 /// The main collimation screen: live image, overlay, readout and controls.
 public struct SessionView<S: ControlSurface>: View {
     let surface: S
+    /// Remote only: the scope camera's name, shown next to the Disconnect button.
+    var connectedTo: String?
+    /// Remote only: ends the connection to the scope camera.
+    var onDisconnect: (() -> Void)?
     @State private var showControls = false
 
-    public init(surface: S) {
+    public init(surface: S, connectedTo: String? = nil, onDisconnect: (() -> Void)? = nil) {
         self.surface = surface
+        self.connectedTo = connectedTo
+        self.onDisconnect = onDisconnect
     }
 
     public var body: some View {
@@ -15,16 +21,22 @@ public struct SessionView<S: ControlSurface>: View {
             LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate)
                 .ignoresSafeArea()
             VStack {
-                StatusPanel(
-                    mode: surface.analysisMode,
-                    result: surface.latestResult,
-                    estimate: surface.estimate,
-                    framesPerSecond: surface.framesPerSecond,
-                    message: statusText,
-                    isCollimated: surface.guidance.isCollimated
-                )
-                .frame(maxWidth: 460, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .top, spacing: 12) {
+                    StatusPanel(
+                        mode: surface.analysisMode,
+                        result: surface.latestResult,
+                        estimate: surface.estimate,
+                        framesPerSecond: surface.framesPerSecond,
+                        message: statusText,
+                        isCollimated: surface.guidance.isCollimated,
+                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0
+                    )
+                    .frame(maxWidth: 460, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let onDisconnect {
+                        disconnectButton(onDisconnect)
+                    }
+                }
                 Spacer()
                 GuidancePanel(surface: surface)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,6 +89,26 @@ public struct SessionView<S: ControlSurface>: View {
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    /// Remote only: who we are connected to, and a way out.
+    private func disconnectButton(_ action: @escaping () -> Void) -> some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            Button(role: .destructive, action: action) {
+                Label("Disconnect", systemImage: "xmark.circle.fill")
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .buttonStyle(.bordered)
+            if let connectedTo {
+                Label(connectedTo, systemImage: "dot.radiowaves.left.and.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(8)
+        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+    }
+
     /// Session settings: observing mode (night sky / artificial star) and the simulated star.
     private var settingsMenu: some View {
         Menu {
@@ -109,6 +141,7 @@ public struct SessionView<S: ControlSurface>: View {
             Toggle(isOn: Binding(get: { surface.usesSimulatedStar }, set: { surface.setUsesSimulatedStar($0) })) {
                 Label("Simulated Star", systemImage: "sparkles")
             }
+
         } label: {
             Label("Settings", systemImage: "gearshape")
                 .labelStyle(.iconOnly)

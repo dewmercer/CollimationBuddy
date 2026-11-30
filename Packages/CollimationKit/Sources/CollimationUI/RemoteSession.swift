@@ -1,0 +1,173 @@
+import CollimationCore
+import Foundation
+import Observation
+import RemoteLink
+
+/// A `ControlSurface` that mirrors a scope camera over the network and forwards actions to it.
+@MainActor
+@Observable
+public final class RemoteSession: ControlSurface {
+    public enum Connection: Equatable {
+        case connecting
+        case connected
+        case disconnected(String?)
+    }
+
+    public let hostName: String
+    public private(set) var connection: Connection = .connecting
+
+    public private(set) var latestImage: LumaImage?
+    public private(set) var latestResult: AnalysisResult?
+    public private(set) var estimate: RollingEstimator.Estimate?
+    public private(set) var analysisMode: AnalysisMode = .coarse
+    public private(set) var observingMode: ObservingMode = .night
+    public private(set) var cameraSettings: CameraSettings = .default
+    public private(set) var cameraCapabilities: CameraCapabilities?
+    public private(set) var autoExposure = true
+    public private(set) var usesSimulatedStar = false
+    public private(set) var framesPerSecond: Double = 0
+    public private(set) var statusMessage: String?
+    public private(set) var guidance = GuidanceState()
+    public private(set) var soundCues = true
+    public private(set) var remoteViewers = 0
+
+    /// Called once when the connection ends.
+    @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
+
+    @ObservationIgnored private let client: RemoteClient
+    @ObservationIgnored private var eventTask: Task<Void, Never>?
+    /// Ignore echoed camera settings briefly after a local change, so sliders don't jump back.
+    @ObservationIgnored private var lastLocalCameraChange = Date.distantPast
+
+    public init(host: DiscoveredHost, deviceName: String) {
+        hostName = host.name
+        client = RemoteClient(host: host, deviceName: deviceName)
+        statusMessage = "Connecting to \(host.name)…"
+    }
+
+    public func connect() {
+        guard eventTask == nil else { return }
+        let events = client.events
+        client.start()
+        eventTask = Task { [weak self] in
+            for await event in events {
+                self?.handle(event)
+            }
+        }
+    }
+
+    public func disconnect() {
+        client.cancel()
+    }
+
+    private func handle(_ event: RemoteClient.Event) {
+        switch event {
+        case .connected:
+            connection = .connected
+            statusMessage = nil
+        case .state(let s):
+            apply(s)
+        case .frame(let image, let header):
+            latestImage = image
+            latestResult = header.result
+        case .disconnected(let reason):
+            connection = .disconnected(reason)
+            eventTask = nil
+            onDisconnected?(reason)
+            onDisconnected = nil
+        }
+    }
+
+    private func apply(_ s: SessionState) {
+        analysisMode = s.analysisMode
+        observingMode = s.observingMode
+        if Date().timeIntervalSince(lastLocalCameraChange) > 0.6 {
+            cameraSettings = s.cameraSettings
+        }
+        cameraCapabilities = s.cameraCapabilities
+        autoExposure = s.autoExposure
+        usesSimulatedStar = s.usesSimulatedStar
+        framesPerSecond = s.framesPerSecond
+        statusMessage = s.statusMessage
+        estimate = s.estimate
+        guidance = s.guidance
+        soundCues = s.soundCues
+        remoteViewers = s.remoteViewers
+        if !s.isCapturing {
+            latestImage = nil
+            latestResult = nil
+        }
+    }
+
+    // MARK: ControlSurface (optimistic local update + command)
+
+    public func setAnalysisMode(_ mode: AnalysisMode) {
+        analysisMode = mode
+        client.send(.setAnalysisMode(mode))
+    }
+
+    public func setObservingMode(_ mode: ObservingMode) {
+        observingMode = mode
+        client.send(.setObservingMode(mode))
+    }
+
+    public func setCameraSettings(_ settings: CameraSettings) {
+        cameraSettings = cameraCapabilities?.clamped(settings) ?? settings
+        lastLocalCameraChange = Date()
+        client.send(.setCameraSettings(cameraSettings))
+    }
+
+    public func setAutoExposure(_ enabled: Bool) {
+        autoExposure = enabled
+        client.send(.setAutoExposure(enabled))
+    }
+
+    public func setUsesSimulatedStar(_ enabled: Bool) {
+        usesSimulatedStar = enabled
+        client.send(.setUsesSimulatedStar(enabled))
+    }
+
+    public func startScrewCalibration() { client.send(.startScrewCalibration) }
+    public func confirmScrewTurned() { client.send(.confirmScrewTurned) }
+    public func cancelScrewCalibration() { client.send(.cancelScrewCalibration) }
+    public func clearScrewCalibration() { client.send(.clearScrewCalibration) }
+
+    public func setSoundCues(_ enabled: Bool) {
+        soundCues = enabled
+        client.send(.setSoundCues(enabled))
+    }
+
+    public func simulateScrewTurn(_ instruction: ScrewInstruction) {
+        client.send(.simulateScrewTurn(instruction))
+    }
+}
+
+extension ControlSurface {
+    /// Applies a command received from a remote to this (local) session.
+    public func perform(_ command: RemoteCommand) {
+        switch command {
+        case .hello: break
+        case .setAnalysisMode(let m): setAnalysisMode(m)
+        case .setObservingMode(let m): setObservingMode(m)
+        case .setCameraSettings(let s): setCameraSettings(s)
+        case .setAutoExposure(let on): setAutoExposure(on)
+        case .setUsesSimulatedStar(let on): setUsesSimulatedStar(on)
+        case .startScrewCalibration: startScrewCalibration()
+        case .confirmScrewTurned: confirmScrewTurned()
+        case .cancelScrewCalibration: cancelScrewCalibration()
+        case .clearScrewCalibration: clearScrewCalibration()
+        case .setSoundCues(let on): setSoundCues(on)
+        case .simulateScrewTurn(let i): simulateScrewTurn(i)
+        }
+    }
+
+    /// The state a remote mirrors.
+    public func sessionState(isCapturing: Bool) -> SessionState {
+        SessionState(
+            analysisMode: analysisMode, observingMode: observingMode, cameraSettings: cameraSettings,
+            cameraCapabilities: cameraCapabilities, autoExposure: autoExposure, usesSimulatedStar: usesSimulatedStar,
+            framesPerSecond: framesPerSecond, statusMessage: statusMessage, estimate: estimate,
+            guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers
+        )
+    }
+}

@@ -9,15 +9,17 @@ public struct StatusPanel: View {
     var framesPerSecond: Double
     var message: String?
     var isCollimated: Bool
+    var remoteViewers: Int
 
     public init(mode: AnalysisMode, result: AnalysisResult?, estimate: RollingEstimator.Estimate?,
-                framesPerSecond: Double, message: String?, isCollimated: Bool = false) {
+                framesPerSecond: Double, message: String?, isCollimated: Bool = false, remoteViewers: Int = 0) {
         self.mode = mode
         self.result = result
         self.estimate = estimate
         self.framesPerSecond = framesPerSecond
         self.message = message
         self.isCollimated = isCollimated
+        self.remoteViewers = remoteViewers
     }
 
     public var body: some View {
@@ -25,10 +27,18 @@ public struct StatusPanel: View {
             HStack(alignment: .firstTextBaseline) {
                 readout
                 Spacer()
-                if framesPerSecond > 0 {
-                    Text("\(framesPerSecond, specifier: "%.0f") fps")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .trailing, spacing: 4) {
+                    if framesPerSecond > 0 {
+                        Text("\(framesPerSecond, specifier: "%.0f") fps")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    if remoteViewers > 0 {
+                        Label("\(remoteViewers)", systemImage: "ipad.and.iphone")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("\(remoteViewers) remote\(remoteViewers == 1 ? "" : "s") connected")
+                    }
                 }
             }
             if let message {

@@ -2,8 +2,11 @@ import CollimationCore
 import CollimationUI
 import Foundation
 import Observation
+import RemoteLink
+import UIKit
 
-/// The scope-camera session: frames → analysis → smoothing → auto exposure → guidance.
+/// The scope-camera session: frames → analysis → smoothing → auto exposure → guidance,
+/// shared with remote iPads and Macs over the network.
 @MainActor
 @Observable
 final class LocalSession: ControlSurface {
@@ -20,6 +23,7 @@ final class LocalSession: ControlSurface {
     private(set) var statusMessage: String?
     private(set) var guidance = GuidanceState()
     private(set) var soundCues: Bool
+    private(set) var remoteViewers = 0
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -37,6 +41,10 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var calibrator: ScrewCalibrator?
     @ObservationIgnored private var detector = CollimationDetector()
     @ObservationIgnored private let feedback = FeedbackPlayer()
+    // Remote control
+    @ObservationIgnored private var remoteHost: RemoteHost?
+    @ObservationIgnored private var remoteTask: Task<Void, Never>?
+
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
 
@@ -75,6 +83,18 @@ final class LocalSession: ControlSurface {
 
     // MARK: Lifecycle
 
+    /// Starts the camera and lets remotes connect (scope-camera screen visible).
+    func activate() {
+        startRemoteHost()
+        start()
+    }
+
+    /// Stops the camera and disconnects remotes (screen gone or app in the background).
+    func deactivate() {
+        stop()
+        stopRemoteHost()
+    }
+
     func start() {
         guard runTask == nil else { return }
         statusMessage = nil
@@ -111,8 +131,47 @@ final class LocalSession: ControlSurface {
         framesPerSecond = 0
         lastFrameTime = nil
         guidance = makeGuidance()
+        publishState()
         let source = self.source
         Task { await source.stop() }
+    }
+
+    // MARK: Remote control
+
+    private func startRemoteHost() {
+        guard remoteHost == nil else { return }
+        let host = RemoteHost(deviceName: UIDevice.current.name)
+        remoteHost = host
+        let events = host.events
+        host.start()
+        remoteTask = Task { [weak self] in
+            for await event in events {
+                guard let self else { return }
+                switch event {
+                case .ready:
+                    break
+                case .viewersChanged(let n):
+                    self.remoteViewers = n
+                case .command(let command):
+                    self.perform(command)
+                case .failed(let message):
+                    self.statusMessage = "Remote control unavailable: \(message)"
+                }
+                self.publishState()
+            }
+        }
+    }
+
+    private func stopRemoteHost() {
+        remoteHost?.stop()
+        remoteHost = nil
+        remoteTask?.cancel()
+        remoteTask = nil
+        remoteViewers = 0
+    }
+
+    private func publishState() {
+        remoteHost?.publish(state: sessionState(isCapturing: runTask != nil && latestImage != nil))
     }
 
     // MARK: ControlSurface
@@ -299,6 +358,10 @@ final class LocalSession: ControlSurface {
 
         updateGuidance()
         runAutoExposure(result, now: now)
+        publishState()
+        if remoteViewers > 0 {
+            remoteHost?.publish(frame: image, result: result)
+        }
     }
 
     private func runAutoExposure(_ result: AnalysisResult, now: Date) {
