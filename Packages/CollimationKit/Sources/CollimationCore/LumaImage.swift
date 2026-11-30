@@ -1,0 +1,79 @@
+/// An 8-bit grayscale image (row-major, no padding).
+///
+/// Coordinates: x grows to the right, y grows downward, pixel centers at integer
+/// coordinates. Angles derived from image vectors use `atan2(dy, dx)`, so they increase
+/// clockwise as seen on screen.
+public struct LumaImage: Sendable, Equatable {
+    public let width: Int
+    public let height: Int
+    public var pixels: [UInt8]
+
+    public init(width: Int, height: Int, pixels: [UInt8]) {
+        precondition(width > 0 && height > 0 && pixels.count == width * height)
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
+    public init(width: Int, height: Int, fill: UInt8 = 0) {
+        self.init(width: width, height: height, pixels: [UInt8](repeating: fill, count: width * height))
+    }
+
+    /// Copies a luminance plane that may have row padding (e.g. a CVPixelBuffer Y plane).
+    public init(width: Int, height: Int, bytesPerRow: Int, base: UnsafeRawBufferPointer) {
+        precondition(bytesPerRow >= width && base.count >= bytesPerRow * (height - 1) + width)
+        var px = [UInt8](repeating: 0, count: width * height)
+        px.withUnsafeMutableBytes { dst in
+            for y in 0..<height {
+                let src = UnsafeRawBufferPointer(rebasing: base[(y * bytesPerRow)..<(y * bytesPerRow + width)])
+                UnsafeMutableRawBufferPointer(rebasing: dst[(y * width)..<(y * width + width)]).copyMemory(from: src)
+            }
+        }
+        self.init(width: width, height: height, pixels: px)
+    }
+
+    @inlinable
+    public subscript(x: Int, y: Int) -> UInt8 {
+        get { pixels[y * width + x] }
+        set { pixels[y * width + x] = newValue }
+    }
+
+    /// Bilinear sample; returns nil outside the image.
+    @inlinable
+    public func sample(x: Double, y: Double) -> Double? {
+        guard x >= 0, y >= 0, x <= Double(width - 1), y <= Double(height - 1) else { return nil }
+        let x0 = min(Int(x), width - 2 < 0 ? 0 : width - 2)
+        let y0 = min(Int(y), height - 2 < 0 ? 0 : height - 2)
+        let fx = x - Double(x0), fy = y - Double(y0)
+        let x1 = min(x0 + 1, width - 1), y1 = min(y0 + 1, height - 1)
+        let a = Double(pixels[y0 * width + x0]), b = Double(pixels[y0 * width + x1])
+        let c = Double(pixels[y1 * width + x0]), d = Double(pixels[y1 * width + x1])
+        return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+    }
+
+    /// 256-bin histogram of all pixels.
+    public func histogram() -> [Int] {
+        var h = [Int](repeating: 0, count: 256)
+        for p in pixels { h[Int(p)] += 1 }
+        return h
+    }
+
+    /// Box-filter downscale by an integer factor (used to make a fast detection image).
+    public func downscaled(by factor: Int) -> LumaImage {
+        guard factor > 1 else { return self }
+        let w = max(1, width / factor), h = max(1, height / factor)
+        var out = [UInt8](repeating: 0, count: w * h)
+        let n = factor * factor
+        for oy in 0..<h {
+            for ox in 0..<w {
+                var sum = 0
+                for dy in 0..<factor {
+                    let row = (oy * factor + dy) * width + ox * factor
+                    for dx in 0..<factor { sum += Int(pixels[row + dx]) }
+                }
+                out[oy * w + ox] = UInt8(sum / n)
+            }
+        }
+        return LumaImage(width: w, height: h, pixels: out)
+    }
+}

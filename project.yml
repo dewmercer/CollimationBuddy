@@ -3,25 +3,93 @@ options:
   bundleIdPrefix: com.dewmercer
   deploymentTarget:
     iOS: "18.0"
+    macOS: "15.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 439DFSB44F
+    CODE_SIGN_STYLE: Automatic
+packages:
+  CollimationKit:
+    path: Packages/CollimationKit
 targets:
   CollimationBuddy:
     type: application
     platform: iOS
     sources:
-      - CollimationBuddy
+      - path: CollimationBuddy
+        excludes:
+          - Support/Info.plist
+    dependencies:
+      - package: CollimationKit
+        product: CollimationCore
+      - package: CollimationKit
+        product: CelestronAUX
+      - package: CollimationKit
+        product: RemoteLink
+      - package: CollimationKit
+        product: CollimationUI
+    info:
+      path: CollimationBuddy/Support/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSBonjourServices:
+          - _collimbuddy._tcp
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dewmercer.CollimationBuddy
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CollimationBuddy
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_NSCameraUsageDescription: CollimationBuddy uses the camera to look through the eyepiece at a defocused star.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: CollimationBuddy connects to your telescope's SkyPortal WiFi module and to your other devices running CollimationBuddy.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
+
+  CollimationBuddyMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: CollimationBuddyMac
+        excludes:
+          - Support/Info.plist
+          - Support/CollimationBuddyMac.entitlements
+    dependencies:
+      - package: CollimationKit
+        product: CollimationCore
+      - package: CollimationKit
+        product: RemoteLink
+      - package: CollimationKit
+        product: CollimationUI
+    info:
+      path: CollimationBuddyMac/Support/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSBonjourServices:
+          - _collimbuddy._tcp
+    entitlements:
+      path: CollimationBuddyMac/Support/CollimationBuddyMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.network.server: true
+    settings:
+      base:
+        PRODUCT_NAME: CollimationBuddy
+        PRODUCT_BUNDLE_IDENTIFIER: com.dewmercer.CollimationBuddyMac
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: CollimationBuddy
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: CollimationBuddy connects to the iPhone at your telescope to show its view and controls.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES

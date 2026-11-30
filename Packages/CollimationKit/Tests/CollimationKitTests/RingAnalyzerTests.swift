@@ -1,0 +1,152 @@
+import Foundation
+import Testing
+@testable import CollimationCore
+
+struct RingAnalyzerCoarseTests {
+    static let offsets = [0.0, 0.01, 0.03, 0.06, 0.1]
+    static let anglesDeg = [0.0, 45, 135, 250, 330]
+
+    @Test(arguments: offsets, anglesDeg)
+    func recoversShadowOffset(fraction: Double, angleDeg: Double) throws {
+        var s = StarRenderer.Defocused()
+        let a = angleDeg * .pi / 180
+        s.shadowOffset = Point2(cos(a), sin(a)) * (fraction * s.outerRadius)
+        s.center = Point2(331.3, 228.7) // off-pixel center
+        s.seed = UInt64(fraction * 1000 + angleDeg)
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+
+        #expect(r.quality.isEmpty, "quality: \(r.quality)")
+        let c = try #require(r.coarse)
+        #expect(abs(c.outer.radius - s.outerRadius) < 1.0)
+        #expect(abs(c.inner.radius - s.innerRadius) < 1.0)
+        #expect(c.outer.center.distance(to: s.center) < 0.3)
+        // Offset accurate to 0.3% of the outer radius.
+        #expect((c.offset - s.shadowOffset).length < 0.003 * s.outerRadius,
+                "offset \(c.offset) expected \(s.shadowOffset)")
+        #expect(abs(c.normalizedError - fraction) < 0.003)
+        if fraction >= 0.02 {
+            #expect(abs(angleDifference(c.thinnestAngle, a)) < 5 * .pi / 180)
+        }
+    }
+
+    @Test func toleratesBlurNoiseAndBrightnessGradient() throws {
+        var s = StarRenderer.Defocused()
+        s.shadowOffset = Point2(4, -3)
+        s.edgeWidth = 4
+        s.noise = 10
+        s.brightness = 120
+        s.thinSideBrightening = 0.3
+        let c = try #require(RingAnalyzer.analyze(StarRenderer.render(s)).coarse)
+        #expect((c.offset - s.shadowOffset).length < 0.6)
+    }
+
+    @Test func worksOnDownscaledImage() throws {
+        var s = StarRenderer.Defocused()
+        s.width = 1280; s.height = 960
+        s.center = Point2(640, 480)
+        s.outerRadius = 240; s.innerRadius = 90
+        s.shadowOffset = Point2(-12, 6)
+        let small = StarRenderer.render(s).downscaled(by: 2)
+        let c = try #require(RingAnalyzer.analyze(small).coarse)
+        #expect((c.offset - s.shadowOffset / 2).length < 0.4)
+    }
+
+    @Test func blankImageHasNoStar() {
+        var s = StarRenderer.Defocused()
+        s.brightness = 0
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        #expect(r.quality.contains(.noStar))
+        #expect(!r.isUsable)
+    }
+
+    @Test func starNearEdgeIsFlagged() {
+        var s = StarRenderer.Defocused()
+        s.center = Point2(100, 240)
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        #expect(r.quality.contains(.nearEdge))
+    }
+
+    @Test func overexposedStarIsFlagged() {
+        var s = StarRenderer.Defocused()
+        s.brightness = 300
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        #expect(r.quality.contains(.saturated))
+        #expect(r.coarse != nil) // still measurable, just a warning
+    }
+
+    @Test func filledDiskHasNoShadow() {
+        var s = StarRenderer.Defocused()
+        s.innerRadius = 0
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        #expect(r.quality.contains(.noShadow))
+        #expect(!r.isUsable)
+    }
+
+    @Test func implausibleShadowRatioIsFlagged() {
+        var s = StarRenderer.Defocused()
+        s.innerRadius = 90 // ratio 0.75
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        #expect(r.quality.contains(.ratioImplausible))
+    }
+
+    @Test func starOffsetFromFrameCenter() throws {
+        var s = StarRenderer.Defocused()
+        s.center = Point2(359.5, 219.5)
+        let r = RingAnalyzer.analyze(StarRenderer.render(s))
+        let d = try #require(r.starOffsetFromFrameCenter)
+        #expect(d.distance(to: Point2(40, -20)) < 0.3)
+    }
+}
+
+struct RingAnalyzerFineTests {
+    @Test(arguments: [0.0, 90, 200, 300])
+    func recoversRingAsymmetryDirection(angleDeg: Double) throws {
+        var s = StarRenderer.NearFocus()
+        s.asymmetry = 0.3
+        s.asymmetryAngle = angleDeg * .pi / 180
+        let r = RingAnalyzer.analyze(StarRenderer.render(s), mode: .fine)
+        let f = try #require(r.fine)
+        #expect(abs(angleDifference(f.asymmetryAngle, s.asymmetryAngle)) < 5 * .pi / 180)
+        #expect(f.asymmetry > 0.15)
+        #expect(f.coreCenter.distance(to: s.center) < 0.3)
+    }
+
+    @Test func symmetricRingsHaveLowAsymmetry() throws {
+        let r = RingAnalyzer.analyze(StarRenderer.render(StarRenderer.NearFocus()), mode: .fine)
+        let f = try #require(r.fine)
+        #expect(f.asymmetry < 0.03)
+        #expect(r.isUsable)
+    }
+}
+
+struct RollingEstimatorTests {
+    @Test func medianRejectsSeeingSpikes() throws {
+        var est = RollingEstimator(capacity: 9)
+        for k in 0..<9 {
+            var s = StarRenderer.Defocused()
+            s.shadowOffset = k == 4 ? Point2(15, 0) : Point2(3, 0) // one bad-seeing frame
+            s.seed = UInt64(k + 1)
+            est.add(RingAnalyzer.analyze(StarRenderer.render(s)))
+        }
+        let e = try #require(est.estimate)
+        #expect(e.sampleCount == 9)
+        #expect(abs(e.vector.x - 3) < 0.3)
+        #expect(abs(e.error - 3 / 120) < 0.003)
+        #expect(e.confidence > 0.5)
+    }
+
+    @Test func ignoresUnusableAndResetsOnModeChange() throws {
+        var est = RollingEstimator(capacity: 5)
+        var blank = StarRenderer.Defocused()
+        blank.brightness = 0
+        est.add(RingAnalyzer.analyze(StarRenderer.render(blank)))
+        #expect(est.estimate == nil)
+
+        est.add(RingAnalyzer.analyze(StarRenderer.render(StarRenderer.Defocused())))
+        #expect(est.estimate?.mode == .coarse)
+        est.add(RingAnalyzer.analyze(StarRenderer.render(StarRenderer.NearFocus()), mode: .fine))
+        let e = try #require(est.estimate)
+        #expect(e.mode == .fine)
+        #expect(e.sampleCount == 1)
+    }
+}

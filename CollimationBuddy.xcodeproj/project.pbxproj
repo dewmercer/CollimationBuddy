@@ -7,31 +7,88 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D804E0D4E58082BDB20D482 /* Assets.xcassets */; };
+		2B7131B532BEEAD2B3836A6F /* CelestronAUX in Frameworks */ = {isa = PBXBuildFile; productRef = 85E644D0D79B1ADF4399CAF7 /* CelestronAUX */; };
 		410E0F4730707A597127F0EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF2B482E255C65F2EB25BE67 /* Assets.xcassets */; };
 		43932247E2C7B15CC7EB873C /* CollimationBuddyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */; };
+		58B26666E5A44110272C7CC7 /* CollimationUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7446013C786E2FCABBBCB053 /* CollimationUI */; };
+		61D8286DA7565AB7EA5D0CDC /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = A23B5D8296B02AF8D8C6AF0F /* RemoteLink */; };
+		670B1AA1A1A0392603558A59 /* CollimationUI in Frameworks */ = {isa = PBXBuildFile; productRef = D92C92A29D4EBBC0F3AD72DC /* CollimationUI */; };
+		75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = CCDF8B1E3FEA290DABC06253 /* RemoteLink */; };
+		833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 29A776E943F63051A40C5AAB /* CollimationCore */; };
+		87CF91E48B7D570DD855CA0D /* CollimationBuddyMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */; };
 		BA3DB8789F5A3FA210F1F628 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BE784097267B9F1AE57B2B /* ContentView.swift */; };
+		DD34658C06265BB60E1E9055 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 43F534B0F48E0BD4C8F58B20 /* CollimationCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		0AEECF4893D75FE9752B5E7F /* CollimationBuddy.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CollimationBuddy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyApp.swift; sourceTree = "<group>"; };
+		493258F6C4CB24519C556392 /* CollimationBuddyMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollimationBuddyMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D084872CFDEB7F6A2C70D30 /* CollimationKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CollimationKit; path = Packages/CollimationKit; sourceTree = SOURCE_ROOT; };
+		4D804E0D4E58082BDB20D482 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B3BE784097267B9F1AE57B2B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CF2B482E255C65F2EB25BE67 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyMacApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		33EED320C1DDFAB987A60A38 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */,
+				2B7131B532BEEAD2B3836A6F /* CelestronAUX in Frameworks */,
+				75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */,
+				58B26666E5A44110272C7CC7 /* CollimationUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E88EEBDAFD6CFC5AA913456F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD34658C06265BB60E1E9055 /* CollimationCore in Frameworks */,
+				61D8286DA7565AB7EA5D0CDC /* RemoteLink in Frameworks */,
+				670B1AA1A1A0392603558A59 /* CollimationUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
+		07F9655F14EF8CAE2F8BBA4F /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4D084872CFDEB7F6A2C70D30 /* CollimationKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
 		891DBBAFF49E93044429BA84 = {
 			isa = PBXGroup;
 			children = (
 				D84E0F4124589D54F09B21AA /* CollimationBuddy */,
+				BA4D7F3B4C35248C86349B0B /* CollimationBuddyMac */,
+				07F9655F14EF8CAE2F8BBA4F /* Packages */,
 				C61AA9EED55426F2FAECE1DF /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		BA4D7F3B4C35248C86349B0B /* CollimationBuddyMac */ = {
+			isa = PBXGroup;
+			children = (
+				4D804E0D4E58082BDB20D482 /* Assets.xcassets */,
+				CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */,
+			);
+			path = CollimationBuddyMac;
 			sourceTree = "<group>";
 		};
 		C61AA9EED55426F2FAECE1DF /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				0AEECF4893D75FE9752B5E7F /* CollimationBuddy.app */,
+				493258F6C4CB24519C556392 /* CollimationBuddyMac.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,6 +112,7 @@
 			buildPhases = (
 				9DE15082EF83853E80CC7378 /* Sources */,
 				2314102B2909FA64B4015FCE /* Resources */,
+				33EED320C1DDFAB987A60A38 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -62,9 +120,35 @@
 			);
 			name = CollimationBuddy;
 			packageProductDependencies = (
+				29A776E943F63051A40C5AAB /* CollimationCore */,
+				85E644D0D79B1ADF4399CAF7 /* CelestronAUX */,
+				CCDF8B1E3FEA290DABC06253 /* RemoteLink */,
+				7446013C786E2FCABBBCB053 /* CollimationUI */,
 			);
 			productName = CollimationBuddy;
 			productReference = 0AEECF4893D75FE9752B5E7F /* CollimationBuddy.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B125708C21FA7CAD82CB6013 /* CollimationBuddyMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F913478004723F232A8FE5E6 /* Build configuration list for PBXNativeTarget "CollimationBuddyMac" */;
+			buildPhases = (
+				76B35C42D9D12923B0858BC5 /* Sources */,
+				E96D72CE04F8531FB1F58181 /* Resources */,
+				E88EEBDAFD6CFC5AA913456F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CollimationBuddyMac;
+			packageProductDependencies = (
+				43F534B0F48E0BD4C8F58B20 /* CollimationCore */,
+				A23B5D8296B02AF8D8C6AF0F /* RemoteLink */,
+				D92C92A29D4EBBC0F3AD72DC /* CollimationUI */,
+			);
+			productName = CollimationBuddyMac;
+			productReference = 493258F6C4CB24519C556392 /* CollimationBuddyMac.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -76,6 +160,14 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					A9CB04F2AADFA97208737190 = {
+						DevelopmentTeam = 439DFSB44F;
+						ProvisioningStyle = Automatic;
+					};
+					B125708C21FA7CAD82CB6013 = {
+						DevelopmentTeam = 439DFSB44F;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 5F120969E4CC95286C17F80B /* Build configuration list for PBXProject "CollimationBuddy" */;
@@ -87,12 +179,16 @@
 			);
 			mainGroup = 891DBBAFF49E93044429BA84;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				08DEBD4A325EBCA3016960E7 /* XCLocalSwiftPackageReference "Packages/CollimationKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C61AA9EED55426F2FAECE1DF /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				A9CB04F2AADFA97208737190 /* CollimationBuddy */,
+				B125708C21FA7CAD82CB6013 /* CollimationBuddyMac */,
 			);
 		};
 /* End PBXProject section */
@@ -106,9 +202,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E96D72CE04F8531FB1F58181 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		76B35C42D9D12923B0858BC5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87CF91E48B7D570DD855CA0D /* CollimationBuddyMacApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9DE15082EF83853E80CC7378 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -154,9 +266,11 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 439DFSB44F;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -168,11 +282,11 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
@@ -186,9 +300,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
+				INFOPLIST_KEY_NSCameraUsageDescription = "CollimationBuddy uses the camera to look through the eyepiece at a defocused star.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to your telescope's SkyPortal WiFi module and to your other devices running CollimationBuddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -232,9 +351,11 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 439DFSB44F;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -252,12 +373,12 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -271,9 +392,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
+				INFOPLIST_KEY_NSCameraUsageDescription = "CollimationBuddy uses the camera to look through the eyepiece at a defocused star.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to your telescope's SkyPortal WiFi module and to your other devices running CollimationBuddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -283,6 +409,52 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		D64DB44B6D15D7E697547F14 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CollimationBuddyMac/Support/CollimationBuddyMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to the iPhone at your telescope to show its view and controls.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyMac;
+				PRODUCT_NAME = CollimationBuddy;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		F34C6C5412F74793EDF7E6FC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CollimationBuddyMac/Support/CollimationBuddyMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to the iPhone at your telescope to show its view and controls.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyMac;
+				PRODUCT_NAME = CollimationBuddy;
+				SDKROOT = macosx;
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -305,7 +477,54 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		F913478004723F232A8FE5E6 /* Build configuration list for PBXNativeTarget "CollimationBuddyMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F34C6C5412F74793EDF7E6FC /* Debug */,
+				D64DB44B6D15D7E697547F14 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		08DEBD4A325EBCA3016960E7 /* XCLocalSwiftPackageReference "Packages/CollimationKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CollimationKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		29A776E943F63051A40C5AAB /* CollimationCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CollimationCore;
+		};
+		43F534B0F48E0BD4C8F58B20 /* CollimationCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CollimationCore;
+		};
+		7446013C786E2FCABBBCB053 /* CollimationUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CollimationUI;
+		};
+		85E644D0D79B1ADF4399CAF7 /* CelestronAUX */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CelestronAUX;
+		};
+		A23B5D8296B02AF8D8C6AF0F /* RemoteLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RemoteLink;
+		};
+		CCDF8B1E3FEA290DABC06253 /* RemoteLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RemoteLink;
+		};
+		D92C92A29D4EBBC0F3AD72DC /* CollimationUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CollimationUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 83C39997923C5B432C2521FF /* Project object */;
 }
