@@ -1,0 +1,170 @@
+@preconcurrency import AVFoundation
+import CollimationCore
+import Synchronization
+
+enum CameraError: LocalizedError {
+    case notAuthorized
+    case noCamera
+    case cannotAddInput
+
+    var errorDescription: String? {
+        switch self {
+        case .notAuthorized: "Camera access is off. Enable it in Settings › CollimationBuddy."
+        case .noCamera: "No back camera is available on this device."
+        case .cannotAddInput: "The camera could not be started."
+        }
+    }
+}
+
+/// The back camera with manual exposure, ISO, zoom and locked focus. Frames are the Y
+/// (luminance) plane, box-downscaled 2× (1920×1080 → 960×540) for analysis and display.
+///
+/// Threading: all session and device state lives on `sessionQueue`; frames arrive on
+/// `videoQueue`; the frame continuation is guarded by a mutex.
+final class CameraService: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    private let session = AVCaptureSession()
+    private let output = AVCaptureVideoDataOutput()
+    private let sessionQueue = DispatchQueue(label: "CameraService.session")
+    private let videoQueue = DispatchQueue(label: "CameraService.video", qos: .userInitiated)
+    private let continuation = Mutex<AsyncStream<CapturedFrame>.Continuation?>(nil)
+    private let downscale = 2
+
+    // sessionQueue only
+    private var device: AVCaptureDevice?
+    private var input: AVCaptureDeviceInput?
+    private var lens: CameraLens?
+
+    // MARK: FrameSource
+
+    func start(settings: CameraSettings) async throws -> FrameStreamStart {
+        guard await AVCaptureDevice.requestAccess(for: .video) else { throw CameraError.notAuthorized }
+        let (stream, cont) = AsyncStream.makeStream(of: CapturedFrame.self, bufferingPolicy: .bufferingNewest(1))
+        continuation.withLock { old in
+            old?.finish()
+            old = cont
+        }
+        let (applied, caps) = try await onSessionQueue {
+            let r = try self.configure(settings)
+            if !self.session.isRunning { self.session.startRunning() }
+            return r
+        }
+        return FrameStreamStart(frames: stream, capabilities: caps, settings: applied)
+    }
+
+    func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
+        try await onSessionQueue { try self.configure(settings) }
+    }
+
+    func stop() async {
+        continuation.withLock { c in
+            c?.finish()
+            c = nil
+        }
+        _ = try? await onSessionQueue { self.session.stopRunning() }
+    }
+
+    // MARK: Frames
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddressOfPlane(pb, 0) else { return }
+        let w = CVPixelBufferGetWidthOfPlane(pb, 0)
+        let h = CVPixelBufferGetHeightOfPlane(pb, 0)
+        let bpr = CVPixelBufferGetBytesPerRowOfPlane(pb, 0)
+        let image = LumaImage(
+            width: w, height: h, bytesPerRow: bpr,
+            base: UnsafeRawBufferPointer(start: base, count: bpr * h),
+            downscale: downscale
+        )
+        let t = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
+        continuation.withLock { _ = $0?.yield(CapturedFrame(image: image, timestamp: t)) }
+    }
+
+    // MARK: Configuration (sessionQueue)
+
+    private func onSessionQueue<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { cont in
+            sessionQueue.async { cont.resume(with: Result { try body() }) }
+        }
+    }
+
+    private func configure(_ requested: CameraSettings) throws -> (CameraSettings, CameraCapabilities) {
+        if device == nil || lens != requested.lens {
+            try selectDevice(requested.lens)
+        }
+        guard let device else { throw CameraError.noCamera }
+        let caps = capabilities(of: device)
+        var s = caps.clamped(requested)
+        s.lens = lens ?? .wide
+
+        try device.lockForConfiguration()
+        defer { device.unlockForConfiguration() }
+
+        if caps.supportsFocusLock {
+            device.setFocusModeLocked(lensPosition: Float(s.lensPosition), completionHandler: nil)
+        }
+
+        // Frame duration must cover the exposure, within what the format supports.
+        let fmt = device.activeFormat
+        let ranges = fmt.videoSupportedFrameRateRanges
+        let shortestFrame = ranges.map(\.minFrameDuration).min() ?? CMTime(value: 1, timescale: 60)
+        let longestFrame = ranges.map(\.maxFrameDuration).max() ?? CMTime(value: 1, timescale: 2)
+        var exposure = CMTime(seconds: s.exposureDuration, preferredTimescale: 1_000_000)
+        exposure = CMTimeMinimum(exposure, longestFrame)
+        var frame = CMTimeMaximum(exposure, CMTime(value: 1, timescale: 30))
+        frame = CMTimeMinimum(CMTimeMaximum(frame, shortestFrame), longestFrame)
+        device.activeVideoMinFrameDuration = frame
+        device.activeVideoMaxFrameDuration = frame
+
+        if device.isExposureModeSupported(.custom) {
+            exposure = CMTimeMaximum(CMTimeMinimum(exposure, fmt.maxExposureDuration), fmt.minExposureDuration)
+            device.setExposureModeCustom(duration: exposure, iso: Float(s.iso), completionHandler: nil)
+            s.exposureDuration = exposure.seconds
+        }
+        if device.isWhiteBalanceModeSupported(.locked) {
+            device.whiteBalanceMode = .locked
+        }
+        device.videoZoomFactor = CGFloat(s.zoom)
+        return (s, caps)
+    }
+
+    private func selectDevice(_ lens: CameraLens) throws {
+        let type: AVCaptureDevice.DeviceType = lens == .telephoto ? .builtInTelephotoCamera : .builtInWideAngleCamera
+        guard let dev = AVCaptureDevice.default(type, for: .video, position: .back)
+            ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        else { throw CameraError.noCamera }
+
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080 }
+        if let input { session.removeInput(input) }
+        let newInput = try AVCaptureDeviceInput(device: dev)
+        guard session.canAddInput(newInput) else { throw CameraError.cannotAddInput }
+        session.addInput(newInput)
+        if !session.outputs.contains(output) {
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
+            output.alwaysDiscardsLateVideoFrames = true
+            output.setSampleBufferDelegate(self, queue: videoQueue)
+            if session.canAddOutput(output) { session.addOutput(output) }
+        }
+        input = newInput
+        device = dev
+        self.lens = dev.deviceType == .builtInTelephotoCamera ? .telephoto : .wide
+    }
+
+    private func capabilities(of dev: AVCaptureDevice) -> CameraCapabilities {
+        let fmt = dev.activeFormat
+        let longestFrame = fmt.videoSupportedFrameRateRanges.map(\.maxFrameDuration).max()?.seconds ?? 0.5
+        let maxExposure = min(fmt.maxExposureDuration.seconds, longestFrame)
+        let hasTele = AVCaptureDevice.default(.builtInTelephotoCamera, for: .video, position: .back) != nil
+        return CameraCapabilities(
+            lenses: hasTele ? [.wide, .telephoto] : [.wide],
+            exposureRange: fmt.minExposureDuration.seconds...max(maxExposure, fmt.minExposureDuration.seconds),
+            isoRange: Double(fmt.minISO)...Double(fmt.maxISO),
+            zoomRange: Double(dev.minAvailableVideoZoomFactor)...Double(min(dev.maxAvailableVideoZoomFactor, 10)),
+            supportsFocusLock: dev.isLockingFocusWithCustomLensPositionSupported
+        )
+    }
+}

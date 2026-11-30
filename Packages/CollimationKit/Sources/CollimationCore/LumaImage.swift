@@ -32,6 +32,32 @@ public struct LumaImage: Sendable, Equatable {
         self.init(width: width, height: height, pixels: px)
     }
 
+    /// Copies a luminance plane while box-downscaling by an integer factor.
+    public init(width: Int, height: Int, bytesPerRow: Int, base: UnsafeRawBufferPointer, downscale factor: Int) {
+        guard factor > 1 else {
+            self.init(width: width, height: height, bytesPerRow: bytesPerRow, base: base)
+            return
+        }
+        precondition(bytesPerRow >= width && base.count >= bytesPerRow * (height - 1) + width)
+        let w = width / factor, h = height / factor
+        let n = UInt32(factor * factor)
+        var px = [UInt8](repeating: 0, count: w * h)
+        let src = base.bindMemory(to: UInt8.self)
+        px.withUnsafeMutableBufferPointer { dst in
+            for oy in 0..<h {
+                for ox in 0..<w {
+                    var sum: UInt32 = 0
+                    for dy in 0..<factor {
+                        let row = (oy * factor + dy) * bytesPerRow + ox * factor
+                        for dx in 0..<factor { sum += UInt32(src[row + dx]) }
+                    }
+                    dst[oy * w + ox] = UInt8(sum / n)
+                }
+            }
+        }
+        self.init(width: w, height: h, pixels: px)
+    }
+
     @inlinable
     public subscript(x: Int, y: Int) -> UInt8 {
         get { pixels[y * width + x] }

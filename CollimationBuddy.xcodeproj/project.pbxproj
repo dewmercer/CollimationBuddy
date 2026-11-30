@@ -7,13 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		248C075250D19FB5CE3E898B /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63345BE072F07FA65DC64C0 /* CameraService.swift */; };
 		297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D804E0D4E58082BDB20D482 /* Assets.xcassets */; };
 		2B7131B532BEEAD2B3836A6F /* CelestronAUX in Frameworks */ = {isa = PBXBuildFile; productRef = 85E644D0D79B1ADF4399CAF7 /* CelestronAUX */; };
+		36DA3C5186B2A8A7FC3033C8 /* LocalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E90FE8A907B83134E33D411 /* LocalSession.swift */; };
 		410E0F4730707A597127F0EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF2B482E255C65F2EB25BE67 /* Assets.xcassets */; };
 		43932247E2C7B15CC7EB873C /* CollimationBuddyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */; };
 		58B26666E5A44110272C7CC7 /* CollimationUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7446013C786E2FCABBBCB053 /* CollimationUI */; };
 		61D8286DA7565AB7EA5D0CDC /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = A23B5D8296B02AF8D8C6AF0F /* RemoteLink */; };
 		670B1AA1A1A0392603558A59 /* CollimationUI in Frameworks */ = {isa = PBXBuildFile; productRef = D92C92A29D4EBBC0F3AD72DC /* CollimationUI */; };
+		68DF899498C5816E91BB9968 /* ScopeCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */; };
 		75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = CCDF8B1E3FEA290DABC06253 /* RemoteLink */; };
 		833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 29A776E943F63051A40C5AAB /* CollimationCore */; };
 		87CF91E48B7D570DD855CA0D /* CollimationBuddyMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */; };
@@ -23,6 +26,8 @@
 
 /* Begin PBXFileReference section */
 		0AEECF4893D75FE9752B5E7F /* CollimationBuddy.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CollimationBuddy.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0E90FE8A907B83134E33D411 /* LocalSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSession.swift; sourceTree = "<group>"; };
+		19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeCameraView.swift; sourceTree = "<group>"; };
 		1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyApp.swift; sourceTree = "<group>"; };
 		493258F6C4CB24519C556392 /* CollimationBuddyMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollimationBuddyMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D084872CFDEB7F6A2C70D30 /* CollimationKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CollimationKit; path = Packages/CollimationKit; sourceTree = SOURCE_ROOT; };
@@ -30,6 +35,7 @@
 		B3BE784097267B9F1AE57B2B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		CF2B482E255C65F2EB25BE67 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyMacApp.swift; sourceTree = "<group>"; };
+		D63345BE072F07FA65DC64C0 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +90,15 @@
 			path = CollimationBuddyMac;
 			sourceTree = "<group>";
 		};
+		C49127862D9A87BEB8475C1C /* Session */ = {
+			isa = PBXGroup;
+			children = (
+				0E90FE8A907B83134E33D411 /* LocalSession.swift */,
+				19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */,
+			);
+			path = Session;
+			sourceTree = "<group>";
+		};
 		C61AA9EED55426F2FAECE1DF /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -99,8 +114,18 @@
 				CF2B482E255C65F2EB25BE67 /* Assets.xcassets */,
 				1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */,
 				B3BE784097267B9F1AE57B2B /* ContentView.swift */,
+				FD85337A4A26203860DA4883 /* Camera */,
+				C49127862D9A87BEB8475C1C /* Session */,
 			);
 			path = CollimationBuddy;
+			sourceTree = "<group>";
+		};
+		FD85337A4A26203860DA4883 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				D63345BE072F07FA65DC64C0 /* CameraService.swift */,
+			);
+			path = Camera;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -225,8 +250,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				248C075250D19FB5CE3E898B /* CameraService.swift in Sources */,
 				43932247E2C7B15CC7EB873C /* CollimationBuddyApp.swift in Sources */,
 				BA3DB8789F5A3FA210F1F628 /* ContentView.swift in Sources */,
+				36DA3C5186B2A8A7FC3033C8 /* LocalSession.swift in Sources */,
+				68DF899498C5816E91BB9968 /* ScopeCameraView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -53,8 +53,16 @@ public enum StarRenderer {
         var px = [UInt8](repeating: 0, count: s.width * s.height)
         let shadowCenter = s.center + s.shadowOffset
         let gradDir = s.shadowOffset.length > 0 ? s.shadowOffset / s.shadowOffset.length : Point2.zero
+        // Only pixels near the star need the full model; elsewhere it is background + noise.
+        let reach = s.outerRadius + 12 * s.edgeWidth + 2
+        let bx = max(0, Int(s.center.x - reach))...max(0, min(s.width - 1, Int(s.center.x + reach) + 1))
+        let by = max(0, Int(s.center.y - reach))...max(0, min(s.height - 1, Int(s.center.y + reach) + 1))
         for y in 0..<s.height {
             for x in 0..<s.width {
+                guard by.contains(y), bx.contains(x), s.brightness > 0 else {
+                    px[y * s.width + x] = clamp8(s.background + s.noise * rng.nextGaussian())
+                    continue
+                }
                 let p = Point2(Double(x), Double(y))
                 let ro = p.distance(to: s.center)
                 let ri = p.distance(to: shadowCenter)

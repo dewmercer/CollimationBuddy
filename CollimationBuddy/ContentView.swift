@@ -46,7 +46,7 @@ struct ContentView: View {
         NavigationStack {
             Group {
                 switch role {
-                case .scopeCamera: ScopeCameraPlaceholderView()
+                case .scopeCamera: ScopeCameraView()
                 case .remote: RemoteRootView()
                 case nil: RoleSelectionView { storedRole = $0.rawValue }
                 }
@@ -93,17 +93,6 @@ struct RoleSelectionView: View {
     private var orderedRoles: [AppRole] {
         let first = AppRole.deviceDefault
         return [first] + AppRole.allCases.filter { $0 != first }
-    }
-}
-
-/// Replaced by the live camera view in milestone M2.
-struct ScopeCameraPlaceholderView: View {
-    var body: some View {
-        ContentUnavailableView(
-            "Scope camera",
-            systemImage: "camera.viewfinder",
-            description: Text("The live camera view is not implemented yet.")
-        )
     }
 }
 
