@@ -14,6 +14,13 @@ public struct SessionView<S: ControlSurface>: View {
     /// Arrow key held down (hardware keyboard / Mac): jogs like the on-screen pad.
     @State private var heldKey: JogDirection?
     @FocusState private var focused: Bool
+    @State private var layoutWidth: CGFloat = 0
+    @State private var sidebarTab: SessionSidebarTab = .mount
+
+    /// Wide enough for the image beside a sidebar of controls (iPad in landscape, a wide Mac window).
+    static var sidebarThreshold: CGFloat { 900 }
+    static var sidebarWidth: CGFloat { 380 }
+    private var usesSidebar: Bool { layoutWidth >= Self.sidebarThreshold }
 
     public init(surface: S, connectedTo: String? = nil, onDisconnect: (() -> Void)? = nil) {
         self.surface = surface
@@ -22,40 +29,23 @@ public struct SessionView<S: ControlSurface>: View {
     }
 
     public var body: some View {
-        ZStack {
-            LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
-                         tolerance: surface.tolerance)
-                .ignoresSafeArea()
-            if surface.mount.connection.isConnected {
-                MountOverlay(surface: surface, imageSize: imageSize)
-                    .ignoresSafeArea() // same frame as the image
-                    .transition(.opacity)
-            }
-            VStack {
-                HStack(alignment: .top, spacing: 12) {
-                    StatusPanel(
-                        mode: surface.analysisMode,
-                        result: surface.latestResult,
-                        estimate: surface.estimate,
-                        framesPerSecond: surface.framesPerSecond,
-                        message: statusText,
-                        isCollimated: surface.guidance.isCollimated,
-                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
-                        tolerance: surface.tolerance,
-                        recordedFrames: surface.recordedFrames
-                    )
-                    .frame(maxWidth: 460, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let onDisconnect {
-                        disconnectButton(onDisconnect)
-                    }
+        Group {
+            if usesSidebar {
+                HStack(spacing: 0) {
+                    imageArea(withSidebar: true)
+                    Divider()
+                    SessionSidebar(surface: surface, connectedTo: connectedTo, onDisconnect: onDisconnect,
+                                   tab: $sidebarTab)
+                        .frame(width: Self.sidebarWidth)
                 }
-                Spacer()
-                GuidancePanel(surface: surface)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                controlBar
+            } else {
+                imageArea(withSidebar: false)
             }
-            .padding()
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { layoutWidth = $0 }
+        .onChange(of: usesSidebar) { _, wide in
+            // The sidebar shows these panels itself.
+            if wide { showControls = false; showMount = false; showSettings = false }
         }
         .observingTheme(surface.observingMode)
         .focusable()
@@ -141,6 +131,47 @@ public struct SessionView<S: ControlSurface>: View {
             .presentationBackground(.black)
             .presentationDetents([.medium, .large])
             .frame(minWidth: 360, minHeight: 420)
+        }
+    }
+
+    /// The live image with its overlays. Without the sidebar it also carries the guidance and controls.
+    private func imageArea(withSidebar: Bool) -> some View {
+        ZStack {
+            LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
+                         tolerance: surface.tolerance)
+                .ignoresSafeArea()
+            if surface.mount.connection.isConnected {
+                MountOverlay(surface: surface, imageSize: imageSize)
+                    .ignoresSafeArea() // same frame as the image
+                    .transition(.opacity)
+            }
+            VStack {
+                HStack(alignment: .top, spacing: 12) {
+                    StatusPanel(
+                        mode: surface.analysisMode,
+                        result: surface.latestResult,
+                        estimate: surface.estimate,
+                        framesPerSecond: surface.framesPerSecond,
+                        message: statusText,
+                        isCollimated: surface.guidance.isCollimated,
+                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
+                        tolerance: surface.tolerance,
+                        recordedFrames: surface.recordedFrames
+                    )
+                    .frame(maxWidth: 460, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !withSidebar, let onDisconnect {
+                        disconnectButton(onDisconnect)
+                    }
+                }
+                Spacer()
+                if !withSidebar {
+                    GuidancePanel(surface: surface)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    controlBar
+                }
+            }
+            .padding()
         }
     }
 
@@ -248,6 +279,76 @@ public struct SessionView<S: ControlSurface>: View {
         }
         .buttonStyle(.bordered)
         .accessibilityLabel("Settings")
+    }
+}
+
+enum SessionSidebarTab: String, CaseIterable, Identifiable {
+    case mount, camera, settings
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .mount: "Mount"
+        case .camera: "Camera"
+        case .settings: "Settings"
+        }
+    }
+}
+
+/// Wide layout: mode, guidance and every panel beside the image instead of in sheets.
+struct SessionSidebar<S: ControlSurface>: View {
+    let surface: S
+    var connectedTo: String?
+    var onDisconnect: (() -> Void)?
+    @Binding var tab: SessionSidebarTab
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let onDisconnect {
+                    HStack {
+                        if let connectedTo {
+                            Label(connectedTo, systemImage: "dot.radiowaves.left.and.right")
+                                .font(.callout)
+                                .foregroundStyle(.secondaryText)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button(role: .destructive, action: onDisconnect) {
+                            Label("Disconnect", systemImage: "xmark.circle.fill")
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
+                    Text("Coarse").tag(AnalysisMode.coarse)
+                    Text("Fine").tag(AnalysisMode.fine)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                GuidancePanel(surface: surface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Picker("Panel", selection: $tab) {
+                    ForEach(SessionSidebarTab.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityIdentifier("Sidebar Panel")
+            }
+            .padding()
+            Group {
+                switch tab {
+                case .mount: MountPanel(surface: surface)
+                case .camera: CameraControlsView(surface: surface)
+                case .settings: SettingsPanel(surface: surface, onDisconnect: onDisconnect, isEmbedded: true)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .background(.black)
     }
 }
 

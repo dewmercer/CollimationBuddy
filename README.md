@@ -20,7 +20,7 @@ CollimationBuddy is an iOS app that aids in the collimation of SCT telescopes. I
 
 ### Remote control
 
-Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. SkyPortal accepts only one device, so at the telescope turn on the iPhone's Personal Hotspot and join the iPad or Mac to it.
+Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. SkyPortal accepts only one device, so at the telescope turn on the iPhone's Personal Hotspot and join the iPad or Mac to it.
 
 ### SkyPortal
 

@@ -22,7 +22,12 @@ struct SettingsPanel<S: ControlSurface>: View {
     let surface: S
     /// Remote only.
     var onDisconnect: (() -> Void)?
+    /// In the wide-layout sidebar rather than a sheet: nothing to dismiss, and help opens in a sheet
+    /// (the sidebar has no navigation stack of its own).
+    var isEmbedded = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isNightMode) private var night
+    @State private var showHelp = false
     @Environment(\.changeRole) private var changeRole
 
     var body: some View {
@@ -48,7 +53,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 Button {
-                    dismiss()
+                    close()
                     surface.startScrewCalibration()
                 } label: {
                     Label(surface.guidance.isCalibrated ? "Recalibrate Screws" : "Calibrate Screws", systemImage: "scope")
@@ -93,14 +98,22 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
 
             Section {
-                NavigationLink {
-                    HelpView()
-                } label: {
-                    Label("How to Collimate", systemImage: "questionmark.circle")
+                if isEmbedded {
+                    Button {
+                        showHelp = true
+                    } label: {
+                        Label("How to Collimate", systemImage: "questionmark.circle")
+                    }
+                } else {
+                    NavigationLink {
+                        HelpView()
+                    } label: {
+                        Label("How to Collimate", systemImage: "questionmark.circle")
+                    }
                 }
                 if let onDisconnect {
                     Button(role: .destructive) {
-                        dismiss()
+                        close()
                         onDisconnect()
                     } label: {
                         Label("Disconnect", systemImage: "xmark.circle")
@@ -108,7 +121,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                 }
                 if let changeRole {
                     Button {
-                        dismiss()
+                        close()
                         changeRole()
                     } label: {
                         Label("Change Role", systemImage: "arrow.left.arrow.right")
@@ -119,6 +132,24 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showHelp) {
+            NavigationStack {
+                HelpView()
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showHelp = false } }
+                    }
+            }
+            .observingTheme(night ? .night : .day)
+            .presentationBackground(.black)
+            .frame(minWidth: 420, minHeight: 560)
+        }
+    }
+
+    private func close() {
+        if !isEmbedded { dismiss() }
     }
 
     private var toleranceText: String {
