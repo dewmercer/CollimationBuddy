@@ -75,6 +75,8 @@ public struct AnalysisResult: Sendable, Equatable, Codable {
     public var saturatedFraction: Double
     public var coarse: CoarseMeasurement?
     public var fine: FineMeasurement?
+    /// Fine mode: radius holding half the star's light, pixels. Smaller is sharper focus.
+    public var halfFluxRadius: Double?
 
     /// True when the measurement can drive guidance.
     public var isUsable: Bool {

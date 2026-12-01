@@ -4,7 +4,7 @@ import Network
 /// Host/remote messaging over Network.framework + Bonjour.
 public enum RemoteLink {
     public static let bonjourServiceType = "_collimbuddy._tcp"
-    public static let protocolVersion = 3
+    public static let protocolVersion = 4
 
     /// TCP with Nagle off (small control messages should go out at once), plus peer-to-peer
     /// WiFi so a remote can reach a phone that is joined to the telescope's SkyPortal network.

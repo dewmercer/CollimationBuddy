@@ -34,9 +34,13 @@ public final class RemoteSession: ControlSurface {
     public private(set) var mountLog: [MountLogEntry] = []
     public private(set) var tolerance: CollimationTolerance = .standard
     public private(set) var recordedFrames: Int?
+    public private(set) var autoRecenter = true
+    public private(set) var focus: FocusReading?
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
+    /// Called when the scope camera accepts the connection.
+    @ObservationIgnored public var onConnected: (() -> Void)?
 
     @ObservationIgnored private let client: RemoteClient
     @ObservationIgnored private var eventTask: Task<Void, Never>?
@@ -69,6 +73,7 @@ public final class RemoteSession: ControlSurface {
         case .connected:
             connection = .connected
             statusMessage = nil
+            onConnected?()
         case .state(let s):
             apply(s)
         case .frame(let image, let header):
@@ -101,6 +106,8 @@ public final class RemoteSession: ControlSurface {
         mountLog = s.mountLog
         tolerance = s.tolerance
         recordedFrames = s.recordedFrames
+        autoRecenter = s.autoRecenter
+        focus = s.focus
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -176,6 +183,13 @@ public final class RemoteSession: ControlSurface {
     }
 
     public func setRecording(_ enabled: Bool) { client.send(.setRecording(enabled)) }
+
+    public func setAutoRecenter(_ enabled: Bool) {
+        autoRecenter = enabled
+        client.send(.setAutoRecenter(enabled))
+    }
+
+    public func resetFocus() { client.send(.resetFocus) }
 }
 
 extension ControlSurface {
@@ -206,6 +220,8 @@ extension ControlSurface {
         case .probeMount: probeMount()
         case .setTolerance(let t): setTolerance(t)
         case .setRecording(let on): setRecording(on)
+        case .setAutoRecenter(let on): setAutoRecenter(on)
+        case .resetFocus: resetFocus()
         }
     }
 
@@ -217,7 +233,8 @@ extension ControlSurface {
             framesPerSecond: framesPerSecond, statusMessage: statusMessage, estimate: estimate,
             guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers,
             mount: mount, mountLog: Array(mountLog.suffix(40)),
-            tolerance: tolerance, recordedFrames: recordedFrames
+            tolerance: tolerance, recordedFrames: recordedFrames,
+            autoRecenter: autoRecenter, focus: focus
         )
     }
 }

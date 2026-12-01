@@ -338,6 +338,38 @@ public enum RingAnalyzer {
 
     // MARK: - Fine
 
+    /// Radius (pixels) of the circle around `c` holding half the light above `floor` within
+    /// `maxRadius`. A standard focus measure: it shrinks as the star gets sharper.
+    static func halfFluxRadius(_ img: LumaImage, center c: Point2, background bg: Double,
+                               maxRadius R: Double, floor: Double) -> Double? {
+        guard R >= 2 else { return nil }
+        let binSize = 0.25
+        var flux = [Double](repeating: 0, count: Int(R / binSize) + 1)
+        let x0 = max(0, Int(c.x - R)), x1 = min(img.width - 1, Int(c.x + R) + 1)
+        let y0 = max(0, Int(c.y - R)), y1 = min(img.height - 1, Int(c.y + R) + 1)
+        guard x0 <= x1, y0 <= y1 else { return nil }
+        for y in y0...y1 {
+            for x in x0...x1 {
+                let dx = Double(x) - c.x, dy = Double(y) - c.y
+                let r = (dx * dx + dy * dy).squareRoot()
+                guard r <= R else { continue }
+                let v = Double(img[x, y]) - bg
+                guard v > floor else { continue }
+                flux[Int(r / binSize)] += v
+            }
+        }
+        let total = flux.reduce(0, +)
+        guard total > 0 else { return nil }
+        var acc = 0.0
+        for (k, f) in flux.enumerated() where f > 0 {
+            if acc + f >= total / 2 {
+                return (Double(k) + (total / 2 - acc) / f) * binSize
+            }
+            acc += f
+        }
+        return nil
+    }
+
     static func analyzeFine(_ img: LumaImage, _ cfg: Configuration) -> AnalysisResult {
         let lv = levels(img)
         var result = AnalysisResult(
@@ -365,6 +397,15 @@ public enum RingAnalyzer {
         result.saturatedFraction = Double(saturated) / Double(core.pixels.count)
         // The core of a near-focus star is often clipped; only flag heavy clipping.
         if result.saturatedFraction > 0.5 { result.quality.insert(.saturated) }
+
+        // Focus: half-flux radius over the whole star (also while still defocused into a ring).
+        let extent = Double(max(core.maxX - core.minX, core.maxY - core.minY)) / 2
+        let edgeRoom = min(cc.x, cc.y, Double(img.width - 1) - cc.x, Double(img.height - 1) - cc.y)
+        result.halfFluxRadius = halfFluxRadius(
+            img, center: cc, background: lv.background,
+            maxRadius: min(max(3 * extent, 12), edgeRoom),
+            floor: max(3, 0.03 * (maxPixel - lv.background))
+        )
 
         // Azimuthally averaged profile → HWHM of the core.
         let maxR = min(cc.x, cc.y, Double(img.width - 1) - cc.x, Double(img.height - 1) - cc.y)

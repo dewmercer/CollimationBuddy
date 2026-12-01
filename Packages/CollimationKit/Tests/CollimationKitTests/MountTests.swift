@@ -151,108 +151,191 @@ final class FakeSkyPortal: @unchecked Sendable {
     }
 }
 
-/// Calibration and recentering against the simulated mount moving the synthetic star.
-@MainActor
-@Suite(.serialized) struct MountAutomationTests {
-    @MainActor final class Rig {
-        let source: SyntheticFrameSource
-        var latest: StarFix?
-        var frameCount = 0
-        var task: Task<Void, Never>?
+/// Where the simulated mount has put the star, with a little deterministic "seeing" noise.
+actor StarField {
+    var position: Point2
+    private var step = 0
 
-        init() async throws {
-            var scene = SyntheticFrameSource.Scene()
-            scene.framesPerSecond = 30
-            scene.starOffset = Point2(150, -80)
-            source = SyntheticFrameSource(scene: scene)
-            let start = try await source.start(settings: CameraSettings())
-            task = Task { @MainActor [weak self] in
-                for await frame in start.frames {
-                    let r = RingAnalyzer.analyze(frame.image, mode: .coarse)
-                    self?.latest = r.starOffsetFromFrameCenter.map {
-                        StarFix(offset: $0, frameWidth: r.imageWidth, frameHeight: r.imageHeight)
-                    }
-                    self?.frameCount += 1
-                }
-            }
+    init(_ start: Point2) { position = start }
+
+    func move(by delta: Point2) { position = position + delta }
+
+    func fix() -> StarFix {
+        step += 1
+        let wobble = Point2(sin(Double(step) * 2.1), cos(Double(step) * 1.3)) * 0.5
+        return StarFix(offset: position + wobble, frameWidth: 960, frameHeight: 540)
+    }
+}
+
+/// Calibration, recentering, jogging and reconnection against the simulated mount, in virtual
+/// time: timed moves are exact and nothing depends on how busy the machine is.
+@MainActor
+@Suite struct MountAutomationTests {
+    @MainActor struct Rig {
+        let clock = VirtualMountClock()
+        let field: StarField
+        let mount: SimulatedMount
+        let coordinator: MountCoordinator
+
+        init(star: Point2 = Point2(150, -80), heartbeat: Double? = nil) {
+            let field = StarField(star)
+            let clock = self.clock
+            let mount = SimulatedMount(azimuthAngle: 200 * .pi / 180, altitudeAngle: 115 * .pi / 180,
+                                       clock: clock, tickInterval: nil) { delta in await field.move(by: delta) }
+            self.field = field
+            self.mount = mount
+            coordinator = MountCoordinator(
+                calibration: nil,
+                measureStar: {
+                    await mount.sync()
+                    return await field.fix()
+                },
+                optics: { (1, .wide) },
+                clock: clock
+            )
+            coordinator.tuning.heartbeat = heartbeat
         }
 
-        /// The second frame analyzed after this call (the first may have been rendered before it).
-        func measure() async -> StarFix? {
-            let start = frameCount
-            for _ in 0..<200 {
-                try? await Task.sleep(for: .milliseconds(10))
-                if frameCount >= start + 2 { return latest }
+        func measure() async -> StarFix {
+            await mount.sync()
+            return await field.fix()
+        }
+
+        /// Waits (in real time) until the condition holds.
+        func wait(_ what: String, _ condition: @MainActor () -> Bool) async throws {
+            for _ in 0..<2000 where !condition() {
+                try await Task.sleep(for: .milliseconds(2))
             }
-            return nil
+            #expect(condition(), "Timed out waiting for \(what)")
+        }
+
+        func calibrate() async throws {
+            coordinator.calibrate()
+            try await wait("calibration to finish") { !coordinator.isAutomating }
+            #expect(coordinator.state.isCalibrated, "\(coordinator.state.message ?? "")")
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func calibratesThenRecenters() async throws {
-        let rig = try await Rig()
-        let source = rig.source
-        let mount = SimulatedMount(azimuthAngle: 200 * .pi / 180, altitudeAngle: 115 * .pi / 180) { delta in
-            await source.moveStar(by: delta)
-        }
-        let coordinator = MountCoordinator(calibration: nil, measureStar: { await rig.measure() }, optics: { (1, .wide) })
-        coordinator.tuning.settle = 0.1
-        await coordinator.connect(mount, simulated: true, stopTracking: false)
-        #expect(coordinator.state.connection.isConnected)
+    @Test func calibratesRecentersAndJogs() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        #expect(c.state.connection.isConnected)
 
-        coordinator.calibrate()
-        while coordinator.state.activity != .idle || !coordinator.state.isCalibrated {
-            try await Task.sleep(for: .milliseconds(100))
-            if coordinator.state.activity == .idle, coordinator.state.message != nil, !coordinator.state.isCalibrated { break }
-        }
-        #expect(coordinator.state.isCalibrated, "\(coordinator.state.message ?? "")")
-        let cal = try #require(coordinator.calibration)
+        try await rig.calibrate()
+        let cal = try #require(c.calibration)
         // Simulated: rate 3 = 120"/s × 0.25 px/" = 30 px/s along 200° and 115°.
         let az = try #require(cal.responses[.azimuth])
-        #expect(abs(az.length - 30) < 4, "\(az.length)")
-        #expect(abs(atan2(az.y, az.x) * 180 / .pi - (-160)) < 6)
+        let alt = try #require(cal.responses[.altitude])
+        #expect(abs(az.length - 30) < 1, "\(az.length)")
+        #expect(abs(alt.length - 30) < 1, "\(alt.length)")
+        #expect(abs(atan2(az.y, az.x) * 180 / .pi - (-160)) < 2)
+        #expect(abs(atan2(alt.y, alt.x) * 180 / .pi - 115) < 2)
 
         // Calibration finishes by recentering.
-        let fix = try #require(await rig.measure())
-        #expect(fix.offset.length <= 0.04 * 540 + 3)
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
 
-        // Jogging moves the star in the screen direction asked for.
-        let before = try #require(await rig.measure())
-        for _ in 0..<6 {
-            coordinator.jog(.right)
-            try await Task.sleep(for: .milliseconds(200))
-        }
-        coordinator.jog(nil)
-        try await Task.sleep(for: .milliseconds(200))
-        let after = try #require(await rig.measure())
+        // A jog that is never refreshed moves the star the way asked, then stops by itself.
+        let before = await rig.measure()
+        c.jog(.right)
+        try await rig.wait("the jog to time out") { c.state.activity == .idle }
+        let after = await rig.measure()
         let moved = after.offset - before.offset
-        #expect(moved.x > 15 && abs(moved.y) < moved.x * 0.4)
+        #expect(moved.x > 15 && abs(moved.y) < moved.x * 0.4, "\(moved)")
+        rig.clock.advance(5)
+        #expect((await rig.measure().offset - after.offset).length < 2, "Stopped")
 
         // Move the star well off center and recenter.
-        await source.moveStar(by: Point2(-180, 90))
-        coordinator.recenter()
-        try await Task.sleep(for: .milliseconds(100))
-        while coordinator.state.activity != .idle { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(coordinator.state.message == nil)
-        let end = try #require(await rig.measure())
-        #expect(end.offset.length <= 0.04 * 540 + 3)
-        await coordinator.disconnect()
-        rig.task?.cancel()
+        await rig.field.move(by: Point2(-180, 90))
+        c.recenter()
+        #expect(c.isAutomating)
+        try await rig.wait("recentering") { !c.isAutomating }
+        #expect(c.state.message == nil)
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+
+        // Keep centered: a drift past the threshold is corrected once it has lasted.
+        c.setKeepCentered(true)
+        await rig.field.move(by: Point2(0, 120))
+        c.observe(await rig.measure())
+        rig.clock.advance(2)
+        c.observe(await rig.measure())
+        #expect(c.isAutomating, "Keep centered should recenter")
+        try await rig.wait("keep-centered to finish") { !c.isAutomating }
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+        await c.disconnect()
     }
 
-    @Test(.timeLimit(.minutes(1))) func jogStopsWithoutRefresh() async throws {
-        let rig = try await Rig()
-        let source = rig.source
-        let mount = SimulatedMount { delta in await source.moveStar(by: delta) }
-        let coordinator = MountCoordinator(calibration: nil, measureStar: { await rig.measure() }, optics: { (1, .wide) })
-        await coordinator.connect(mount, simulated: true, stopTracking: false)
-        coordinator.jog(.up) // never refreshed, never released
-        try await Task.sleep(for: .seconds(1.2))
-        #expect(coordinator.state.activity == .idle)
-        let a = try #require(await rig.measure())
-        try await Task.sleep(for: .milliseconds(400))
-        let b = try #require(await rig.measure())
-        #expect((b.offset - a.offset).length < 3) // stopped (allowing for seeing jitter)
-        await coordinator.disconnect()
-        rig.task?.cancel()
+    @Test func recentersBeyondACallerThreshold() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        try await rig.calibrate()
+        // 0.08 of the frame is below keep-centered's threshold but beyond the caller's 0.06.
+        await rig.field.move(by: Point2(0.08 * 540, 0))
+        c.observe(await rig.measure())
+        rig.clock.advance(2)
+        c.observe(await rig.measure())
+        #expect(!c.isAutomating, "Keep centered is off")
+        c.observe(await rig.measure(), recenterBeyond: 0.06)
+        rig.clock.advance(2)
+        c.observe(await rig.measure(), recenterBeyond: 0.06)
+        #expect(c.isAutomating, "Should recenter beyond the caller's threshold")
+        try await rig.wait("recentering to finish") { !c.isAutomating }
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+        await c.disconnect()
+    }
+
+    @Test func reconnectsAfterADrop() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        await c.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.calibrate()
+        c.setKeepCentered(true)
+
+        await rig.mount.failNextConnects(2)
+        await rig.mount.simulateConnectionLoss()
+        // Virtual time makes the retries instant, so follow it in the log.
+        try await rig.wait("reconnection") { c.log.contains { $0.text.hasPrefix("Reconnected") } }
+        #expect(c.log.contains { $0.text.hasPrefix("Connection lost") })
+        #expect(c.state.connection.isConnected)
+        #expect(c.state.keepCentered, "Keep centered is restored")
+        #expect(c.state.message == "Reconnected to the mount.")
+        #expect(c.log.filter { $0.text == "Tracking off" }.count == 2, "Tracking turned off again")
+        #expect(c.log.contains { $0.text.hasPrefix("Reconnected after 3 attempts") })
+        await c.disconnect()
+        #expect(c.state.connection == .disconnected)
+    }
+
+    @Test func givesUpReconnectingEventually() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.reconnectFor = 30
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        await rig.mount.failNextConnects(1000)
+        await rig.mount.simulateConnectionLoss()
+        try await rig.wait("giving up") {
+            if case .failed = c.state.connection { return true }
+            return false
+        }
+        // The user can connect again afterwards.
+        await rig.mount.failNextConnects(0)
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        #expect(c.state.connection.isConnected)
+        await c.disconnect()
+    }
+
+    @Test func heartbeatNoticesASilentDrop() async throws {
+        let rig = Rig(heartbeat: 3)
+        let c = rig.coordinator
+        c.tuning.reconnectFor = 1e9
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        await rig.mount.setAnswering(false) // WiFi gone without the socket closing
+        try await rig.wait("the heartbeat to notice") {
+            if case .reconnecting = c.state.connection { return true }
+            return false
+        }
+        await rig.mount.setAnswering(true)
+        try await rig.wait("reconnection") { c.state.connection.isConnected }
+        await c.disconnect()
     }
 }

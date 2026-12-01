@@ -14,17 +14,19 @@ CollimationBuddy is an iOS app that aids in the collimation of SCT telescopes. I
 1. Attach the iPhone to a medium-power eyepiece, open CollimationBuddy and choose **Scope Camera**.
 2. Center a bright star (or an artificial star in **Day** mode) and defocus it into a donut about a quarter of the screen across.
 3. Tap **Calibrate** and tighten each secondary screw by the small amount asked, so the app learns how your screws move the pattern.
-4. Follow the screw instructions until the app says **Collimated**, then focus close, switch to **Fine**, calibrate again and repeat for the final touch.
+4. Follow the screw instructions until the app says **Collimated**, then switch to **Fine**, focus until the **Focus** meter's star size is smallest, calibrate again and repeat for the final touch.
+
+The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 
 **How to Collimate** in Settings explains each step in the app.
 
 ### Remote control
 
-Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. SkyPortal accepts only one device, so at the telescope turn on the iPhone's Personal Hotspot and join the iPad or Mac to it.
+Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. If the connection drops, the remote keeps trying to reconnect to the same scope camera until it is back or you tap **Stop**. SkyPortal accepts only one device, so at the telescope turn on the iPhone's Personal Hotspot and join the iPad or Mac to it.
 
 ### SkyPortal
 
-With SkyPortal in Direct mode and the scope-camera iPhone on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. The Mount panel's protocol log shows every command sent and received.
+With SkyPortal in Direct mode and the scope-camera iPhone on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. **Recenter While Collimating** (on by default) recenters before each screw-calibration measurement and whenever the star wanders off center while you adjust the screws, since an off-center star shows coma that skews the reading. If the SkyPortal connection drops (or the mount stops answering), the app reconnects by itself and turns tracking off and Keep Centered back on as before. The Mount panel's protocol log shows every command sent and received.
 
 ### Night and Day
 
@@ -52,4 +54,6 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
 
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
+* Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
+* `Tools/testflight.sh` archives the iOS app and uploads it to App Store Connect for TestFlight (the build number is the date and time).

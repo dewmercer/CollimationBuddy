@@ -154,6 +154,8 @@ public enum MountConnection: Codable, Sendable, Equatable {
     case connecting
     /// Description such as firmware versions.
     case connected(String)
+    /// The connection dropped by itself; trying again (with the reason and progress).
+    case reconnecting(String)
     case failed(String)
 
     public var isConnected: Bool {

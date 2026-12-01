@@ -25,6 +25,8 @@ public enum MountError: LocalizedError, Equatable {
 public protocol MountController: AnyObject, Sendable {
     /// Diagnostic log of everything sent and received.
     var log: AsyncStream<MountLogEntry> { get }
+    /// Yields a reason when an established connection drops by itself (not after `disconnect()`).
+    var connectionLost: AsyncStream<String> { get }
     /// Connects and checks both motors answer; returns a short description (e.g. firmware).
     func connect() async throws -> String
     func disconnect() async
@@ -37,4 +39,6 @@ public protocol MountController: AnyObject, Sendable {
     func stopTracking() async throws
     /// Axis positions as fractions of a turn (diagnostics).
     func positions() async throws -> [MountAxis: Double]
+    /// A cheap request that checks the mount still answers (not logged).
+    func ping() async throws
 }

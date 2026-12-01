@@ -1,0 +1,77 @@
+import XCTest
+
+/// Zoomed star inset, the Fine-mode focus meter, and recentering at the start of a screw
+/// calibration once the mount is calibrated.
+final class AssistsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testInsetFocusMeterAndAutoRecenter() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let inset = app.descendants(matching: .any)["Zoomed star"]
+        XCTAssertTrue(inset.waitForExistence(timeout: 30), "Zoomed star inset should show")
+
+        // Fine mode shows the focus meter.
+        app.buttons["Fine"].tap()
+        let meter = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Focus, star size'")).firstMatch
+        XCTAssertTrue(meter.waitForExistence(timeout: 10), "Focus meter should show in Fine mode")
+        snapshot(app, "1-fine-focus-meter")
+        app.buttons["Coarse"].tap()
+        XCTAssertTrue(meter.waitForNonExistence(timeout: 5), "Focus meter is for Fine mode only")
+
+        // Connect and calibrate the simulated mount.
+        app.buttons["Mount"].tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        connect.tap()
+        XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10))
+        let calibrate = app.buttons["Calibrate Mount"]
+        reveal(calibrate, in: app)
+        calibrate.tap()
+        XCTAssertTrue(app.staticTexts["Mount calibrated."].waitForExistence(timeout: 120))
+        let auto = app.switches["Recenter While Collimating"]
+        reveal(auto, in: app)
+        XCTAssertEqual(auto.value as? String, "1", "On by default")
+        app.buttons["Done"].tap()
+
+        // Push the star off center, then start a screw calibration: it recenters first.
+        let up = app.buttons["Move star up"]
+        XCTAssertTrue(up.waitForExistence(timeout: 5))
+        up.press(forDuration: 3)
+        sleep(1)
+        app.buttons["Calibrate"].tap()
+        let recentering = app.staticTexts["Recentering…"]
+        XCTAssertTrue(recentering.waitForExistence(timeout: 10), "Should recenter before measuring")
+        snapshot(app, "2-recentering-for-calibration")
+        XCTAssertTrue(recentering.waitForNonExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5))
+        snapshot(app, "3-calibrating-centered")
+        app.buttons["Cancel"].tap()
+    }
+
+    /// Scrolls the mount sheet until the element is on screen (without touching the jog pad).
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        if !(element.exists && element.isHittable) {
+            app.navigationBars["Mount"].swipeUp()
+            sleep(1)
+        }
+        for _ in 0..<4 where !(element.exists && element.isHittable) {
+            app.staticTexts["Connection"].firstMatch.swipeUp()
+        }
+        XCTAssertTrue(element.isHittable, "\(element) should be reachable")
+    }
+
+    @MainActor
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

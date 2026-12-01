@@ -20,6 +20,9 @@ public struct StarFix: Sendable, Equatable {
 ///
 /// Safety: every timed move ends with an explicit stop (also when cancelled), jogs stop by
 /// themselves unless refreshed (dead-man), and `stop()`/`disconnect()` stop both axes.
+///
+/// If the connection drops by itself (WiFi lost, SkyPortal restarted, or it stops answering the
+/// heartbeat), the coordinator reconnects with backoff and restores tracking-off and keep-centered.
 @MainActor
 public final class MountCoordinator {
     public struct Tuning: Sendable {
@@ -37,6 +40,14 @@ public final class MountCoordinator {
         public var driftThreshold = 0.12
         public var driftHold = 1.5
         public var maxIterations = 10
+        /// Seconds between heartbeat pings while idle (detects a silent WiFi drop); nil = none.
+        public var heartbeat: Double? = 3
+        /// Missed heartbeats in a row that count as a lost connection.
+        public var missedHeartbeats = 2
+        /// Waits between reconnection attempts (the last one repeats).
+        public var reconnectDelays: [Double] = [1, 2, 4, 8, 10]
+        /// Give up reconnecting after this long.
+        public var reconnectFor: Double = 300
 
         public init() {}
     }
@@ -54,16 +65,22 @@ public final class MountCoordinator {
     private var controller: (any MountController)?
     private let measureStar: @MainActor () async -> StarFix?
     private let optics: @MainActor () -> (zoom: Double, lens: CameraLens)
+    private let clock: any MountClock
     private var logTask: Task<Void, Never>?
+    private var lostTask: Task<Void, Never>?
+    private var heartbeatTask: Task<Void, Never>?
+    private var reconnectTask: Task<Void, Never>?
+    /// Day mode asked for tracking off: redone after a reconnect.
+    private var wantsTrackingOff = false
     private var activity: Task<Void, Never>?
     private var activityID = 0
     // Jogging
     private var jogMove: (axis: MountAxis, direction: MoveDirection)?
-    private var jogDeadline = ContinuousClock.now
+    private var jogDeadline = 0.0
     private var jogWatchdog: Task<Void, Never>?
     private var jogCommands: Task<Void, Never>?
     // Keep centered
-    private var driftSince: ContinuousClock.Instant?
+    private var driftSince: Double?
 
     /// - Parameters:
     ///   - measureStar: the star position from fresh frames taken after this call (nil if not found).
@@ -71,11 +88,13 @@ public final class MountCoordinator {
     public init(
         calibration: MountCalibration?,
         measureStar: @escaping @MainActor () async -> StarFix?,
-        optics: @escaping @MainActor () -> (zoom: Double, lens: CameraLens)
+        optics: @escaping @MainActor () -> (zoom: Double, lens: CameraLens),
+        clock: any MountClock = SystemMountClock()
     ) {
         self.calibration = calibration
         self.measureStar = measureStar
         self.optics = optics
+        self.clock = clock
         refreshCalibrationState()
     }
 
@@ -87,20 +106,27 @@ public final class MountCoordinator {
         state.isSimulated = simulated
         state.connection = .connecting
         state.message = nil
+        wantsTrackingOff = stopTracking
+        // The streams live as long as this controller, across reconnections.
         let stream = controller.log
         logTask = Task { [weak self] in
             for await entry in stream { self?.append(entry) }
+        }
+        let lost = controller.connectionLost
+        lostTask = Task { [weak self] in
+            for await reason in lost { self?.connectionLost(controller, reason: reason) }
         }
         do {
             let description = try await controller.connect()
             guard self.controller === controller else { return }
             state.connection = .connected(description)
             if stopTracking { await setTracking(enabled: false) }
+            startHeartbeat(controller)
         } catch {
             guard self.controller === controller else { return }
             state.connection = .failed(error.localizedDescription)
             self.controller = nil
-            logTask?.cancel()
+            stopConnectionTasks()
             await controller.disconnect()
         }
     }
@@ -111,12 +137,101 @@ public final class MountCoordinator {
         state.keepCentered = false
         guard let controller else { return }
         self.controller = nil
+        stopConnectionTasks()
         await controller.stopAll()
         await controller.disconnect()
-        logTask?.cancel()
-        logTask = nil
         state.connection = .disconnected
         state.activity = .idle
+    }
+
+    private func stopConnectionTasks() {
+        logTask?.cancel()
+        logTask = nil
+        lostTask?.cancel()
+        lostTask = nil
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        reconnectTask?.cancel()
+        reconnectTask = nil
+    }
+
+    // MARK: Reconnection
+
+    /// Pings the mount while idle; repeated failures count as a lost connection.
+    private func startHeartbeat(_ controller: any MountController) {
+        heartbeatTask?.cancel()
+        guard let interval = tuning.heartbeat else { return }
+        let missedLimit = tuning.missedHeartbeats
+        heartbeatTask = Task { [weak self, clock] in
+            var missed = 0
+            while !Task.isCancelled {
+                try? await clock.sleep(interval)
+                guard let self, !Task.isCancelled, self.controller === controller,
+                      self.state.connection.isConnected else { return }
+                guard self.state.activity == .idle else { missed = 0; continue } // commands are flowing
+                do {
+                    try await controller.ping()
+                    missed = 0
+                } catch {
+                    missed += 1
+                    if missed >= missedLimit {
+                        self.connectionLost(controller, reason: "SkyPortal stopped answering.")
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    private func connectionLost(_ controller: any MountController, reason: String) {
+        guard self.controller === controller, state.connection.isConnected else { return }
+        let keepCentered = state.keepCentered
+        cancelActivity()
+        jogWatchdog?.cancel()
+        jogWatchdog = nil
+        jogMove = nil
+        state.activity = .idle
+        state.keepCentered = false
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        state.connection = .reconnecting(reason)
+        append(MountLogEntry(id: 0, kind: .error, text: "Connection lost: \(reason) Reconnecting…"))
+        reconnectTask = Task { [weak self, clock] in
+            let start = clock.now
+            var attempt = 0
+            while !Task.isCancelled {
+                guard let self else { return }
+                let tuning = self.tuning
+                let delays = tuning.reconnectDelays
+                let delay = delays.isEmpty ? 2 : delays[min(attempt, delays.count - 1)]
+                attempt += 1
+                do { try await clock.sleep(delay) } catch { return }
+                guard self.controller === controller else { return }
+                await controller.disconnect() // clean slate before trying again
+                do {
+                    let description = try await controller.connect()
+                    guard self.controller === controller, !Task.isCancelled else { return }
+                    self.state.connection = .connected(description)
+                    self.append(MountLogEntry(id: 0, kind: .info, text: "Reconnected after \(attempt) attempt\(attempt == 1 ? "" : "s")"))
+                    await controller.stopAll() // nothing should be moving after a drop
+                    if self.wantsTrackingOff { await self.setTracking(enabled: false) }
+                    self.state.keepCentered = keepCentered && self.state.isCalibrated
+                    self.state.message = "Reconnected to the mount."
+                    self.reconnectTask = nil
+                    self.startHeartbeat(controller)
+                    return
+                } catch {
+                    guard self.controller === controller else { return }
+                    if clock.now - start >= tuning.reconnectFor {
+                        self.state.connection = .failed("Lost the connection (\(reason)) and could not reconnect.")
+                        self.controller = nil
+                        self.stopConnectionTasks()
+                        return
+                    }
+                    self.state.connection = .reconnecting("\(reason) Attempt \(attempt + 1)…")
+                }
+            }
+        }
     }
 
     /// Day mode (fixed artificial star): turn off the mount's tracking.
@@ -177,18 +292,18 @@ public final class MountCoordinator {
         }
         if activity != nil { cancelActivity() } // manual control overrides automation
         let move = axisMove(for: direction)
-        jogDeadline = .now + .seconds(tuning.jogTimeout)
+        jogDeadline = clock.now + tuning.jogTimeout
         if let current = jogMove, current == move { return }
         if let current = jogMove, current.axis != move.axis { send(current.axis, nil, rate: 0) }
         jogMove = move
         state.activity = .jogging
         send(move.axis, move.direction, rate: state.jogRate)
         if jogWatchdog == nil {
-            jogWatchdog = Task { [weak self] in
+            jogWatchdog = Task { [weak self, clock] in
                 while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(100))
-                    guard let self else { return }
-                    if ContinuousClock.now > self.jogDeadline {
+                    try? await clock.sleep(0.1)
+                    guard let self, !Task.isCancelled else { return }
+                    if clock.now > self.jogDeadline {
                         self.endJog()
                         return
                     }
@@ -261,17 +376,26 @@ public final class MountCoordinator {
         state.isCalibrated = calibration.map { $0.isUsable && $0.responses(zoom: o.zoom, lens: o.lens) != nil } ?? false
     }
 
-    /// Feed every analyzed frame; recenters when keep-centered is on and the star has drifted.
-    public func observe(_ fix: StarFix?) {
-        guard state.keepCentered, state.isCalibrated, state.connection.isConnected,
-              state.activity == .idle, let fix else {
+    /// Calibration or recentering is running (set as soon as it is asked for).
+    public var isAutomating: Bool { activity != nil }
+
+    /// True when a recenter can start now.
+    public var canRecenter: Bool {
+        state.connection.isConnected && state.isCalibrated && state.activity == .idle
+    }
+
+    /// Feed every analyzed frame; recenters when the star has drifted past the keep-centered
+    /// threshold (when on) or `recenterBeyond` (a fraction of the frame, e.g. while collimating).
+    public func observe(_ fix: StarFix?, recenterBeyond: Double? = nil) {
+        let threshold = [state.keepCentered ? tuning.driftThreshold : nil, recenterBeyond].compactMap { $0 }.min()
+        guard let threshold, canRecenter, let fix else {
             driftSince = nil
             return
         }
-        if fix.offset.length > tuning.driftThreshold * fix.minDimension {
-            let now = ContinuousClock.now
+        if fix.offset.length > threshold * fix.minDimension {
+            let now = clock.now
             if let since = driftSince {
-                if now - since > .seconds(tuning.driftHold) {
+                if now - since > tuning.driftHold {
                     driftSince = nil
                     recenter()
                 }
@@ -392,7 +516,7 @@ public final class MountCoordinator {
         try Task.checkCancellation()
         try await controller.move(axis, direction, rate: rate)
         do {
-            try await Task.sleep(for: .seconds(seconds))
+            try await clock.sleep(seconds)
         } catch {
             try? await controller.stop(axis)
             throw error
@@ -403,7 +527,7 @@ public final class MountCoordinator {
             await controller.stopAll()
             throw error
         }
-        try await Task.sleep(for: .seconds(tuning.settle))
+        try await clock.sleep(tuning.settle)
     }
 
     // MARK: Log

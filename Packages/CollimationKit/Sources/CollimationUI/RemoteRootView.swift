@@ -14,12 +14,17 @@ final class RemoteConnector {
     private(set) var hosts: [DiscoveredHost] = []
     private(set) var session: RemoteSession?
     private(set) var lastError: String?
+    /// After an unexpected drop: the scope camera being reconnected to.
+    private(set) var reconnectingTo: String?
 
     @ObservationIgnored private var browser: RemoteBrowser?
     @ObservationIgnored private var browseTask: Task<Void, Never>?
     /// Reconnect automatically to the last scope camera, unless the user disconnected from it.
     @ObservationIgnored private var autoConnect = true
     @ObservationIgnored private let lastHostKey = "lastRemoteHost"
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    /// Seconds between reconnection attempts.
+    static let reconnectInterval = 2.0
 
     static var deviceName: String {
         #if canImport(UIKit)
@@ -66,14 +71,53 @@ final class RemoteConnector {
             guard let self, self.session === s else { return }
             self.session = nil
             self.lastError = reason.map { "Disconnected: \($0)" } ?? "Disconnected from \(host.name)."
+            // A version mismatch will not fix itself; anything else (WiFi blip, the iPhone
+            // locked for a moment) is worth retrying until the user gives up.
+            let fatal = reason?.contains("different version") ?? false
+            if !fatal { self.startReconnecting(to: host.name) }
+        }
+        s.onConnected = { [weak self, weak s] in
+            guard let self, self.session === s else { return }
+            self.reconnectTask?.cancel()
+            self.reconnectTask = nil
+            self.reconnectingTo = nil
+            self.lastError = nil
         }
         session = s
         UserDefaults.standard.set(host.name, forKey: lastHostKey)
         s.connect()
     }
 
+    /// Tries the same scope camera again every few seconds while it is (re)discovered.
+    private func startReconnecting(to name: String) {
+        reconnectTask?.cancel()
+        reconnectingTo = name
+        reconnectTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(Self.reconnectInterval))
+                guard let self, !Task.isCancelled, self.reconnectingTo == name else { return }
+                if self.session != nil { return }
+                if let host = self.hosts.first(where: { $0.name == name }) {
+                    self.connect(host) // on failure, onDisconnected starts the next round
+                    return
+                }
+            }
+        }
+    }
+
+    /// Stops trying to reconnect (the user chose to).
+    func cancelReconnecting() {
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        reconnectingTo = nil
+        autoConnect = false
+    }
+
     func disconnect() {
         autoConnect = false
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        reconnectingTo = nil
         let s = session
         session = nil
         s?.disconnect()
@@ -89,7 +133,7 @@ public struct RemoteRootView: View {
 
     public var body: some View {
         Group {
-            if let session = connector.session {
+            if let session = connector.session, session.connection == .connected || connector.reconnectingTo == nil {
                 SessionView(surface: session, connectedTo: session.hostName, onDisconnect: { connector.disconnect() })
             } else {
                 HostListView(connector: connector)
@@ -105,7 +149,23 @@ struct HostListView: View {
 
     var body: some View {
         List {
-            if let error = connector.lastError {
+            if let name = connector.reconnectingTo {
+                Section {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Reconnecting to \(name)…")
+                            if let error = connector.lastError {
+                                Text(error).font(.caption).foregroundStyle(.secondaryText)
+                            }
+                        }
+                        Spacer()
+                        Button("Stop") { connector.cancelReconnecting() }
+                    }
+                } footer: {
+                    Text("Keep CollimationBuddy open on the scope-camera iPhone and both devices on the same WiFi or hotspot.")
+                }
+            } else if let error = connector.lastError {
                 Section {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)

@@ -42,6 +42,8 @@ targets:
         # Recordings are visible in the Files app (On My iPhone › CollimationBuddy).
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # Only the OS's standard networking: no export-compliance questions on each TestFlight build.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dewmercer.CollimationBuddy
@@ -95,6 +97,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSBonjourServices:
           - _collimbuddy._tcp
+        ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: CollimationBuddyMac/Support/CollimationBuddyMac.entitlements
       properties:

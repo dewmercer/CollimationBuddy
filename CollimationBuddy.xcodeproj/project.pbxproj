@@ -12,6 +12,7 @@
 		248C075250D19FB5CE3E898B /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63345BE072F07FA65DC64C0 /* CameraService.swift */; };
 		297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D804E0D4E58082BDB20D482 /* Assets.xcassets */; };
 		2B7131B532BEEAD2B3836A6F /* CelestronAUX in Frameworks */ = {isa = PBXBuildFile; productRef = 85E644D0D79B1ADF4399CAF7 /* CelestronAUX */; };
+		2BF05CA751F5C62CD72FC366 /* AssistsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A1A916915DA8869AA31BE8F /* AssistsUITests.swift */; };
 		36DA3C5186B2A8A7FC3033C8 /* LocalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E90FE8A907B83134E33D411 /* LocalSession.swift */; };
 		410E0F4730707A597127F0EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CF2B482E255C65F2EB25BE67 /* Assets.xcassets */; };
 		43932247E2C7B15CC7EB873C /* CollimationBuddyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */; };
@@ -48,6 +49,7 @@
 		1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyApp.swift; sourceTree = "<group>"; };
 		2117495A8D72CBA1892A4F4D /* GuidanceFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceFlowUITests.swift; sourceTree = "<group>"; };
 		493258F6C4CB24519C556392 /* CollimationBuddyMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollimationBuddyMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A1A916915DA8869AA31BE8F /* AssistsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistsUITests.swift; sourceTree = "<group>"; };
 		4D084872CFDEB7F6A2C70D30 /* CollimationKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CollimationKit; path = Packages/CollimationKit; sourceTree = SOURCE_ROOT; };
 		4D804E0D4E58082BDB20D482 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6711B477FC502D1DBEBD1F35 /* SidebarLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarLayoutUITests.swift; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				E7DA3EF499B4EF58544F4680 /* AppearanceUITests.swift */,
+				4A1A916915DA8869AA31BE8F /* AssistsUITests.swift */,
 				2117495A8D72CBA1892A4F4D /* GuidanceFlowUITests.swift */,
 				91E04E03CF0561B646DBE73E /* MountFlowUITests.swift */,
 				E1DF0EA8190EA3DDC0588B4E /* RemoteFlowUITests.swift */,
@@ -308,6 +311,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C8656525B879E21609E79682 /* AppearanceUITests.swift in Sources */,
+				2BF05CA751F5C62CD72FC366 /* AssistsUITests.swift in Sources */,
 				22B8726D6913475635BFBE4A /* GuidanceFlowUITests.swift in Sources */,
 				CEF0EC85AD1BF96A0AF8DDE7 /* MountFlowUITests.swift in Sources */,
 				B7965BA0A26AD1207973E8D0 /* RemoteFlowUITests.swift in Sources */,

@@ -35,6 +35,10 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var tolerance: CollimationTolerance
     /// Frames saved so far while recording on the scope camera, nil when not recording.
     public var recordedFrames: Int?
+    /// Recenter automatically around screw steps when the mount is calibrated.
+    public var autoRecenter: Bool
+    /// Fine mode focus helper.
+    public var focus: FocusReading?
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
@@ -42,8 +46,11 @@ public struct SessionState: Codable, Sendable, Equatable {
         framesPerSecond: Double, statusMessage: String?, estimate: RollingEstimator.Estimate?,
         guidance: GuidanceState, soundCues: Bool, isCapturing: Bool, remoteViewers: Int,
         mount: MountState = MountState(), mountLog: [MountLogEntry] = [],
-        tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil
+        tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
+        autoRecenter: Bool = true, focus: FocusReading? = nil
     ) {
+        self.autoRecenter = autoRecenter
+        self.focus = focus
         self.tolerance = tolerance
         self.recordedFrames = recordedFrames
         self.analysisMode = analysisMode
@@ -98,6 +105,8 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case probeMount
     case setTolerance(CollimationTolerance)
     case setRecording(Bool)
+    case setAutoRecenter(Bool)
+    case resetFocus
 }
 
 /// Metadata sent with each JPEG frame.

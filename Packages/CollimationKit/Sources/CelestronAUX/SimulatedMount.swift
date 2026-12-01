@@ -2,9 +2,14 @@ import CollimationCore
 import Foundation
 
 /// A mount that moves the simulated star, for the Simulator, demos and tests.
+///
+/// Motion is integrated at every command from `clock`, so the star moves exactly
+/// speed × time between a move and its stop however late the periodic ticks run.
 public actor SimulatedMount: MountController {
     public nonisolated let log: AsyncStream<MountLogEntry>
     private let logContinuation: AsyncStream<MountLogEntry>.Continuation
+    public nonisolated let connectionLost: AsyncStream<String>
+    private let lostContinuation: AsyncStream<String>.Continuation
 
     /// Moves the star by an image offset at zoom 1 (e.g. `SyntheticFrameSource.moveStar`).
     private let moveStar: @Sendable (Point2) async -> Void
@@ -12,44 +17,64 @@ public actor SimulatedMount: MountController {
     /// non-orthogonal, like a phone at an arbitrary angle behind a star diagonal.
     private let axisVectors: [MountAxis: Point2]
     private let pixelsPerArcsec: Double
+    private let clock: any MountClock
+    /// Seconds between updates while moving, so the star glides on screen; nil moves it only
+    /// at commands and `sync()` (tests).
+    private let tickInterval: Double?
 
     private var velocities: [MountAxis: Point2] = [:]
+    private var lastUpdate = 0.0
     private var ticker: Task<Void, Never>?
     private var connected = false
     private var logID = 0
+    /// Test hook: this many of the next connection attempts fail.
+    private var failingConnects = 0
+    /// Test hook: false makes every request fail as if the mount went silent.
+    private var answering = true
 
     public init(
         pixelsPerArcsec: Double = 0.25,
         azimuthAngle: Double = 200 * .pi / 180,
         altitudeAngle: Double = 115 * .pi / 180,
+        clock: any MountClock = SystemMountClock(),
+        tickInterval: Double? = 0.02,
         moveStar: @escaping @Sendable (Point2) async -> Void
     ) {
         self.moveStar = moveStar
         self.pixelsPerArcsec = pixelsPerArcsec
+        self.clock = clock
+        self.tickInterval = tickInterval
         axisVectors = [
             .azimuth: Point2(cos(azimuthAngle), sin(azimuthAngle)),
             .altitude: Point2(cos(altitudeAngle), sin(altitudeAngle)),
         ]
         (log, logContinuation) = AsyncStream.makeStream(of: MountLogEntry.self, bufferingPolicy: .bufferingNewest(500))
+        (connectionLost, lostContinuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(4))
     }
 
     public func connect() async throws -> String {
+        guard answering else { throw MountError.connectionFailed("timed out") }
+        if failingConnects > 0 {
+            failingConnects -= 1
+            note("Simulated mount: connection refused")
+            throw MountError.connectionFailed("simulated failure")
+        }
         connected = true
+        lastUpdate = clock.now
         note("Simulated mount connected")
-        ticker = Task { [weak self] in
-            var last = ContinuousClock.now
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(20))
-                let now = ContinuousClock.now
-                let dt = (now - last) / .seconds(1)
-                last = now
-                await self?.tick(dt)
+        if let tickInterval, ticker == nil {
+            ticker = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(tickInterval))
+                    await self?.sync()
+                }
             }
         }
         return "Simulated"
     }
 
     public func disconnect() async {
+        await sync()
         connected = false
         velocities.removeAll()
         ticker?.cancel()
@@ -59,6 +84,7 @@ public actor SimulatedMount: MountController {
 
     public func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         guard connected else { throw MountError.notConnected }
+        await sync()
         let speed = SlewRate.speed(rate) * pixelsPerArcsec * Double(direction.rawValue)
         velocities[axis] = rate == 0 ? nil : axisVectors[axis]! * speed
         note("\(axis.shortName) \(rate == 0 ? "stop" : "\(direction == .positive ? "+" : "−") rate \(rate)")")
@@ -69,6 +95,7 @@ public actor SimulatedMount: MountController {
     }
 
     public func stopAll() async {
+        await sync()
         velocities.removeAll()
         note("Stop all")
     }
@@ -80,10 +107,40 @@ public actor SimulatedMount: MountController {
 
     public func positions() async throws -> [MountAxis: Double] { [:] }
 
-    private func tick(_ dt: Double) async {
+    public func ping() async throws {
+        guard connected else { throw MountError.notConnected }
+        guard answering else { throw MountError.timeout("ping") }
+    }
+
+    /// Applies the motion since the last update to the star.
+    public func sync() async {
+        let now = clock.now
+        let dt = now - lastUpdate
+        lastUpdate = now
         let v = velocities.values.reduce(Point2.zero, +)
-        guard v != .zero else { return }
+        guard v != .zero, dt > 0 else { return }
         await moveStar(v * dt)
+    }
+
+    // MARK: Test hooks
+
+    /// Drops the connection as if the WiFi went away (the motors stop).
+    public func simulateConnectionLoss() async {
+        await sync()
+        connected = false
+        velocities.removeAll()
+        note("Simulated mount: connection lost")
+        lostContinuation.yield("Simulated connection loss")
+    }
+
+    /// False: requests time out but the connection is not reported closed (silent WiFi drop).
+    public func setAnswering(_ on: Bool) {
+        answering = on
+    }
+
+    /// Makes the next `count` connection attempts fail.
+    public func failNextConnects(_ count: Int) {
+        failingConnects = count
     }
 
     private func note(_ text: String) {

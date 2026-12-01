@@ -56,6 +56,10 @@ struct MountPanel<S: ControlSurface>: View {
                         Label("Keep Centered", systemImage: "scope")
                     }
                     .disabled(!mount.isCalibrated)
+                    Toggle(isOn: Binding(get: { surface.autoRecenter }, set: { surface.setAutoRecenter($0) })) {
+                        Label("Recenter While Collimating", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .disabled(!mount.isCalibrated)
                     if mount.isCalibrated {
                         Button(role: .destructive) {
                             surface.clearMountCalibration()
@@ -67,7 +71,7 @@ struct MountPanel<S: ControlSurface>: View {
                 } header: {
                     Text("Centering")
                 } footer: {
-                    Text("Calibrating moves each axis briefly and watches the star, so start with the star in view. Recalibrate after changing zoom a lot, the lens, or how the iPhone sits on the eyepiece.")
+                    Text("Recenter While Collimating puts the star back in the middle before each screw-calibration measurement and whenever it wanders off center while you adjust the screws (an off-center star shows coma that skews the reading). Calibrating moves each axis briefly and watches the star, so start with the star in view. Recalibrate after changing zoom a lot, the lens, or how the iPhone sits on the eyepiece.")
                         .foregroundStyle(.secondaryText)
                 }
             }
@@ -112,6 +116,9 @@ struct MountPanel<S: ControlSurface>: View {
             switch mount.connection {
             case .connecting:
                 ProgressView()
+            case .reconnecting:
+                ProgressView()
+                Button("Cancel", role: .destructive) { surface.disconnectMount() }
             case .connected:
                 Button("Disconnect", role: .destructive) { surface.disconnectMount() }
             case .disconnected, .failed:
@@ -138,6 +145,7 @@ struct MountPanel<S: ControlSurface>: View {
         switch mount.connection {
         case .disconnected: "Not connected"
         case .connecting: "Connecting…"
+        case .reconnecting: "Reconnecting…"
         case .connected: mount.isSimulated ? "Simulated mount" : "SkyPortal connected"
         case .failed: "Connection failed"
         }
@@ -146,7 +154,7 @@ struct MountPanel<S: ControlSurface>: View {
     private var connectionDetail: String? {
         switch mount.connection {
         case .connected(let d): mount.isSimulated ? nil : "Motors \(d)"
-        case .failed(let why): why
+        case .failed(let why), .reconnecting(let why): why
         default: nil
         }
     }
@@ -223,6 +231,10 @@ struct MountOverlay<S: ControlSurface>: View {
     let surface: S
     /// Pixel size of the image being shown, to find its frame on screen.
     let imageSize: CGSize
+    /// Global y of the bottom of the panels at the top and the top of those at the bottom,
+    /// so the arrows stay clear of them.
+    var topPanelsBottom: CGFloat = 0
+    var bottomPanelsTop: CGFloat = .infinity
 
     private let size: CGFloat = 44
 
@@ -237,8 +249,11 @@ struct MountOverlay<S: ControlSurface>: View {
             let half = size / 2 + 6
             // Just outside the image where there is room, otherwise inside its edge, and clear of
             // the readout at the top and the guidance panel and controls at the bottom.
-            let upY = max(rect.minY - half, 150)
-            let downY = min(rect.maxY + half, geo.size.height - 230)
+            let origin = geo.frame(in: .global).minY
+            let topClear = topPanelsBottom - origin + half
+            let bottomClear = min(bottomPanelsTop - origin, geo.size.height) - half
+            let upY = max(rect.minY - half, topClear)
+            let downY = max(min(rect.maxY + half, bottomClear), upY + 2 * size)
             let leftX = max(rect.minX + half, half)
             let rightX = min(rect.maxX - half, geo.size.width - half)
             ZStack {

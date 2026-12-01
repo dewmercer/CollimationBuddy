@@ -16,6 +16,10 @@ public struct SessionView<S: ControlSurface>: View {
     @FocusState private var focused: Bool
     @State private var layoutWidth: CGFloat = 0
     @State private var sidebarTab: SessionSidebarTab = .mount
+    @AppStorage("showStarInset") private var showStarInset = true
+    /// Global edges of the panels over the image, to keep the jog arrows clear of them.
+    @State private var topPanelsBottom: CGFloat = 0
+    @State private var bottomPanelsTop: CGFloat = .infinity
 
     /// Wide enough for the image beside a sidebar of controls (iPad in landscape, a wide Mac window).
     static var sidebarThreshold: CGFloat { 900 }
@@ -141,34 +145,50 @@ public struct SessionView<S: ControlSurface>: View {
                          tolerance: surface.tolerance)
                 .ignoresSafeArea()
             if surface.mount.connection.isConnected {
-                MountOverlay(surface: surface, imageSize: imageSize)
+                MountOverlay(surface: surface, imageSize: imageSize,
+                             topPanelsBottom: topPanelsBottom,
+                             bottomPanelsTop: withSidebar ? .infinity : bottomPanelsTop)
                     .ignoresSafeArea() // same frame as the image
                     .transition(.opacity)
             }
             VStack {
                 HStack(alignment: .top, spacing: 12) {
-                    StatusPanel(
-                        mode: surface.analysisMode,
-                        result: surface.latestResult,
-                        estimate: surface.estimate,
-                        framesPerSecond: surface.framesPerSecond,
-                        message: statusText,
-                        isCollimated: surface.guidance.isCollimated,
-                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
-                        tolerance: surface.tolerance,
-                        recordedFrames: surface.recordedFrames
-                    )
-                    .frame(maxWidth: 460, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 10) {
+                        StatusPanel(
+                            mode: surface.analysisMode,
+                            result: surface.latestResult,
+                            estimate: surface.estimate,
+                            framesPerSecond: surface.framesPerSecond,
+                            message: statusText,
+                            isCollimated: surface.guidance.isCollimated,
+                            remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
+                            tolerance: surface.tolerance,
+                            recordedFrames: surface.recordedFrames
+                        )
+                        .frame(maxWidth: 460, alignment: .leading)
+                        if surface.analysisMode == .fine, let focus = surface.focus {
+                            FocusMeter(focus: focus) { surface.resetFocus() }
+                        }
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if !withSidebar, let onDisconnect {
-                        disconnectButton(onDisconnect)
+                    VStack(alignment: .trailing, spacing: 10) {
+                        if !withSidebar, let onDisconnect {
+                            disconnectButton(onDisconnect)
+                        }
+                        if showStarInset, let image = surface.latestImage, let result = surface.latestResult {
+                            StarInset(image: image, result: result, size: withSidebar ? 200 : 130)
+                        }
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { topPanelsBottom = $0 }
                 Spacer()
                 if !withSidebar {
-                    GuidancePanel(surface: surface)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    controlBar
+                    VStack {
+                        GuidancePanel(surface: surface)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        controlBar
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { bottomPanelsTop = $0 }
                 }
             }
             .padding()

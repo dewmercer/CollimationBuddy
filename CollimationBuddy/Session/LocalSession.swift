@@ -29,6 +29,8 @@ final class LocalSession: ControlSurface {
     private(set) var mountLog: [MountLogEntry] = []
     private(set) var tolerance: CollimationTolerance
     private(set) var recordedFrames: Int?
+    private(set) var autoRecenter: Bool
+    private(set) var focus: FocusReading?
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -56,9 +58,13 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var lastStarFix: (frame: Int, fix: StarFix?) = (0, nil)
     @ObservationIgnored private var lastSavedMountCalibration: MountCalibration?
     @ObservationIgnored private var recorder: FrameRecorder?
+    @ObservationIgnored private var focusTracker = FocusTracker()
 
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
+    /// While collimating with auto-recenter, recenter when the star is this far off center
+    /// (fraction of the frame): off-axis stars show coma that biases the measurement.
+    private static let collimatingRecenterBeyond = 0.06
 
     private enum Keys {
         static let settings = "cameraSettings"
@@ -70,6 +76,7 @@ final class LocalSession: ControlSurface {
         static let mountCalibration = "mountCalibration"
         static let jogRate = "mountJogRate"
         static let tolerance = "collimationTolerance"
+        static let autoRecenter = "autoRecenter"
     }
 
     init() {
@@ -86,6 +93,7 @@ final class LocalSession: ControlSurface {
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
         soundCues = defaults.object(forKey: Keys.soundCues) as? Bool ?? true
         tolerance = defaults.string(forKey: Keys.tolerance).flatMap(CollimationTolerance.init) ?? .standard
+        autoRecenter = defaults.object(forKey: Keys.autoRecenter) as? Bool ?? true
         let saved = defaults.data(forKey: Keys.calibrations)
             .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
         calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
@@ -159,6 +167,7 @@ final class LocalSession: ControlSurface {
         estimator.reset()
         estimate = nil
         detector.reset()
+        resetFocus()
         framesPerSecond = 0
         lastFrameTime = nil
         guidance = makeGuidance()
@@ -215,6 +224,7 @@ final class LocalSession: ControlSurface {
         detector.reset()
         calibrator = nil // calibrations are per mode
         guidance = makeGuidance()
+        resetFocus()
     }
 
     func setObservingMode(_ mode: ObservingMode) {
@@ -231,6 +241,7 @@ final class LocalSession: ControlSurface {
         let opticsChanged = s.zoom != cameraSettings.zoom || s.lens != cameraSettings.lens
         if opticsChanged {
             estimator.reset() // pixel scale changed
+            resetFocus()
         }
         cameraSettings = s
         if opticsChanged { coordinator.refreshCalibrationState() }
@@ -284,6 +295,7 @@ final class LocalSession: ControlSurface {
         estimate = nil
         detector.reset()
         guidance = makeGuidance()
+        recenterForScrewStep() // measure the baseline with the star centered
     }
 
     func confirmScrewTurned() {
@@ -297,6 +309,29 @@ final class LocalSession: ControlSurface {
         estimator.reset() // measure only frames taken after the turn
         estimate = nil
         guidance = makeGuidance()
+        recenterForScrewStep() // a screw turn moves the star; measure it centered again
+    }
+
+    /// Auto-recenter: put the star back in the middle before a screw-calibration measurement.
+    /// Frames taken while the mount moves are not measured, so the measurement waits for it.
+    private func recenterForScrewStep() {
+        guard autoRecenter, coordinator.canRecenter else { return }
+        coordinator.recenter()
+    }
+
+    func setAutoRecenter(_ enabled: Bool) {
+        autoRecenter = enabled
+        UserDefaults.standard.set(enabled, forKey: Keys.autoRecenter)
+    }
+
+    func resetFocus() {
+        focusTracker.reset()
+        focus = nil
+    }
+
+    /// Collimating with screw guidance (the wizard, or calibrated instructions), not yet done.
+    private var isCollimating: Bool {
+        calibrator != nil || (calibrations[analysisMode] != nil && !detector.isCollimated)
     }
 
     func cancelScrewCalibration() {
@@ -512,7 +547,11 @@ final class LocalSession: ControlSurface {
             estimator.reset()
             estimate = nil
         }
-        coordinator.observe(fix)
+        coordinator.observe(fix, recenterBeyond: autoRecenter && isCollimating ? Self.collimatingRecenterBeyond : nil)
+        if mode == .fine, mount.activity == .idle, let hfr = result.halfFluxRadius {
+            focusTracker.add(hfr)
+            focus = focusTracker.reading
+        }
         record(image, result)
 
         let now = Date()

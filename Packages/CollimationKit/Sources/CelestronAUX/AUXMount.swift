@@ -9,6 +9,10 @@ import Network
 public actor AUXMount: MountController {
     public nonisolated let log: AsyncStream<MountLogEntry>
     private let logContinuation: AsyncStream<MountLogEntry>.Continuation
+    public nonisolated let connectionLost: AsyncStream<String>
+    private let lostContinuation: AsyncStream<String>.Continuation
+    /// Heartbeat requests are kept out of the protocol log.
+    private var quiet = false
 
     private let host: String
     private let port: UInt16
@@ -37,6 +41,7 @@ public actor AUXMount: MountController {
         self.port = port
         self.requireWiFi = requireWiFi
         (log, logContinuation) = AsyncStream.makeStream(of: MountLogEntry.self, bufferingPolicy: .bufferingNewest(500))
+        (connectionLost, lostContinuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(4))
     }
 
     // MARK: Connection
@@ -53,6 +58,7 @@ public actor AUXMount: MountController {
         let (bytes, bytesContinuation) = AsyncStream.makeStream(of: Data.self)
         Task { [weak self] in
             for await chunk in bytes { await self?.ingest(chunk) }
+            await self?.connectionEnded(conn)
         }
 
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
@@ -94,6 +100,16 @@ public actor AUXMount: MountController {
         conn.cancel()
         failPending(MountError.notConnected)
         note(.info, "Disconnected")
+    }
+
+    /// The byte stream ended: if this is still the current connection, it dropped by itself.
+    private func connectionEnded(_ conn: NWConnection) {
+        guard connection === conn else { return } // disconnect() or a newer connection
+        connection = nil
+        conn.cancel()
+        failPending(MountError.notConnected)
+        note(.error, "Connection lost")
+        lostContinuation.yield("The SkyPortal connection closed.")
     }
 
     private nonisolated static func receive(on conn: NWConnection, into sink: AsyncStream<Data>.Continuation) {
@@ -141,6 +157,10 @@ public actor AUXMount: MountController {
         return out
     }
 
+    public func ping() async throws {
+        _ = try await request(AUXPacket(to: .azimuthMotor, .getVersion), timeout: 2, quiet: true)
+    }
+
     private func version(of device: AUXDevice) async throws -> String {
         let reply = try await request(AUXPacket(to: device, .getVersion))
         let d = reply.data
@@ -154,13 +174,15 @@ public actor AUXMount: MountController {
     // MARK: Requests
 
     /// Sends a packet and waits for the motor's reply, one request at a time.
-    func request(_ packet: AUXPacket, timeout: Double = 1.5) async throws -> AUXPacket {
+    func request(_ packet: AUXPacket, timeout: Double = 1.5, quiet: Bool = false) async throws -> AUXPacket {
         if busy {
             await withCheckedContinuation { waiters.append($0) }
         } else {
             busy = true
         }
+        self.quiet = quiet // the bus is ours: only this request's traffic is affected
         defer {
+            self.quiet = false
             if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
         }
         return try await send(packet, timeout: timeout)
@@ -210,6 +232,7 @@ public actor AUXMount: MountController {
     }
 
     private func note(_ kind: MountLogEntry.Kind, _ text: String) {
+        if quiet, kind != .error { return }
         logID += 1
         logContinuation.yield(MountLogEntry(id: logID, kind: kind, text: text))
     }

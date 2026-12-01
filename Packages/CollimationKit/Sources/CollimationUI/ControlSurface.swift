@@ -79,4 +79,15 @@ public protocol ControlSurface: AnyObject, Observable {
     var recordedFrames: Int? { get }
     /// Saves camera frames on the scope camera for tuning (Files › CollimationBuddy › Recordings).
     func setRecording(_ enabled: Bool)
+
+    // MARK: Assists
+
+    /// With a calibrated mount: recenter before and after each screw step, and whenever the
+    /// star wanders off center while collimating.
+    var autoRecenter: Bool { get }
+    func setAutoRecenter(_ enabled: Bool)
+    /// Fine mode: star size now and the best seen, for focusing.
+    var focus: FocusReading? { get }
+    /// Forgets the best focus (e.g. after the seeing changed).
+    func resetFocus()
 }

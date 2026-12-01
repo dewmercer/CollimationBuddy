@@ -28,6 +28,8 @@ struct SettingsPanel<S: ControlSurface>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isNightMode) private var night
     @State private var showHelp = false
+    /// A viewing preference of this device, not of the session.
+    @AppStorage("showStarInset") private var showStarInset = true
     @Environment(\.changeRole) private var changeRole
 
     var body: some View {
@@ -85,6 +87,17 @@ struct SettingsPanel<S: ControlSurface>: View {
                 Text("Recording")
             } footer: {
                 Text("Saves what the camera sees, about 3 frames a second, on the scope-camera iPhone in Files › On My iPhone › CollimationBuddy › Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
+                    .foregroundStyle(.secondaryText)
+            }
+
+            Section {
+                Toggle(isOn: $showStarInset) {
+                    Label("Zoomed Star", systemImage: "plus.magnifyingglass")
+                }
+            } header: {
+                Text("Display")
+            } footer: {
+                Text("An enlarged view of the star in the corner of the image, on this device.")
                     .foregroundStyle(.secondaryText)
             }
 
