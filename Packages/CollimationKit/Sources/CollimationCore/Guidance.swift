@@ -9,8 +9,34 @@ public enum CollimationThresholds {
     /// Fine mode: relative ring brightness asymmetry.
     public static let fine = 0.05
 
-    public static func threshold(for mode: AnalysisMode) -> Double {
-        mode == .coarse ? coarse : fine
+    public static func threshold(for mode: AnalysisMode, tolerance: CollimationTolerance = .standard) -> Double {
+        (mode == .coarse ? coarse : fine) * tolerance.factor
+    }
+}
+
+/// How close is close enough. The standard thresholds are first estimates; until they are tuned
+/// on recordings from real telescopes, the user can make them stricter or looser.
+public enum CollimationTolerance: String, Codable, Sendable, CaseIterable, Identifiable {
+    case strict
+    case standard
+    case relaxed
+
+    public var id: String { rawValue }
+
+    public var factor: Double {
+        switch self {
+        case .strict: 0.6
+        case .standard: 1.0
+        case .relaxed: 1.7
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .strict: "Strict"
+        case .standard: "Standard"
+        case .relaxed: "Relaxed"
+        }
     }
 }
 

@@ -39,6 +39,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSBonjourServices:
           - _collimbuddy._tcp
+        # Recordings are visible in the Files app (On My iPhone › CollimationBuddy).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dewmercer.CollimationBuddy

@@ -27,6 +27,8 @@ final class LocalSession: ControlSurface {
     private(set) var remoteViewers = 0
     private(set) var mount = MountState()
     private(set) var mountLog: [MountLogEntry] = []
+    private(set) var tolerance: CollimationTolerance
+    private(set) var recordedFrames: Int?
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -53,6 +55,7 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var framesDequeued = 0
     @ObservationIgnored private var lastStarFix: (frame: Int, fix: StarFix?) = (0, nil)
     @ObservationIgnored private var lastSavedMountCalibration: MountCalibration?
+    @ObservationIgnored private var recorder: FrameRecorder?
 
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
@@ -66,6 +69,7 @@ final class LocalSession: ControlSurface {
         static let soundCues = "soundCues"
         static let mountCalibration = "mountCalibration"
         static let jogRate = "mountJogRate"
+        static let tolerance = "collimationTolerance"
     }
 
     init() {
@@ -81,6 +85,7 @@ final class LocalSession: ControlSurface {
         cameraSettings = defaults.data(forKey: Keys.settings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
         soundCues = defaults.object(forKey: Keys.soundCues) as? Bool ?? true
+        tolerance = defaults.string(forKey: Keys.tolerance).flatMap(CollimationTolerance.init) ?? .standard
         let saved = defaults.data(forKey: Keys.calibrations)
             .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
         calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
@@ -114,6 +119,7 @@ final class LocalSession: ControlSurface {
 
     /// Stops the camera and disconnects remotes (screen gone or app in the background).
     func deactivate() {
+        setRecording(false)
         let coordinator = self.coordinator!
         Task { await coordinator.disconnect() } // stops the motors
         stop()
@@ -336,7 +342,7 @@ final class LocalSession: ControlSurface {
         if calibrator == nil {
             let became = detector.update(
                 estimate: estimate,
-                threshold: CollimationThresholds.threshold(for: analysisMode),
+                threshold: CollimationThresholds.threshold(for: analysisMode, tolerance: tolerance),
                 time: ProcessInfo.processInfo.systemUptime
             )
             if became { feedback.collimated(withSound: soundCues) }
@@ -366,6 +372,46 @@ final class LocalSession: ControlSurface {
         if let data = try? JSONEncoder().encode(Array(calibrations.values)) {
             UserDefaults.standard.set(data, forKey: Keys.calibrations)
         }
+    }
+
+    // MARK: Tuning
+
+    func setTolerance(_ tolerance: CollimationTolerance) {
+        self.tolerance = tolerance
+        UserDefaults.standard.set(tolerance.rawValue, forKey: Keys.tolerance)
+        detector.reset() // judge again against the new threshold
+        guidance = makeGuidance()
+    }
+
+    func setRecording(_ enabled: Bool) {
+        if enabled {
+            guard recorder == nil else { return }
+            do {
+                let docs = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+                recorder = try FrameRecorder(
+                    parent: docs.appendingPathComponent("Recordings", isDirectory: true),
+                    info: RecordingInfo(appVersion: version, device: UIDevice.current.model,
+                                        observingMode: observingMode, usesSimulatedStar: usesSimulatedStar)
+                )
+                recordedFrames = 0
+            } catch {
+                statusMessage = "Could not start recording: \(error.localizedDescription)"
+            }
+        } else if let recorder {
+            self.recorder = nil
+            recordedFrames = nil
+            Task { await recorder.finish() }
+        }
+        publishState()
+    }
+
+    private func record(_ image: LumaImage, _ result: AnalysisResult) {
+        guard let recorder, mount.activity == .idle else { return } // skip frames smeared by moves
+        if recorder.add(image, result: result, mode: analysisMode, settings: cameraSettings) {
+            recordedFrames = recorder.frameCount
+        }
+        if recorder.isFull { setRecording(false) }
     }
 
     // MARK: Mount
@@ -467,6 +513,7 @@ final class LocalSession: ControlSurface {
             estimate = nil
         }
         coordinator.observe(fix)
+        record(image, result)
 
         let now = Date()
         if let last = lastFrameTime {

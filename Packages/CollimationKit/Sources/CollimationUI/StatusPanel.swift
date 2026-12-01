@@ -10,9 +10,15 @@ public struct StatusPanel: View {
     var message: String?
     var isCollimated: Bool
     var remoteViewers: Int
+    var tolerance: CollimationTolerance
+    /// Frames saved so far while recording, nil when not recording.
+    var recordedFrames: Int?
 
     public init(mode: AnalysisMode, result: AnalysisResult?, estimate: RollingEstimator.Estimate?,
-                framesPerSecond: Double, message: String?, isCollimated: Bool = false, remoteViewers: Int = 0) {
+                framesPerSecond: Double, message: String?, isCollimated: Bool = false, remoteViewers: Int = 0,
+                tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil) {
+        self.tolerance = tolerance
+        self.recordedFrames = recordedFrames
         self.mode = mode
         self.result = result
         self.estimate = estimate
@@ -32,6 +38,12 @@ public struct StatusPanel: View {
                         Text("\(framesPerSecond, specifier: "%.0f") fps")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondaryText)
+                    }
+                    if let recordedFrames {
+                        Label("REC \(recordedFrames)", systemImage: "record.circle")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(.red)
+                            .accessibilityLabel("Recording, \(recordedFrames) frames")
                     }
                     if remoteViewers > 0 {
                         Label("\(remoteViewers)", systemImage: "ipad.and.iphone")
@@ -59,7 +71,7 @@ public struct StatusPanel: View {
 
     @ViewBuilder private var readout: some View {
         if let e = estimate, e.mode == mode {
-            let ok = e.error < CollimationThresholds.threshold(for: mode)
+            let ok = e.error < CollimationThresholds.threshold(for: mode, tolerance: tolerance)
             let label = isCollimated ? "Collimated" : "Almost there…"
             VStack(alignment: .leading, spacing: 2) {
                 Text(mode == .coarse ? "Shadow offset" : "Ring asymmetry")

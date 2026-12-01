@@ -32,14 +32,20 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var mount: MountState
     /// The most recent SkyPortal protocol log lines (diagnostics).
     public var mountLog: [MountLogEntry]
+    public var tolerance: CollimationTolerance
+    /// Frames saved so far while recording on the scope camera, nil when not recording.
+    public var recordedFrames: Int?
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
         cameraCapabilities: CameraCapabilities?, autoExposure: Bool, usesSimulatedStar: Bool,
         framesPerSecond: Double, statusMessage: String?, estimate: RollingEstimator.Estimate?,
         guidance: GuidanceState, soundCues: Bool, isCapturing: Bool, remoteViewers: Int,
-        mount: MountState = MountState(), mountLog: [MountLogEntry] = []
+        mount: MountState = MountState(), mountLog: [MountLogEntry] = [],
+        tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil
     ) {
+        self.tolerance = tolerance
+        self.recordedFrames = recordedFrames
         self.analysisMode = analysisMode
         self.observingMode = observingMode
         self.cameraSettings = cameraSettings
@@ -90,6 +96,8 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case recenter
     case setKeepCentered(Bool)
     case probeMount
+    case setTolerance(CollimationTolerance)
+    case setRecording(Bool)
 }
 
 /// Metadata sent with each JPEG frame.

@@ -69,4 +69,14 @@ public protocol ControlSurface: AnyObject, Observable {
     func setKeepCentered(_ enabled: Bool)
     /// Reads the axis positions into the log (protocol check).
     func probeMount()
+
+    // MARK: Tuning (M6)
+
+    /// How close counts as collimated.
+    var tolerance: CollimationTolerance { get }
+    func setTolerance(_ tolerance: CollimationTolerance)
+    /// Frames saved so far while recording on the scope camera, nil when not recording.
+    var recordedFrames: Int? { get }
+    /// Saves camera frames on the scope camera for tuning (Files › CollimationBuddy › Recordings).
+    func setRecording(_ enabled: Bool)
 }

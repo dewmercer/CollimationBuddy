@@ -10,6 +10,7 @@ public struct SessionView<S: ControlSurface>: View {
     var onDisconnect: (() -> Void)?
     @State private var showControls = false
     @State private var showMount = false
+    @State private var showSettings = false
     /// Arrow key held down (hardware keyboard / Mac): jogs like the on-screen pad.
     @State private var heldKey: JogDirection?
     @FocusState private var focused: Bool
@@ -22,7 +23,8 @@ public struct SessionView<S: ControlSurface>: View {
 
     public var body: some View {
         ZStack {
-            LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate)
+            LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
+                         tolerance: surface.tolerance)
                 .ignoresSafeArea()
             if surface.mount.connection.isConnected {
                 MountOverlay(surface: surface, imageSize: imageSize)
@@ -38,7 +40,9 @@ public struct SessionView<S: ControlSurface>: View {
                         framesPerSecond: surface.framesPerSecond,
                         message: statusText,
                         isCollimated: surface.guidance.isCollimated,
-                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0
+                        remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
+                        tolerance: surface.tolerance,
+                        recordedFrames: surface.recordedFrames
                     )
                     .frame(maxWidth: 460, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,6 +91,25 @@ public struct SessionView<S: ControlSurface>: View {
                 surface.jog(dir)
                 try? await Task.sleep(for: .milliseconds(250))
             }
+        }
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar) // Change Role lives in Settings, where night mode tints it
+        #endif
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                SettingsPanel(surface: surface, onDisconnect: onDisconnect)
+                    .navigationTitle("Settings")
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } }
+                    }
+            }
+            .observingTheme(surface.observingMode)
+            .presentationBackground(.black)
+            .presentationDetents([.large])
+            .frame(minWidth: 420, minHeight: 560)
         }
         .sheet(isPresented: $showMount) {
             NavigationStack {
@@ -156,7 +179,7 @@ public struct SessionView<S: ControlSurface>: View {
             .labelsHidden()
             .fixedSize()
             Spacer()
-            settingsMenu
+            settingsButton
             Button {
                 showMount = true
             } label: {
@@ -215,39 +238,10 @@ public struct SessionView<S: ControlSurface>: View {
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    /// Session settings: observing mode (night sky / artificial star) and the simulated star.
-    private var settingsMenu: some View {
-        Menu {
-            Picker("Observing", selection: Binding(get: { surface.observingMode }, set: { surface.setObservingMode($0) })) {
-                ForEach(ObservingMode.allCases) { mode in
-                    Label(mode == .night ? "Night (real star)" : "Day (artificial star)", systemImage: mode.systemImage)
-                        .tag(mode)
-                }
-            }
-            .pickerStyle(.inline)
-            Divider()
-            Section("Screws (\(surface.analysisMode == .coarse ? "Coarse" : "Fine"))") {
-                Button {
-                    surface.startScrewCalibration()
-                } label: {
-                    Label(surface.guidance.isCalibrated ? "Recalibrate Screws" : "Calibrate Screws", systemImage: "scope")
-                }
-                if surface.guidance.isCalibrated {
-                    Button(role: .destructive) {
-                        surface.clearScrewCalibration()
-                    } label: {
-                        Label("Clear Calibration", systemImage: "trash")
-                    }
-                }
-            }
-            Divider()
-            Toggle(isOn: Binding(get: { surface.soundCues }, set: { surface.setSoundCues($0) })) {
-                Label("Sound When Collimated", systemImage: "speaker.wave.2")
-            }
-            Toggle(isOn: Binding(get: { surface.usesSimulatedStar }, set: { surface.setUsesSimulatedStar($0) })) {
-                Label("Simulated Star", systemImage: "sparkles")
-            }
-
+    /// Opens the settings sheet (a sheet, not a system menu, so night mode can tint it).
+    private var settingsButton: some View {
+        Button {
+            showSettings = true
         } label: {
             Label("Settings", systemImage: "gearshape")
                 .labelStyle(.iconOnly)

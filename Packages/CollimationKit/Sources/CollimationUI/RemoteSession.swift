@@ -32,6 +32,8 @@ public final class RemoteSession: ControlSurface {
     public private(set) var remoteViewers = 0
     public private(set) var mount = MountState()
     public private(set) var mountLog: [MountLogEntry] = []
+    public private(set) var tolerance: CollimationTolerance = .standard
+    public private(set) var recordedFrames: Int?
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
@@ -97,6 +99,8 @@ public final class RemoteSession: ControlSurface {
         remoteViewers = s.remoteViewers
         mount = s.mount
         mountLog = s.mountLog
+        tolerance = s.tolerance
+        recordedFrames = s.recordedFrames
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -165,6 +169,13 @@ public final class RemoteSession: ControlSurface {
     }
 
     public func probeMount() { client.send(.probeMount) }
+
+    public func setTolerance(_ tolerance: CollimationTolerance) {
+        self.tolerance = tolerance
+        client.send(.setTolerance(tolerance))
+    }
+
+    public func setRecording(_ enabled: Bool) { client.send(.setRecording(enabled)) }
 }
 
 extension ControlSurface {
@@ -193,6 +204,8 @@ extension ControlSurface {
         case .recenter: recenter()
         case .setKeepCentered(let on): setKeepCentered(on)
         case .probeMount: probeMount()
+        case .setTolerance(let t): setTolerance(t)
+        case .setRecording(let on): setRecording(on)
         }
     }
 
@@ -203,7 +216,8 @@ extension ControlSurface {
             cameraCapabilities: cameraCapabilities, autoExposure: autoExposure, usesSimulatedStar: usesSimulatedStar,
             framesPerSecond: framesPerSecond, statusMessage: statusMessage, estimate: estimate,
             guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers,
-            mount: mount, mountLog: Array(mountLog.suffix(40))
+            mount: mount, mountLog: Array(mountLog.suffix(40)),
+            tolerance: tolerance, recordedFrames: recordedFrames
         )
     }
 }

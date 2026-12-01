@@ -1,0 +1,88 @@
+import SwiftUI
+
+/// How to use the app, by topic.
+struct HelpView: View {
+    var body: some View {
+        List(HelpTopic.all) { topic in
+            NavigationLink {
+                HelpTopicView(topic: topic)
+            } label: {
+                Label(topic.title, systemImage: topic.systemImage)
+            }
+        }
+        .navigationTitle("How to Collimate")
+    }
+}
+
+struct HelpTopicView: View {
+    let topic: HelpTopic
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Array(topic.paragraphs.enumerated()), id: \.offset) { _, p in
+                    Text(LocalizedStringKey(p))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding()
+            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle(topic.title)
+    }
+}
+
+struct HelpTopic: Identifiable {
+    let title: String
+    let systemImage: String
+    /// Markdown paragraphs.
+    let paragraphs: [String]
+
+    var id: String { title }
+
+    static let all: [HelpTopic] = [
+        HelpTopic(title: "Getting Started", systemImage: "play.circle", paragraphs: [
+            "Collimating an SCT means tilting the **secondary mirror** (the three screws in the center of the corrector plate) until a defocused star's rings are perfectly concentric. Only ever adjust the secondary screws.",
+            "1. Let the telescope cool for at least 30 minutes. Pick a bright star high in the sky, or an artificial star at least 30 m (100 ft) away for Day mode.",
+            "2. Use a medium-power eyepiece and attach the iPhone with an eyepiece adapter. Open CollimationBuddy and choose **Scope Camera**.",
+            "3. Center the star, then turn the focuser until the star becomes a donut about a quarter of the screen across, with the dark shadow of the secondary in the middle.",
+            "4. Check **Camera**: Auto Exposure keeps the ring bright without saturating it. Tap **Calibrate** to teach the app your screws, then follow its instructions.",
+        ]),
+        HelpTopic(title: "Coarse and Fine", systemImage: "circle.circle", paragraphs: [
+            "**Coarse** works on a well-defocused star. It measures how far the shadow of the secondary sits off center in the bright ring, as a percentage of the ring's radius.",
+            "**Fine** works close to focus, where you see a bright core with a few thin rings around it. It measures how much brighter the rings are on one side. Fine needs steady air; on a night of poor seeing, Coarse is the better guide.",
+            "When Coarse says **Collimated**, focus until only a few rings are left, switch to **Fine**, and calibrate again (Fine keeps its own calibration).",
+        ]),
+        HelpTopic(title: "Calibrating the Screws", systemImage: "scope", paragraphs: [
+            "The phone and the star diagonal rotate and mirror the view, so the app learns how each screw moves the pattern instead of guessing.",
+            "During calibration the app measures the pattern, then asks you to tighten each screw by a small amount (1/8 turn in Coarse, 1/16 in Fine). Turn it, keep your hand clear of the light path, tap **Done**, and wait while it measures. Recenter the star if it moved.",
+            "Recalibrate after rotating the phone on the eyepiece, changing the diagonal, the lens, or a large zoom change.",
+        ]),
+        HelpTopic(title: "Following the Instructions", systemImage: "arrow.triangle.turn.up.right.circle", paragraphs: [
+            "After calibration the app names one or two screws and how far to turn them, for example \"Screw B: tighten 1/4 turn\". It prefers tightening, as Celestron recommends keeping the screws snug.",
+            "Make the first adjustment, recenter the star if needed, and wait for the reading to settle (the steadiness bar). Then follow the next instruction. Turns shrink as you get close.",
+            "The yellow arrow on the image points toward the thin side of the ring. It turns green, and the app chimes, when the scope stays collimated for 3 seconds.",
+            "**Tolerance** in Settings sets how close counts as collimated. Strict asks for more; Relaxed suits nights of poor seeing.",
+        ]),
+        HelpTopic(title: "Moving the Telescope", systemImage: "move.3d", paragraphs: [
+            "With a **SkyPortal WiFi module**, the app can move the scope. Set SkyPortal to Direct mode, join the scope-camera iPhone to its WiFi, and tap the arrows button, then **Connect**.",
+            "Hold an arrow, on the image or in the Mount panel, to move the scope; let go to stop. **Calibrate Mount** moves each axis briefly to learn which way the star moves, so afterwards each arrow moves the star that way on screen, and **Recenter** brings the star back to the middle.",
+            "**Keep Centered** recenters automatically when the star drifts, which helps when the mount isn't tracking.",
+            "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
+        ]),
+        HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [
+            "Choose **Remote Control** on an iPad (or open the Mac app) to see the image and use every control while the iPhone stays on the eyepiece.",
+            "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
+            "Both devices must run the same version of CollimationBuddy.",
+        ]),
+        HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
+            "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
+            "**Night** mode tints everything deep red to protect your dark adaptation. Turn the screen brightness down as well.",
+        ]),
+        HelpTopic(title: "Recording Frames", systemImage: "record.circle", paragraphs: [
+            "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope-camera iPhone in **Files › On My iPhone › CollimationBuddy › Recordings**.",
+            "Recordings are used to tune when the app says Collimated. A minute of a real star in Coarse and in Fine mode, before and after collimating, is ideal.",
+        ]),
+    ]
+}

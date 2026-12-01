@@ -51,7 +51,9 @@ struct ContentView: View {
                 case nil: RoleSelectionView { storedRole = $0.rawValue }
                 }
             }
+            .environment(\.changeRole, ChangeRoleAction { storedRole = "" })
             .toolbar {
+                // Shown until a session starts; the session screen has it in Settings.
                 if role != nil {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Change Role", systemImage: "arrow.left.arrow.right") { storedRole = "" }

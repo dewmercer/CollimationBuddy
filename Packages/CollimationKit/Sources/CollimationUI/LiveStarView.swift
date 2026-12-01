@@ -22,11 +22,14 @@ public struct LiveStarView: View {
     var result: AnalysisResult?
     var estimate: RollingEstimator.Estimate?
     var showOverlay: Bool
+    var tolerance: CollimationTolerance
 
     /// Arrow length = offset × this, so small offsets are visible.
     static let arrowMagnification = 8.0
 
-    public init(image: LumaImage?, result: AnalysisResult?, estimate: RollingEstimator.Estimate?, showOverlay: Bool = true) {
+    public init(image: LumaImage?, result: AnalysisResult?, estimate: RollingEstimator.Estimate?, showOverlay: Bool = true,
+                tolerance: CollimationTolerance = .standard) {
+        self.tolerance = tolerance
         self.image = image
         self.result = result
         self.estimate = estimate
@@ -89,7 +92,7 @@ public struct LiveStarView: View {
         ctx.stroke(reticle, with: .color(.gray.opacity(0.6)), lineWidth: 1)
 
         guard let result else { return }
-        let collimated = (estimate?.error ?? .infinity) < CollimationThresholds.threshold(for: result.mode)
+        let collimated = (estimate?.error ?? .infinity) < CollimationThresholds.threshold(for: result.mode, tolerance: tolerance)
         let arrowColor: Color = collimated ? .green : .yellow
 
         if let c = result.coarse {

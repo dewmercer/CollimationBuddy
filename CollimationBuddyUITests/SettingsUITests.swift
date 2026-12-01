@@ -1,0 +1,64 @@
+import XCTest
+
+/// Settings sheet (night mode), frame recording, help, and Change Role.
+final class SettingsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testSettingsRecordingAndHelp() throws {
+        let app = XCUIApplication()
+        // No -appRole: a launch argument would override the saved role, and Change Role must clear it.
+        app.launchArguments = ["-uiTestReset", "-observingMode", "night", "-useSimulatedStar", "YES"]
+        app.launch()
+        let scopeCamera = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Scope Camera'")).firstMatch
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 10))
+        scopeCamera.tap()
+
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.navigationBars.buttons["Change Role"].exists, "Change Role moved into Settings")
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        snapshot(app, "1-settings-night")
+
+        // Record a few seconds of frames.
+        let record = app.switches["Record Frames"]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        record.switches.firstMatch.tap()
+        let saved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "Recording should start")
+        app.buttons["Done"].tap()
+        let rec = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Recording'")).firstMatch
+        XCTAssertTrue(rec.waitForExistence(timeout: 5), "Readout should show it is recording")
+        sleep(6)
+        snapshot(app, "2-recording")
+        settings.tap()
+        record.switches.firstMatch.tap()
+
+        // Help.
+        let help = app.buttons["How to Collimate"]
+        for _ in 0..<4 where !help.isHittable { app.swipeUp() }
+        help.tap()
+        app.buttons["Getting Started"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'secondary mirror'")).firstMatch.waitForExistence(timeout: 5))
+        snapshot(app, "3-help")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Change Role returns to the role choice.
+        let changeRole = app.buttons["Change Role"]
+        for _ in 0..<4 where !changeRole.isHittable { app.swipeUp() }
+        changeRole.tap()
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 5), "Should be back at the role choice")
+    }
+
+    @MainActor
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
