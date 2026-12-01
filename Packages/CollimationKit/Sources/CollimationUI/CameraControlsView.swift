@@ -38,7 +38,7 @@ public struct CameraControlsView<S: ControlSurface>: View {
                         Slider(value: binding(\.lensPosition), in: 0...1)
                         Text("Leave near 1.0 (infinity) and focus with the telescope.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                 }
             }

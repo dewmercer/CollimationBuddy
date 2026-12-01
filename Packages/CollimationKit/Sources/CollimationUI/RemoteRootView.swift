@@ -115,7 +115,7 @@ struct HostListView: View {
                 if connector.hosts.isEmpty {
                     HStack(spacing: 12) {
                         ProgressView()
-                        Text("Looking for scope cameras…").foregroundStyle(.secondary)
+                        Text("Looking for scope cameras…").foregroundStyle(.secondaryText)
                     }
                 } else {
                     ForEach(connector.hosts) { host in

@@ -30,6 +30,8 @@ public final class RemoteSession: ControlSurface {
     public private(set) var guidance = GuidanceState()
     public private(set) var soundCues = true
     public private(set) var remoteViewers = 0
+    public private(set) var mount = MountState()
+    public private(set) var mountLog: [MountLogEntry] = []
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
@@ -93,6 +95,8 @@ public final class RemoteSession: ControlSurface {
         guidance = s.guidance
         soundCues = s.soundCues
         remoteViewers = s.remoteViewers
+        mount = s.mount
+        mountLog = s.mountLog
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -140,6 +144,27 @@ public final class RemoteSession: ControlSurface {
     public func simulateScrewTurn(_ instruction: ScrewInstruction) {
         client.send(.simulateScrewTurn(instruction))
     }
+
+    public func connectMount() { client.send(.connectMount) }
+    public func disconnectMount() { client.send(.disconnectMount) }
+    public func jog(_ direction: JogDirection?) { client.send(.jog(direction)) }
+
+    public func setJogRate(_ rate: Int) {
+        mount.jogRate = rate
+        client.send(.setJogRate(rate))
+    }
+
+    public func stopMount() { client.send(.stopMount) }
+    public func calibrateMount() { client.send(.calibrateMount) }
+    public func clearMountCalibration() { client.send(.clearMountCalibration) }
+    public func recenter() { client.send(.recenter) }
+
+    public func setKeepCentered(_ enabled: Bool) {
+        mount.keepCentered = enabled
+        client.send(.setKeepCentered(enabled))
+    }
+
+    public func probeMount() { client.send(.probeMount) }
 }
 
 extension ControlSurface {
@@ -158,6 +183,16 @@ extension ControlSurface {
         case .clearScrewCalibration: clearScrewCalibration()
         case .setSoundCues(let on): setSoundCues(on)
         case .simulateScrewTurn(let i): simulateScrewTurn(i)
+        case .connectMount: connectMount()
+        case .disconnectMount: disconnectMount()
+        case .jog(let d): jog(d)
+        case .setJogRate(let r): setJogRate(r)
+        case .stopMount: stopMount()
+        case .calibrateMount: calibrateMount()
+        case .clearMountCalibration: clearMountCalibration()
+        case .recenter: recenter()
+        case .setKeepCentered(let on): setKeepCentered(on)
+        case .probeMount: probeMount()
         }
     }
 
@@ -167,7 +202,8 @@ extension ControlSurface {
             analysisMode: analysisMode, observingMode: observingMode, cameraSettings: cameraSettings,
             cameraCapabilities: cameraCapabilities, autoExposure: autoExposure, usesSimulatedStar: usesSimulatedStar,
             framesPerSecond: framesPerSecond, statusMessage: statusMessage, estimate: estimate,
-            guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers
+            guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers,
+            mount: mount, mountLog: Array(mountLog.suffix(40))
         )
     }
 }

@@ -2,7 +2,8 @@ import XCTest
 
 /// Remote control end to end. Needs a scope camera running elsewhere (e.g. another Simulator
 /// launched with `-appRole scopeCamera -useSimulatedStar YES -uiTestReset`), so it only runs when
-/// `TEST_RUNNER_REMOTE_HOST_RUNNING=1` is passed to xcodebuild.
+/// `TEST_RUNNER_REMOTE_HOST_RUNNING=1` is set in xcodebuild's environment. Set
+/// `TEST_RUNNER_REMOTE_HOST_NAME` too when other scope cameras are on the network.
 final class RemoteFlowUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -16,8 +17,9 @@ final class RemoteFlowUITests: XCTestCase {
         app.launchArguments = ["-uiTestReset", "-appRole", "remote"]
         app.launch()
 
-        // Pick the first scope camera found.
-        let host = app.collectionViews.buttons.firstMatch
+        // Pick the scope camera named by REMOTE_HOST_NAME, else the first one found.
+        let name = ProcessInfo.processInfo.environment["REMOTE_HOST_NAME"]
+        let host = name.map { app.collectionViews.buttons[$0] } ?? app.collectionViews.buttons.firstMatch
         XCTAssertTrue(host.waitForExistence(timeout: 30), "Should discover a scope camera")
         host.tap()
 
@@ -42,6 +44,21 @@ final class RemoteFlowUITests: XCTestCase {
         }
         XCTAssertTrue(collimated.waitForExistence(timeout: 60))
         snapshot(app, "3-remote-collimated")
+
+        // Mount control through the scope camera: connect, hold a jog arrow, calibrate.
+        app.buttons["Mount"].tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        connect.tap()
+        XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 15), "Mount should connect via the host")
+        app.collectionViews.buttons["Move star left"].press(forDuration: 1.5)
+        let calibrateMount = app.buttons["Calibrate Mount"]
+        for _ in 0..<4 where !calibrateMount.isHittable {
+            app.staticTexts["Connection"].firstMatch.swipeUp() // scroll (the iPad sheet doesn't expand)
+        }
+        calibrateMount.tap()
+        XCTAssertTrue(app.staticTexts["Mount calibrated."].waitForExistence(timeout: 120), "Calibration should finish")
+        snapshot(app, "4-remote-mount")
     }
 
     @MainActor

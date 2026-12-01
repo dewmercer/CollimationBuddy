@@ -31,12 +31,12 @@ public struct StatusPanel: View {
                     if framesPerSecond > 0 {
                         Text("\(framesPerSecond, specifier: "%.0f") fps")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                     }
                     if remoteViewers > 0 {
                         Label("\(remoteViewers)", systemImage: "ipad.and.iphone")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.secondaryText)
                             .accessibilityLabel("\(remoteViewers) remote\(remoteViewers == 1 ? "" : "s") connected")
                     }
                 }
@@ -64,7 +64,7 @@ public struct StatusPanel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(mode == .coarse ? "Shadow offset" : "Ring asymmetry")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(mode == .coarse ? "\(e.error * 100, specifier: "%.1f")%" : "\(e.error, specifier: "%.3f")")
                         .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
@@ -74,7 +74,7 @@ public struct StatusPanel: View {
                     }
                 }
                 ProgressView(value: e.confidence) {
-                    Text("Steadiness").font(.caption2).foregroundStyle(.secondary)
+                    Text("Steadiness").font(.caption2).foregroundStyle(.secondaryText)
                 }
                 .tint(e.confidence > 0.5 ? .green : .orange)
                 .frame(maxWidth: 180)

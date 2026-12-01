@@ -1,0 +1,431 @@
+import CollimationCore
+import Foundation
+
+/// Where the star is: its offset from the frame center in analysis-image pixels.
+public struct StarFix: Sendable, Equatable {
+    public var offset: Point2
+    public var frameWidth: Int
+    public var frameHeight: Int
+
+    public init(offset: Point2, frameWidth: Int, frameHeight: Int) {
+        self.offset = offset
+        self.frameWidth = frameWidth
+        self.frameHeight = frameHeight
+    }
+
+    var minDimension: Double { Double(min(frameWidth, frameHeight)) }
+}
+
+/// Jogging, mount calibration, recentering and keep-centered on top of a `MountController`.
+///
+/// Safety: every timed move ends with an explicit stop (also when cancelled), jogs stop by
+/// themselves unless refreshed (dead-man), and `stop()`/`disconnect()` stop both axes.
+@MainActor
+public final class MountCoordinator {
+    public struct Tuning: Sendable {
+        /// Wait after a move before measuring (mount settling, frames in the pipeline).
+        public var settle: Double = 0.5
+        /// A jog stops unless refreshed within this time.
+        public var jogTimeout: Double = 0.75
+        /// Rate used to calibrate (and the fastest rate used to recenter).
+        public var calibrationRate = 3
+        /// Star movement to aim for when calibrating each axis, as a fraction of the frame.
+        public var calibrationMove = 0.12
+        /// Centered when within this fraction of the frame's shorter side.
+        public var centeredTolerance = 0.04
+        /// Keep-centered recenters after the star stays beyond this fraction for `driftHold` s.
+        public var driftThreshold = 0.12
+        public var driftHold = 1.5
+        public var maxIterations = 10
+
+        public init() {}
+    }
+
+    public private(set) var state = MountState() {
+        didSet { if state != oldValue { onChange?() } }
+    }
+    public private(set) var calibration: MountCalibration?
+    public private(set) var log: [MountLogEntry] = []
+    /// Called when `state`, `calibration` or `log` changes.
+    public var onChange: (() -> Void)?
+
+    public var tuning = Tuning()
+
+    private var controller: (any MountController)?
+    private let measureStar: @MainActor () async -> StarFix?
+    private let optics: @MainActor () -> (zoom: Double, lens: CameraLens)
+    private var logTask: Task<Void, Never>?
+    private var activity: Task<Void, Never>?
+    private var activityID = 0
+    // Jogging
+    private var jogMove: (axis: MountAxis, direction: MoveDirection)?
+    private var jogDeadline = ContinuousClock.now
+    private var jogWatchdog: Task<Void, Never>?
+    private var jogCommands: Task<Void, Never>?
+    // Keep centered
+    private var driftSince: ContinuousClock.Instant?
+
+    /// - Parameters:
+    ///   - measureStar: the star position from fresh frames taken after this call (nil if not found).
+    ///   - optics: current zoom and lens, to scale or invalidate the calibration.
+    public init(
+        calibration: MountCalibration?,
+        measureStar: @escaping @MainActor () async -> StarFix?,
+        optics: @escaping @MainActor () -> (zoom: Double, lens: CameraLens)
+    ) {
+        self.calibration = calibration
+        self.measureStar = measureStar
+        self.optics = optics
+        refreshCalibrationState()
+    }
+
+    // MARK: Connection
+
+    public func connect(_ controller: any MountController, simulated: Bool, stopTracking: Bool) async {
+        await disconnect()
+        self.controller = controller
+        state.isSimulated = simulated
+        state.connection = .connecting
+        state.message = nil
+        let stream = controller.log
+        logTask = Task { [weak self] in
+            for await entry in stream { self?.append(entry) }
+        }
+        do {
+            let description = try await controller.connect()
+            guard self.controller === controller else { return }
+            state.connection = .connected(description)
+            if stopTracking { await setTracking(enabled: false) }
+        } catch {
+            guard self.controller === controller else { return }
+            state.connection = .failed(error.localizedDescription)
+            self.controller = nil
+            logTask?.cancel()
+            await controller.disconnect()
+        }
+    }
+
+    public func disconnect() async {
+        cancelActivity()
+        endJog()
+        state.keepCentered = false
+        guard let controller else { return }
+        self.controller = nil
+        await controller.stopAll()
+        await controller.disconnect()
+        logTask?.cancel()
+        logTask = nil
+        state.connection = .disconnected
+        state.activity = .idle
+    }
+
+    /// Day mode (fixed artificial star): turn off the mount's tracking.
+    public func setTracking(enabled: Bool) async {
+        guard let controller, !enabled else { return }
+        do {
+            try await controller.stopTracking()
+            state.message = "Tracking off for the artificial star. If the scope still drifts, turn tracking off on the hand control."
+        } catch {
+            state.message = "Could not turn tracking off: \(error.localizedDescription)"
+        }
+    }
+
+    /// Reads the axis positions into the log (protocol check).
+    public func probe() async {
+        guard let controller else { return }
+        do {
+            let p = try await controller.positions()
+            let text = p.keys.sorted { $0.rawValue < $1.rawValue }
+                .map { String(format: "%@ %.4f°", $0.shortName, (p[$0] ?? 0) * 360) }
+                .joined(separator: ", ")
+            append(MountLogEntry(id: nextLogID(), kind: .info, text: "Position: \(text.isEmpty ? "n/a" : text)"))
+        } catch {
+            append(MountLogEntry(id: nextLogID(), kind: .error, text: error.localizedDescription))
+        }
+    }
+
+    // MARK: Stop
+
+    /// Cancels any automation and stops both axes.
+    public func stop() {
+        cancelActivity()
+        endJog()
+        let controller = self.controller
+        Task { await controller?.stopAll() }
+    }
+
+    private func cancelActivity() {
+        activity?.cancel()
+        activity = nil
+        activityID += 1
+        if case .jogging = state.activity {} else { state.activity = .idle }
+    }
+
+    // MARK: Jog
+
+    public func setJogRate(_ rate: Int) {
+        state.jogRate = rate.clamped(to: SlewRate.range)
+        if let move = jogMove { send(move.axis, move.direction, rate: state.jogRate) }
+    }
+
+    /// Starts (or keeps alive) a jog; nil stops. Callers repeat the call every ~0.25 s while held.
+    public func jog(_ direction: JogDirection?) {
+        guard controller != nil, state.connection.isConnected else { return }
+        guard let direction else {
+            endJog()
+            return
+        }
+        if activity != nil { cancelActivity() } // manual control overrides automation
+        let move = axisMove(for: direction)
+        jogDeadline = .now + .seconds(tuning.jogTimeout)
+        if let current = jogMove, current == move { return }
+        if let current = jogMove, current.axis != move.axis { send(current.axis, nil, rate: 0) }
+        jogMove = move
+        state.activity = .jogging
+        send(move.axis, move.direction, rate: state.jogRate)
+        if jogWatchdog == nil {
+            jogWatchdog = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    guard let self else { return }
+                    if ContinuousClock.now > self.jogDeadline {
+                        self.endJog()
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    /// Screen direction → axis move: learned mapping when calibrated, else AZ = left/right.
+    public func axisMove(for direction: JogDirection) -> (axis: MountAxis, direction: MoveDirection) {
+        if let c = calibration, c.isUsable { return c.axisMove(toward: direction.vector) }
+        return direction.rawAxisMove
+    }
+
+    private func endJog() {
+        jogWatchdog?.cancel()
+        jogWatchdog = nil
+        guard let move = jogMove else { return }
+        jogMove = nil
+        send(move.axis, nil, rate: 0)
+        if state.activity == .jogging { state.activity = .idle }
+    }
+
+    /// Sends move/stop commands in order without blocking the caller.
+    private func send(_ axis: MountAxis, _ direction: MoveDirection?, rate: Int) {
+        guard let controller else { return }
+        let previous = jogCommands
+        jogCommands = Task { [weak self] in
+            await previous?.value
+            do {
+                if let direction, rate > 0 {
+                    try await controller.move(axis, direction, rate: rate)
+                } else {
+                    try await controller.stop(axis)
+                }
+            } catch {
+                self?.state.message = error.localizedDescription
+                if direction == nil { await controller.stopAll() } // a stop must not be lost
+            }
+        }
+    }
+
+    // MARK: Calibration and recentering
+
+    public func calibrate() {
+        run { [weak self] in try await self?.runCalibration() }
+    }
+
+    public func recenter() {
+        run { [weak self] in try await self?.runRecenter() }
+    }
+
+    public func setKeepCentered(_ enabled: Bool) {
+        state.keepCentered = enabled
+        driftSince = nil
+        if enabled, !state.isCalibrated {
+            state.message = "Calibrate the mount first, so it knows which way to move."
+        }
+    }
+
+    public func clearCalibration() {
+        calibration = nil
+        refreshCalibrationState()
+        onChange?()
+    }
+
+    /// Call when the zoom or lens changes.
+    public func refreshCalibrationState() {
+        let o = optics()
+        state.isCalibrated = calibration.map { $0.isUsable && $0.responses(zoom: o.zoom, lens: o.lens) != nil } ?? false
+    }
+
+    /// Feed every analyzed frame; recenters when keep-centered is on and the star has drifted.
+    public func observe(_ fix: StarFix?) {
+        guard state.keepCentered, state.isCalibrated, state.connection.isConnected,
+              state.activity == .idle, let fix else {
+            driftSince = nil
+            return
+        }
+        if fix.offset.length > tuning.driftThreshold * fix.minDimension {
+            let now = ContinuousClock.now
+            if let since = driftSince {
+                if now - since > .seconds(tuning.driftHold) {
+                    driftSince = nil
+                    recenter()
+                }
+            } else {
+                driftSince = now
+            }
+        } else {
+            driftSince = nil
+        }
+    }
+
+    private func run(_ body: @escaping @MainActor () async throws -> Void) {
+        guard controller != nil, state.connection.isConnected else {
+            state.message = MountError.notConnected.localizedDescription
+            return
+        }
+        endJog()
+        activity?.cancel()
+        activityID += 1
+        let id = activityID
+        state.message = nil
+        activity = Task { [weak self] in
+            do {
+                try await body()
+            } catch is CancellationError {
+                // stopped by the user
+            } catch {
+                if let self, self.activityID == id { self.state.message = error.localizedDescription }
+            }
+            guard let self, self.activityID == id else { return }
+            self.activity = nil
+            self.state.activity = .idle
+        }
+    }
+
+    private func runCalibration() async throws {
+        var responses: [MountAxis: Point2] = [:]
+        for axis in MountAxis.allCases {
+            state.activity = .calibrating("Moving \(axis == .azimuth ? "azimuth" : "altitude")…")
+            responses[axis] = try await calibrateAxis(axis)
+        }
+        let o = optics()
+        let result = MountCalibration(responses: responses, rate: tuning.calibrationRate, zoom: o.zoom, lens: o.lens)
+        guard result.isUsable else {
+            throw AutomationError("The two axes moved the star in nearly the same direction. Check the star stays in view and try again.")
+        }
+        calibration = result
+        refreshCalibrationState()
+        onChange?()
+        try await runRecenter()
+        state.message = "Mount calibrated."
+    }
+
+    /// Pixels per second (at the calibration rate) that `axis` moves the star.
+    private func calibrateAxis(_ axis: MountAxis) async throws -> Point2 {
+        let rate = tuning.calibrationRate
+        guard var last = await measureStar() else { throw AutomationError.starLost }
+        // First move: takes up backlash and gives a rough speed.
+        var duration = 0.8
+        var rough = Point2.zero
+        for _ in 0..<3 {
+            try await pulse(axis, .positive, rate: rate, seconds: duration)
+            guard let fix = await measureStar() else { throw AutomationError.starLost }
+            rough = fix.offset - last.offset
+            last = fix
+            if rough.length >= 0.02 * fix.minDimension { break }
+            duration *= 3
+        }
+        guard rough.length >= 0.02 * last.minDimension else {
+            throw AutomationError("The star did not move when the \(axis == .azimuth ? "azimuth" : "altitude") motor ran. Is the mount powered and the clutch locked?")
+        }
+        // Second move in the same direction (no backlash) measures the speed.
+        let target = tuning.calibrationMove * last.minDimension
+        let t2 = (duration * target / rough.length).clamped(to: 0.3...4)
+        try await pulse(axis, .positive, rate: rate, seconds: t2)
+        guard let fix = await measureStar() else { throw AutomationError.starLost }
+        let response = (fix.offset - last.offset) * (1 / t2)
+        // Return roughly to where we started.
+        let back = (fix.offset - last.offset).length + rough.length
+        let tBack = min(back / max(response.length, 1e-6), 8)
+        try await pulse(axis, .negative, rate: rate, seconds: tBack)
+        return response
+    }
+
+    private func runRecenter() async throws {
+        guard let cal = calibration else {
+            throw AutomationError("Calibrate the mount first, so it knows which way to move.")
+        }
+        let o = optics()
+        guard let responses = cal.responses(zoom: o.zoom, lens: o.lens) else {
+            throw AutomationError("The lens changed since the mount was calibrated. Calibrate the mount again.")
+        }
+        var errors: [Double] = []
+        for iteration in 1...tuning.maxIterations {
+            state.activity = .recentering(iteration: iteration)
+            guard let fix = await measureStar() else { throw AutomationError.starLost }
+            let error = fix.offset.length
+            if error <= tuning.centeredTolerance * fix.minDimension { return }
+            errors.append(error)
+            if errors.count >= 4, error > 0.8 * errors[errors.count - 3] {
+                throw AutomationError("Recentering is not converging. Calibrate the mount again.")
+            }
+            let pulses = RecenterPlanner.plan(
+                offset: fix.offset, responses: responses, referenceRate: cal.rate,
+                maxRate: cal.rate, minPulse: 0.3, maxPulse: 4
+            )
+            if pulses.isEmpty { return }
+            for p in pulses {
+                try await pulse(p.axis, p.direction, rate: p.rate, seconds: p.duration)
+            }
+        }
+        throw AutomationError("Could not center the star in \(tuning.maxIterations) moves.")
+    }
+
+    /// Moves an axis for a time, always ending with a stop, then waits for the mount to settle.
+    private func pulse(_ axis: MountAxis, _ direction: MoveDirection, rate: Int, seconds: Double) async throws {
+        guard let controller else { throw MountError.notConnected }
+        try Task.checkCancellation()
+        try await controller.move(axis, direction, rate: rate)
+        do {
+            try await Task.sleep(for: .seconds(seconds))
+        } catch {
+            try? await controller.stop(axis)
+            throw error
+        }
+        do {
+            try await controller.stop(axis)
+        } catch {
+            await controller.stopAll()
+            throw error
+        }
+        try await Task.sleep(for: .seconds(tuning.settle))
+    }
+
+    // MARK: Log
+
+    private func append(_ entry: MountLogEntry) {
+        var e = entry
+        e.id = nextLogID()
+        log.append(e)
+        if log.count > 200 { log.removeFirst(log.count - 200) }
+        onChange?()
+    }
+
+    private var logCounter = 0
+    private func nextLogID() -> Int {
+        logCounter += 1
+        return logCounter
+    }
+}
+
+struct AutomationError: LocalizedError {
+    let errorDescription: String?
+    init(_ message: String) { errorDescription = message }
+
+    static let starLost = AutomationError("Lost the star. Move it back into view and try again.")
+}

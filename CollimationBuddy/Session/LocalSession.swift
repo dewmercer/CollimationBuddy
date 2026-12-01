@@ -1,3 +1,4 @@
+import CelestronAUX
 import CollimationCore
 import CollimationUI
 import Foundation
@@ -24,6 +25,8 @@ final class LocalSession: ControlSurface {
     private(set) var guidance = GuidanceState()
     private(set) var soundCues: Bool
     private(set) var remoteViewers = 0
+    private(set) var mount = MountState()
+    private(set) var mountLog: [MountLogEntry] = []
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -44,6 +47,12 @@ final class LocalSession: ControlSurface {
     // Remote control
     @ObservationIgnored private var remoteHost: RemoteHost?
     @ObservationIgnored private var remoteTask: Task<Void, Never>?
+    // Mount
+    @ObservationIgnored private var coordinator: MountCoordinator!
+    /// Frames taken from the source so far; star measurements wait for fresh ones.
+    @ObservationIgnored private var framesDequeued = 0
+    @ObservationIgnored private var lastStarFix: (frame: Int, fix: StarFix?) = (0, nil)
+    @ObservationIgnored private var lastSavedMountCalibration: MountCalibration?
 
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
@@ -55,6 +64,8 @@ final class LocalSession: ControlSurface {
         static let observingMode = "observingMode"
         static let calibrations = "screwCalibrations"
         static let soundCues = "soundCues"
+        static let mountCalibration = "mountCalibration"
+        static let jogRate = "mountJogRate"
     }
 
     init() {
@@ -75,6 +86,18 @@ final class LocalSession: ControlSurface {
         calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
+
+        let mountCalibration = defaults.data(forKey: Keys.mountCalibration)
+            .flatMap { try? JSONDecoder().decode(MountCalibration.self, from: $0) }
+        lastSavedMountCalibration = mountCalibration
+        coordinator = MountCoordinator(
+            calibration: mountCalibration,
+            measureStar: { [weak self] in await self?.measureStar() },
+            optics: { [weak self] in (self?.cameraSettings.zoom ?? 1, self?.cameraSettings.lens ?? .wide) }
+        )
+        if let rate = defaults.object(forKey: Keys.jogRate) as? Int { coordinator.setJogRate(rate) }
+        coordinator.onChange = { [weak self] in self?.mountChanged() }
+        mount = coordinator.state
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
@@ -91,6 +114,8 @@ final class LocalSession: ControlSurface {
 
     /// Stops the camera and disconnects remotes (screen gone or app in the background).
     func deactivate() {
+        let coordinator = self.coordinator!
+        Task { await coordinator.disconnect() } // stops the motors
         stop()
         stopRemoteHost()
     }
@@ -189,14 +214,20 @@ final class LocalSession: ControlSurface {
     func setObservingMode(_ mode: ObservingMode) {
         observingMode = mode
         UserDefaults.standard.set(mode.rawValue, forKey: Keys.observingMode)
+        if mode == .day, mount.connection.isConnected {
+            let coordinator = self.coordinator!
+            Task { await coordinator.setTracking(enabled: false) }
+        }
     }
 
     func setCameraSettings(_ settings: CameraSettings) {
         let s = cameraCapabilities?.clamped(settings) ?? settings
-        if s.zoom != cameraSettings.zoom || s.lens != cameraSettings.lens {
+        let opticsChanged = s.zoom != cameraSettings.zoom || s.lens != cameraSettings.lens
+        if opticsChanged {
             estimator.reset() // pixel scale changed
         }
         cameraSettings = s
+        if opticsChanged { coordinator.refreshCalibrationState() }
         persistSettings()
         pendingSettings = s
         guard applyTask == nil else { return } // the running task picks up the newest value
@@ -227,6 +258,10 @@ final class LocalSession: ControlSurface {
 
     func setUsesSimulatedStar(_ enabled: Bool) {
         guard enabled != usesSimulatedStar else { return }
+        if mount.connection != .disconnected { // the mount kind follows the star
+            let coordinator = self.coordinator!
+            Task { await coordinator.disconnect() }
+        }
         let wasRunning = runTask != nil
         stop()
         usesSimulatedStar = enabled
@@ -333,9 +368,82 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    // MARK: Mount
+
+    func connectMount() {
+        let simulated = usesSimulatedStar
+        let controller: any MountController
+        if simulated, let synthetic = source as? SyntheticFrameSource {
+            controller = SimulatedMount { delta in await synthetic.moveStar(by: delta) }
+        } else {
+            controller = AUXMount()
+        }
+        let coordinator = self.coordinator!
+        let day = observingMode == .day
+        Task { await coordinator.connect(controller, simulated: simulated, stopTracking: day) }
+    }
+
+    func disconnectMount() {
+        let coordinator = self.coordinator!
+        Task { await coordinator.disconnect() }
+    }
+
+    func jog(_ direction: JogDirection?) { coordinator.jog(direction) }
+
+    func setJogRate(_ rate: Int) {
+        coordinator.setJogRate(rate)
+        UserDefaults.standard.set(coordinator.state.jogRate, forKey: Keys.jogRate)
+    }
+
+    func stopMount() { coordinator.stop() }
+    func calibrateMount() { coordinator.calibrate() }
+    func clearMountCalibration() { coordinator.clearCalibration() }
+    func recenter() { coordinator.recenter() }
+    func setKeepCentered(_ enabled: Bool) { coordinator.setKeepCentered(enabled) }
+
+    func probeMount() {
+        let coordinator = self.coordinator!
+        Task { await coordinator.probe() }
+    }
+
+    private func mountChanged() {
+        let wasMoving = mount.activity != .idle
+        mount = coordinator.state
+        mountLog = coordinator.log
+        if wasMoving, mount.activity == .idle {
+            estimator.reset() // measure only frames taken after the move
+            estimate = nil
+        }
+        if coordinator.calibration != lastSavedMountCalibration {
+            lastSavedMountCalibration = coordinator.calibration
+            let defaults = UserDefaults.standard
+            if let cal = coordinator.calibration, let data = try? JSONEncoder().encode(cal) {
+                defaults.set(data, forKey: Keys.mountCalibration)
+            } else {
+                defaults.removeObject(forKey: Keys.mountCalibration)
+            }
+        }
+        publishState()
+    }
+
+    /// The star position in a frame taken after this call (the camera pipeline holds a frame or
+    /// two, so wait for the third new one). Nil if no star is found within a few seconds.
+    private func measureStar() async -> StarFix? {
+        let start = framesDequeued
+        let timeout = ContinuousClock.now + .seconds(3 + 4 * cameraSettings.exposureDuration)
+        while ContinuousClock.now < timeout {
+            try? await Task.sleep(for: .milliseconds(30))
+            if Task.isCancelled { return nil }
+            if lastStarFix.frame >= start + 3, let fix = lastStarFix.fix { return fix }
+        }
+        return nil
+    }
+
     // MARK: Processing
 
     private func process(_ frame: CapturedFrame, generation gen: Int) async {
+        framesDequeued += 1
+        let frameNumber = framesDequeued
         let mode = analysisMode
         let image = frame.image
         let result = await Task.detached(priority: .userInitiated) {
@@ -346,8 +454,19 @@ final class LocalSession: ControlSurface {
 
         latestImage = image
         latestResult = result
-        estimator.add(result)
-        estimate = estimator.estimate
+        let fix = result.starOffsetFromFrameCenter.map {
+            StarFix(offset: $0, frameWidth: result.imageWidth, frameHeight: result.imageHeight)
+        }
+        lastStarFix = (frameNumber, fix)
+        if mount.activity == .idle {
+            estimator.add(result)
+            estimate = estimator.estimate
+        } else {
+            // The scope is moving: frames are smeared and the star is moving.
+            estimator.reset()
+            estimate = nil
+        }
+        coordinator.observe(fix)
 
         let now = Date()
         if let last = lastFrameTime {

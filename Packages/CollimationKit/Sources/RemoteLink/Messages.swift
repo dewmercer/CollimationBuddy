@@ -29,12 +29,16 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var isCapturing: Bool
     /// Number of remotes connected to the scope camera.
     public var remoteViewers: Int
+    public var mount: MountState
+    /// The most recent SkyPortal protocol log lines (diagnostics).
+    public var mountLog: [MountLogEntry]
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
         cameraCapabilities: CameraCapabilities?, autoExposure: Bool, usesSimulatedStar: Bool,
         framesPerSecond: Double, statusMessage: String?, estimate: RollingEstimator.Estimate?,
-        guidance: GuidanceState, soundCues: Bool, isCapturing: Bool, remoteViewers: Int
+        guidance: GuidanceState, soundCues: Bool, isCapturing: Bool, remoteViewers: Int,
+        mount: MountState = MountState(), mountLog: [MountLogEntry] = []
     ) {
         self.analysisMode = analysisMode
         self.observingMode = observingMode
@@ -49,6 +53,8 @@ public struct SessionState: Codable, Sendable, Equatable {
         self.soundCues = soundCues
         self.isCapturing = isCapturing
         self.remoteViewers = remoteViewers
+        self.mount = mount
+        self.mountLog = mountLog
     }
 }
 
@@ -72,6 +78,18 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case clearScrewCalibration
     case setSoundCues(Bool)
     case simulateScrewTurn(ScrewInstruction)
+    // Mount (SkyPortal)
+    case connectMount
+    case disconnectMount
+    /// Start or refresh a jog (repeat every ~0.25 s while held); nil stops.
+    case jog(JogDirection?)
+    case setJogRate(Int)
+    case stopMount
+    case calibrateMount
+    case clearMountCalibration
+    case recenter
+    case setKeepCentered(Bool)
+    case probeMount
 }
 
 /// Metadata sent with each JPEG frame.

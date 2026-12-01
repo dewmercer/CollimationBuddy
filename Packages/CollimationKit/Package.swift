@@ -12,7 +12,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "CollimationCore"),
-        .target(name: "CelestronAUX"),
+        .target(name: "CelestronAUX", dependencies: ["CollimationCore"]),
         .target(name: "RemoteLink", dependencies: ["CollimationCore"]),
         .target(name: "CollimationUI", dependencies: ["CollimationCore", "RemoteLink", "CelestronAUX"]),
         .testTarget(

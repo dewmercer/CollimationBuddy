@@ -36,21 +36,21 @@ public struct GuidancePanel<S: ControlSurface>: View {
             ScrewDiagram(highlighted: phase.screw, tighten: true)
                 .frame(width: 84, height: 84)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Calibrating screws").font(.caption).foregroundStyle(.secondary)
+                Text("Calibrating screws").font(.caption).foregroundStyle(.secondaryText)
                 switch phase {
                 case .measuringBaseline:
                     Text("Hold steady while the pattern is measured.")
                     ProgressView(value: g.measurementProgress)
                     Text("Pick any secondary screw as **A**. **B** and **C** follow clockwise as you face the front of the scope.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondaryText)
                 case .awaitingTurn(let s):
                     Text("Tighten screw **\(s.label)** by **\(ScrewInstruction.formatTurns(g.calibrationStep))** (clockwise, facing the front).")
                     Text(surface.usesSimulatedStar
                          ? "Simulated star: Done turns the simulated screw."
                          : "If the star moves away from the center, recenter it, then tap Done.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondaryText)
                     Button("Done") { surface.confirmScrewTurned() }
-                        .buttonStyle(.borderedProminent)
+                        .prominentButton()
                 case .measuringResponse(let s):
                     Text("Measuring the effect of screw **\(s.label)**…")
                     ProgressView(value: g.measurementProgress)
@@ -58,7 +58,7 @@ public struct GuidancePanel<S: ControlSurface>: View {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                     Button("Try Again") { surface.startScrewCalibration() }
-                        .buttonStyle(.borderedProminent)
+                        .prominentButton()
                 }
                 Button("Cancel", role: .cancel) { surface.cancelScrewCalibration() }
                     .font(.callout)
@@ -71,9 +71,9 @@ public struct GuidancePanel<S: ControlSurface>: View {
     private var instructionsView: some View {
         VStack(alignment: .leading, spacing: 8) {
             if g.instructions.isEmpty {
-                Text("Measuring…").foregroundStyle(.secondary)
+                Text("Measuring…").foregroundStyle(.secondaryText)
             } else {
-                Text("Adjust the secondary").font(.caption).foregroundStyle(.secondary)
+                Text("Adjust the secondary").font(.caption).foregroundStyle(.secondaryText)
                 ForEach(g.instructions) { step in
                     HStack(spacing: 12) {
                         ScrewDiagram(highlighted: step.screw, tighten: step.tighten)
@@ -92,10 +92,10 @@ public struct GuidancePanel<S: ControlSurface>: View {
                 }
                 if let largest = g.instructions.first, abs(largest.turns) > 0.5 {
                     Text("That is a big correction: do about half, then check again.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondaryText)
                 } else {
                     Text("Make the first adjustment, recenter the star if needed, and let the reading settle.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondaryText)
                 }
             }
         }
@@ -108,11 +108,11 @@ public struct GuidancePanel<S: ControlSurface>: View {
                 .foregroundStyle(.green)
             if g.mode == .coarse {
                 Text("For the final touch, focus close to the star and switch to Fine.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondaryText)
                 Button("Switch to Fine") { surface.setAnalysisMode(.fine) }
                     .buttonStyle(.bordered)
             } else {
-                Text("The rings are even. You're done.").font(.callout).foregroundStyle(.secondary)
+                Text("The rings are even. You're done.").font(.callout).foregroundStyle(.secondaryText)
             }
         }
     }
@@ -124,11 +124,11 @@ public struct GuidancePanel<S: ControlSurface>: View {
                 Text(g.mode == .coarse
                      ? "The arrow points to the thin side of the ring. Calibrate to get screw-by-screw instructions."
                      : "The arrow points to the bright side of the rings. Calibrate in Fine mode for instructions.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.secondaryText)
             }
             Spacer()
             Button("Calibrate") { surface.startScrewCalibration() }
-                .buttonStyle(.borderedProminent)
+                .prominentButton()
         }
     }
 }

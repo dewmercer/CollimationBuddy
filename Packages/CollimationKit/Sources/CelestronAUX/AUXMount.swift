@@ -1,0 +1,231 @@
+import CollimationCore
+import Foundation
+import Network
+
+/// Drives a Celestron mount through the SkyPortal WiFi module (AUX bus over TCP).
+///
+/// Requests are sent one at a time; each waits for the matching reply from the motor
+/// (the module also echoes our own packets back, which are skipped).
+public actor AUXMount: MountController {
+    public nonisolated let log: AsyncStream<MountLogEntry>
+    private let logContinuation: AsyncStream<MountLogEntry>.Continuation
+
+    private let host: String
+    private let port: UInt16
+    private let queue = DispatchQueue(label: "AUXMount")
+    private var connection: NWConnection?
+    private var parser = AUXParser()
+    private var logID = 0
+
+    private struct Pending {
+        let id: Int
+        let from: UInt8
+        let command: UInt8
+        let continuation: CheckedContinuation<AUXPacket, Error>
+    }
+    private var pending: Pending?
+    private var requestID = 0
+    /// One request on the bus at a time.
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private let requireWiFi: Bool
+
+    /// - Parameter requireWiFi: SkyPortal has no internet, so never fall back to cellular.
+    ///   Tests against a local fake turn this off.
+    public init(host: String = CelestronAUX.defaultHost, port: UInt16 = CelestronAUX.defaultPort, requireWiFi: Bool = true) {
+        self.host = host
+        self.port = port
+        self.requireWiFi = requireWiFi
+        (log, logContinuation) = AsyncStream.makeStream(of: MountLogEntry.self, bufferingPolicy: .bufferingNewest(500))
+    }
+
+    // MARK: Connection
+
+    public func connect() async throws -> String {
+        await disconnect()
+        note(.info, "Connecting to \(host):\(port)…")
+        let params = NWParameters.tcp
+        if requireWiFi { params.requiredInterfaceType = .wifi }
+        let conn = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: params)
+        connection = conn
+
+        // Bytes arrive on the network queue; an AsyncStream keeps them in order for the actor.
+        let (bytes, bytesContinuation) = AsyncStream.makeStream(of: Data.self)
+        Task { [weak self] in
+            for await chunk in bytes { await self?.ingest(chunk) }
+        }
+
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let once = OnceFlag()
+            conn.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    if once.set() { cont.resume() }
+                case .failed(let e), .waiting(let e):
+                    if once.set() { cont.resume(throwing: MountError.connectionFailed(e.localizedDescription)) }
+                    else { bytesContinuation.finish() }
+                case .cancelled:
+                    if once.set() { cont.resume(throwing: MountError.connectionFailed("cancelled")) }
+                    bytesContinuation.finish()
+                default: break
+                }
+            }
+            conn.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + 6) {
+                if once.set() {
+                    conn.cancel()
+                    cont.resume(throwing: MountError.connectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"))
+                }
+            }
+        }
+        Self.receive(on: conn, into: bytesContinuation)
+        note(.info, "TCP connected")
+
+        let azm = try await version(of: .azimuthMotor)
+        let alt = try await version(of: .altitudeMotor)
+        let description = "AZM \(azm), ALT \(alt)"
+        note(.info, "Motors: \(description)")
+        return description
+    }
+
+    public func disconnect() async {
+        guard let conn = connection else { return }
+        connection = nil
+        conn.cancel()
+        failPending(MountError.notConnected)
+        note(.info, "Disconnected")
+    }
+
+    private nonisolated static func receive(on conn: NWConnection, into sink: AsyncStream<Data>.Continuation) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
+            if let data, !data.isEmpty { sink.yield(data) }
+            if isComplete || error != nil {
+                sink.finish()
+                return
+            }
+            receive(on: conn, into: sink)
+        }
+    }
+
+    // MARK: MountController
+
+    public func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
+        let cmd: AUXCommand = direction == .positive ? .movePositive : .moveNegative
+        _ = try await request(AUXPacket(to: AUXDevice(axis: axis), cmd, [UInt8(rate.clamped(to: 0...9))]))
+    }
+
+    public func stop(_ axis: MountAxis) async throws {
+        try await move(axis, .positive, rate: 0)
+    }
+
+    public func stopAll() async {
+        for axis in MountAxis.allCases {
+            do { try await stop(axis) } catch { note(.error, "Stop \(axis.shortName) failed: \(error.localizedDescription)") }
+        }
+    }
+
+    public func stopTracking() async throws {
+        for axis in MountAxis.allCases {
+            _ = try await request(AUXPacket(to: AUXDevice(axis: axis), .setPositiveGuideRate, [0, 0, 0]))
+        }
+    }
+
+    public func positions() async throws -> [MountAxis: Double] {
+        var out: [MountAxis: Double] = [:]
+        for axis in MountAxis.allCases {
+            let reply = try await request(AUXPacket(to: AUXDevice(axis: axis), .getPosition))
+            guard reply.data.count >= 3 else { continue }
+            let raw = Int(reply.data[0]) << 16 | Int(reply.data[1]) << 8 | Int(reply.data[2])
+            out[axis] = Double(raw) / Double(1 << 24)
+        }
+        return out
+    }
+
+    private func version(of device: AUXDevice) async throws -> String {
+        let reply = try await request(AUXPacket(to: device, .getVersion))
+        let d = reply.data
+        switch d.count {
+        case 0, 1: return "?"
+        case 2, 3: return "\(d[0]).\(d[1])"
+        default: return "\(d[0]).\(d[1]).\(Int(d[2]) << 8 | Int(d[3]))"
+        }
+    }
+
+    // MARK: Requests
+
+    /// Sends a packet and waits for the motor's reply, one request at a time.
+    func request(_ packet: AUXPacket, timeout: Double = 1.5) async throws -> AUXPacket {
+        if busy {
+            await withCheckedContinuation { waiters.append($0) }
+        } else {
+            busy = true
+        }
+        defer {
+            if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
+        }
+        return try await send(packet, timeout: timeout)
+    }
+
+    private func send(_ packet: AUXPacket, timeout: Double) async throws -> AUXPacket {
+        guard let conn = connection else { throw MountError.notConnected }
+        requestID += 1
+        let id = requestID
+        note(.sent, packet.summary)
+        return try await withCheckedThrowingContinuation { cont in
+            pending = Pending(id: id, from: packet.destination, command: packet.command, continuation: cont)
+            conn.send(content: Data(packet.bytes), completion: .contentProcessed { _ in })
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(timeout))
+                await self?.expire(id, packet.summary)
+            }
+        }
+    }
+
+    private func expire(_ id: Int, _ what: String) {
+        guard let p = pending, p.id == id else { return }
+        pending = nil
+        note(.error, "Timeout: \(what)")
+        p.continuation.resume(throwing: MountError.timeout(what))
+    }
+
+    private func failPending(_ error: Error) {
+        guard let p = pending else { return }
+        pending = nil
+        p.continuation.resume(throwing: error)
+    }
+
+    private func ingest(_ data: Data) {
+        for packet in parser.feed(data) {
+            if packet.source == AUXDevice.app.rawValue {
+                note(.echo, packet.summary)
+                continue
+            }
+            note(.received, packet.summary)
+            if let p = pending, packet.source == p.from, packet.command == p.command,
+               packet.destination == AUXDevice.app.rawValue {
+                pending = nil
+                p.continuation.resume(returning: packet)
+            }
+        }
+    }
+
+    private func note(_ kind: MountLogEntry.Kind, _ text: String) {
+        logID += 1
+        logContinuation.yield(MountLogEntry(id: logID, kind: kind, text: text))
+    }
+}
+
+/// Thread-safe "first caller wins" flag for one-shot continuations.
+final class OnceFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+
+    /// Returns true for the first caller only.
+    func set() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if done { return false }
+        done = true
+        return true
+    }
+}

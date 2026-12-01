@@ -9,6 +9,10 @@ public struct SessionView<S: ControlSurface>: View {
     /// Remote only: ends the connection to the scope camera.
     var onDisconnect: (() -> Void)?
     @State private var showControls = false
+    @State private var showMount = false
+    /// Arrow key held down (hardware keyboard / Mac): jogs like the on-screen pad.
+    @State private var heldKey: JogDirection?
+    @FocusState private var focused: Bool
 
     public init(surface: S, connectedTo: String? = nil, onDisconnect: (() -> Void)? = nil) {
         self.surface = surface
@@ -20,6 +24,11 @@ public struct SessionView<S: ControlSurface>: View {
         ZStack {
             LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate)
                 .ignoresSafeArea()
+            if surface.mount.connection.isConnected {
+                MountOverlay(surface: surface, imageSize: imageSize)
+                    .ignoresSafeArea() // same frame as the image
+                    .transition(.opacity)
+            }
             VStack {
                 HStack(alignment: .top, spacing: 12) {
                     StatusPanel(
@@ -44,8 +53,58 @@ public struct SessionView<S: ControlSurface>: View {
             }
             .padding()
         }
-        .colorMultiply(surface.observingMode.tint)
-        .environment(\.colorScheme, .dark)
+        .observingTheme(surface.observingMode)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($focused)
+        .onAppear { focused = true }
+        .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow], phases: [.down, .up]) { press in
+            guard surface.mount.connection.isConnected, let dir = Self.jogDirection(press.key) else { return .ignored }
+            if press.phase == .down {
+                heldKey = dir
+            } else if heldKey == dir {
+                heldKey = nil
+            }
+            return .handled
+        }
+        .onKeyPress(.space) {
+            guard surface.mount.connection.isConnected else { return .ignored }
+            heldKey = nil
+            surface.stopMount()
+            return .handled
+        }
+        .onKeyPress("r") {
+            guard surface.mount.isCalibrated, surface.mount.activity == .idle else { return .ignored }
+            surface.recenter()
+            return .handled
+        }
+        .onChange(of: heldKey) { old, new in
+            if old != nil, new == nil { surface.jog(nil) }
+        }
+        .task(id: heldKey) {
+            guard let dir = heldKey else { return }
+            while !Task.isCancelled {
+                surface.jog(dir)
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+        .sheet(isPresented: $showMount) {
+            NavigationStack {
+                MountPanel(surface: surface)
+                    .navigationTitle("Mount")
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showMount = false } }
+                    }
+            }
+            .observingTheme(surface.observingMode)
+            // The system's glass sheet background is outside the night tint: keep it black.
+            .presentationBackground(.black)
+            .presentationDetents([.medium, .large])
+            .frame(minWidth: 380, minHeight: 520)
+        }
         .sheet(isPresented: $showControls) {
             NavigationStack {
                 CameraControlsView(surface: surface)
@@ -54,18 +113,40 @@ public struct SessionView<S: ControlSurface>: View {
                         ToolbarItem(placement: .confirmationAction) { Button("Done") { showControls = false } }
                     }
             }
-            .colorMultiply(surface.observingMode.tint)
+            .observingTheme(surface.observingMode)
+            // The system's glass sheet background is outside the night tint: keep it black.
+            .presentationBackground(.black)
             .presentationDetents([.medium, .large])
             .frame(minWidth: 360, minHeight: 420)
         }
     }
 
+    private var imageSize: CGSize {
+        guard let image = surface.latestImage else { return CGSize(width: 16, height: 9) }
+        return CGSize(width: image.width, height: image.height)
+    }
+
     private var statusText: String? {
         if let m = surface.statusMessage { return m }
+        switch surface.mount.activity {
+        case .calibrating: return "Calibrating mount…"
+        case .recentering: return "Recentering…"
+        default: break
+        }
         return surface.usesSimulatedStar ? "Simulated star" : nil
     }
 
+    /// Full labels when they fit; on narrow screens the Camera button drops its title.
     private var controlBar: some View {
+        ViewThatFits(in: .horizontal) {
+            controlBarContent(compact: false)
+            controlBarContent(compact: true)
+        }
+        .padding(10)
+        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func controlBarContent(compact: Bool) -> some View {
         HStack(spacing: 12) {
             Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
                 Text("Coarse").tag(AnalysisMode.coarse)
@@ -73,20 +154,45 @@ public struct SessionView<S: ControlSurface>: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 220)
+            .fixedSize()
             Spacer()
             settingsMenu
+            Button {
+                showMount = true
+            } label: {
+                Label("Mount", systemImage: "move.3d")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.bordered)
+            .tint(mountButtonTint)
+            .accessibilityLabel("Mount")
             Button {
                 showControls = true
             } label: {
                 Label("Camera", systemImage: "camera.aperture")
+                    .labelStyle(CompactLabelStyle(compact: compact))
                     .lineLimit(1)
                     .fixedSize()
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButton()
+            .accessibilityLabel("Camera")
         }
-        .padding(10)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Green when connected, except at night where only brightness survives the red tint.
+    private var mountButtonTint: Color {
+        if surface.observingMode == .night { return .white }
+        return surface.mount.connection.isConnected ? .green : .accentColor
+    }
+
+    private static func jogDirection(_ key: KeyEquivalent) -> JogDirection? {
+        switch key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default: nil
+        }
     }
 
     /// Remote only: who we are connected to, and a way out.
@@ -101,7 +207,7 @@ public struct SessionView<S: ControlSurface>: View {
             if let connectedTo {
                 Label(connectedTo, systemImage: "dot.radiowaves.left.and.right")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .lineLimit(1)
             }
         }
@@ -157,6 +263,19 @@ extension ObservingMode {
         switch self {
         case .night: Color(red: 1, green: 0.12, blue: 0.12)
         case .day: .white
+        }
+    }
+}
+
+/// Icon only when `compact`, otherwise title and icon.
+struct CompactLabelStyle: LabelStyle {
+    let compact: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if compact {
+            configuration.icon
+        } else {
+            Label(configuration)
         }
     }
 }

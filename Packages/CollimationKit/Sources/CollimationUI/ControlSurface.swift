@@ -46,4 +46,27 @@ public protocol ControlSurface: AnyObject, Observable {
     func setSoundCues(_ enabled: Bool)
     /// Simulated star only: performs a screw turn on the simulated telescope.
     func simulateScrewTurn(_ instruction: ScrewInstruction)
+
+    // MARK: Mount (M5)
+
+    var mount: MountState { get }
+    /// SkyPortal protocol log (diagnostics).
+    var mountLog: [MountLogEntry] { get }
+
+    /// Connects to SkyPortal (or the simulated mount when the simulated star is on).
+    func connectMount()
+    func disconnectMount()
+    /// Moves the star on screen while held: call repeatedly (~every 0.25 s); nil stops.
+    /// The mount stops by itself if the calls stop arriving.
+    func jog(_ direction: JogDirection?)
+    func setJogRate(_ rate: Int)
+    /// Stops all motion and automation.
+    func stopMount()
+    /// Learns how each axis moves the star, then recenters.
+    func calibrateMount()
+    func clearMountCalibration()
+    func recenter()
+    func setKeepCentered(_ enabled: Bool)
+    /// Reads the axis positions into the log (protocol check).
+    func probeMount()
 }
