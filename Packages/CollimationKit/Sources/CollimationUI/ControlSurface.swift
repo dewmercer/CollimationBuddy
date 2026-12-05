@@ -77,7 +77,7 @@ public protocol ControlSurface: AnyObject, Observable {
     func setTolerance(_ tolerance: CollimationTolerance)
     /// Frames saved so far while recording on the scope camera, nil when not recording.
     var recordedFrames: Int? { get }
-    /// Saves camera frames on the scope camera for tuning (Files › CollimationBuddy › Recordings).
+    /// Saves camera frames on the scope camera for tuning (Files › Collimation Buddy › Recordings).
     func setRecording(_ enabled: Bool)
 
     // MARK: Assists

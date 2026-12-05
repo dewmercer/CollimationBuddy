@@ -88,7 +88,7 @@ struct RoleSelectionView: View {
                 Text("Use this device as")
             }
         }
-        .navigationTitle("CollimationBuddy")
+        .navigationTitle("Collimation Buddy")
     }
 
     /// The device's default role is listed first.

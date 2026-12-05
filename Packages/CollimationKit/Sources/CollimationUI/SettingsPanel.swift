@@ -86,7 +86,7 @@ struct SettingsPanel<S: ControlSurface>: View {
             } header: {
                 Text("Recording")
             } footer: {
-                Text("Saves what the camera sees, about 3 frames a second, on the scope-camera iPhone in Files › On My iPhone › CollimationBuddy › Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
+                Text("Saves what the camera sees, about 3 frames a second, on the scope-camera iPhone in Files › On My iPhone › Collimation Buddy › Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
                     .foregroundStyle(.secondaryText)
             }
 
@@ -141,7 +141,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                     }
                 }
             } footer: {
-                Text("CollimationBuddy \(Self.version)").foregroundStyle(.secondaryText)
+                Text("Collimation Buddy \(Self.version)").foregroundStyle(.secondaryText)
             }
         }
         .formStyle(.grouped)

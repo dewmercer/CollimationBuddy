@@ -9,7 +9,7 @@ enum CameraError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notAuthorized: "Camera access is off. Enable it in Settings › CollimationBuddy."
+        case .notAuthorized: "Camera access is off. Enable it in Settings › Collimation Buddy."
         case .noCamera: "No back camera is available on this device."
         case .cannotAddInput: "The camera could not be started."
         }

@@ -106,7 +106,7 @@ public final class RemoteClient: @unchecked Sendable {
             switch msg {
             case .hello(let info):
                 guard info.protocolVersion == RemoteLink.protocolVersion else {
-                    wire.close("The scope camera runs a different version of CollimationBuddy. Update both devices.")
+                    wire.close("The scope camera runs a different version of Collimation Buddy. Update both devices.")
                     return
                 }
                 continuation.yield(.connected(info))

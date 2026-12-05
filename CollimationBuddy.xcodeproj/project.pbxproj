@@ -245,7 +245,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					A9CB04F2AADFA97208737190 = {
 						DevelopmentTeam = 439DFSB44F;
@@ -420,9 +420,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
-				INFOPLIST_KEY_NSCameraUsageDescription = "CollimationBuddy uses the camera to look through the eyepiece at a defocused star.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to your telescope's SkyPortal WiFi module and to your other devices running CollimationBuddy.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -546,9 +546,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
-				INFOPLIST_KEY_NSCameraUsageDescription = "CollimationBuddy uses the camera to look through the eyepiece at a defocused star.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to your telescope's SkyPortal WiFi module and to your other devices running CollimationBuddy.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -571,11 +571,8 @@
 				CODE_SIGN_ENTITLEMENTS = CollimationBuddyMac/Support/CollimationBuddyMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to the iPhone at your telescope to show its view and controls.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -594,11 +591,8 @@
 				CODE_SIGN_ENTITLEMENTS = CollimationBuddyMac/Support/CollimationBuddyMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = CollimationBuddy;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "CollimationBuddy connects to the iPhone at your telescope to show its view and controls.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
