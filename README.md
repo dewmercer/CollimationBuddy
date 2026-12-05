@@ -1,6 +1,6 @@
-# CollimationBuddy
+# Collimation Buddy
 
-CollimationBuddy is an iOS app that aids in the collimation of SCT telescopes. It has been tested on a Celestron 8SE.
+Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. It has been tested on a Celestron 8SE.
 
 ## Functionality
 
@@ -11,7 +11,7 @@ CollimationBuddy is an iOS app that aids in the collimation of SCT telescopes. I
 
 ## Using it
 
-1. Attach the iPhone to a medium-power eyepiece, open CollimationBuddy and choose **Scope Camera**.
+1. Attach the iPhone to a medium-power eyepiece, open Collimation Buddy and choose **Scope Camera**.
 2. Center a bright star (or an artificial star in **Day** mode) and defocus it into a donut about a quarter of the screen across.
 3. Tap **Calibrate** and tighten each secondary screw by the small amount asked, so the app learns how your screws move the pattern.
 4. Follow the screw instructions until the app says **Collimated**, then switch to **Fine**, focus until the **Focus** meter's star size is smallest, calibrate again and repeat for the final touch.
@@ -34,7 +34,7 @@ With SkyPortal in Direct mode and the scope-camera iPhone on its WiFi, the arrow
 
 ## Tuning with recordings
 
-The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the iPhone in *Files › On My iPhone › CollimationBuddy › Recordings*. Copy a recording to a Mac and run:
+The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the iPhone in *Files › On My iPhone › Collimation Buddy › Recordings*. Copy a recording to a Mac and run:
 
 ```sh
 cd Packages/CollimationKit

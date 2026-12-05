@@ -1,4 +1,4 @@
-// Renders the CollimationBuddy app icons: an Airy diffraction pattern (bright core and rings,
+// Renders the Collimation Buddy app icons: an Airy diffraction pattern (bright core and rings,
 // I = (2·J1(x)/x)²) on a deep-sky background, with a faint centering reticle, because centered,
 // concentric rings are what a collimated telescope shows.
 //

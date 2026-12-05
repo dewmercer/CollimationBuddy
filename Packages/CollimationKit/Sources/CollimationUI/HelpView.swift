@@ -45,7 +45,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Getting Started", systemImage: "play.circle", paragraphs: [
             "Collimating an SCT means tilting the **secondary mirror** (the three screws in the center of the corrector plate) until a defocused star's rings are perfectly concentric. Only ever adjust the secondary screws.",
             "1. Let the telescope cool for at least 30 minutes. Pick a bright star high in the sky, or an artificial star at least 30 m (100 ft) away for Day mode.",
-            "2. Use a medium-power eyepiece and attach the iPhone with an eyepiece adapter. Open CollimationBuddy and choose **Scope Camera**.",
+            "2. Use a medium-power eyepiece and attach the iPhone with an eyepiece adapter. Open Collimation Buddy and choose **Scope Camera**.",
             "3. Center the star, then turn the focuser until the star becomes a donut about a quarter of the screen across, with the dark shadow of the secondary in the middle.",
             "4. Check **Camera**: Auto Exposure keeps the ring bright without saturating it. Tap **Calibrate** to teach the app your screws, then follow its instructions.",
         ]),
@@ -74,14 +74,14 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [
             "Choose **Remote Control** on an iPad (or open the Mac app) to see the image and use every control while the iPhone stays on the eyepiece.",
             "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
-            "Both devices must run the same version of CollimationBuddy.",
+            "Both devices must run the same version of Collimation Buddy.",
         ]),
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
             "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
             "**Night** mode tints everything deep red to protect your dark adaptation. Turn the screen brightness down as well.",
         ]),
         HelpTopic(title: "Recording Frames", systemImage: "record.circle", paragraphs: [
-            "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope-camera iPhone in **Files › On My iPhone › CollimationBuddy › Recordings**.",
+            "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope-camera iPhone in **Files › On My iPhone › Collimation Buddy › Recordings**.",
             "Recordings are used to tune when the app says Collimated. A minute of a real star in Coarse and in Fine mode, before and after collimating, is ideal.",
         ]),
     ]

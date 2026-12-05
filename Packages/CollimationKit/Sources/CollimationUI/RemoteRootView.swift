@@ -163,7 +163,7 @@ struct HostListView: View {
                         Button("Stop") { connector.cancelReconnecting() }
                     }
                 } footer: {
-                    Text("Keep CollimationBuddy open on the scope-camera iPhone and both devices on the same WiFi or hotspot.")
+                    Text("Keep Collimation Buddy open on the scope-camera iPhone and both devices on the same WiFi or hotspot.")
                 }
             } else if let error = connector.lastError {
                 Section {
@@ -189,7 +189,7 @@ struct HostListView: View {
             } header: {
                 Text("Scope Cameras")
             } footer: {
-                Text("On the iPhone at your telescope, open CollimationBuddy and choose Scope Camera. If the iPhone is connected to the SkyPortal WiFi, turn on its Personal Hotspot and join this device to it (SkyPortal accepts only one device).")
+                Text("On the iPhone at your telescope, open Collimation Buddy and choose Scope Camera. If the iPhone is connected to the SkyPortal WiFi, turn on its Personal Hotspot and join this device to it (SkyPortal accepts only one device).")
             }
         }
         .navigationTitle("Connect")

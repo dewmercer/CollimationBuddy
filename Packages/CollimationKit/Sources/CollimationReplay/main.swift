@@ -1,4 +1,4 @@
-// Re-analyzes a recording made with "Record Frames" in CollimationBuddy and reports the
+// Re-analyzes a recording made with "Record Frames" in Collimation Buddy and reports the
 // measurement spread and what each collimation tolerance would have decided.
 //
 // Usage: swift run collimation-replay <recording folder> [--frames]

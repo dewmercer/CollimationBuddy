@@ -31,7 +31,7 @@ public enum AUXDevice: UInt8, Sendable, CaseIterable {
     }
 }
 
-/// Motor-controller commands used by CollimationBuddy.
+/// Motor-controller commands used by Collimation Buddy.
 public enum AUXCommand: UInt8, Sendable {
     case getPosition = 0x01
     case setPositiveGuideRate = 0x06
