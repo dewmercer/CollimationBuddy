@@ -145,6 +145,7 @@ public struct RemoteRootView: View {
         }
         .onAppear { connector.startBrowsing() }
         .onDisappear { connector.stopBrowsing() }
+        .keepsDisplayAwake()
     }
 }
 
