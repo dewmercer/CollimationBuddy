@@ -364,6 +364,14 @@ public final class MountCoordinator {
         }
     }
 
+    /// The camera image was turned or mirrored: keep the calibration, transformed the same way.
+    public func transformCalibration(by t: VectorTransform) {
+        guard t != .identity, let c = calibration else { return }
+        calibration = c.transformed(by: t)
+        refreshCalibrationState()
+        onChange?()
+    }
+
     public func clearCalibration() {
         calibration = nil
         refreshCalibrationState()

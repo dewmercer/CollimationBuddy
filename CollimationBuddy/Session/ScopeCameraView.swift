@@ -16,6 +16,12 @@ struct ScopeCameraView: View {
                 }
             }
             .animation(.default, value: session.pairingRequests)
+            .environment(\.imageOrientation, ImageOrientationOption(
+                orientation: session.imageOrientation,
+                rotate: { [session] in session.rotateImage() },
+                setFlipHorizontal: { [session] in session.setFlipHorizontal($0) },
+                setFlipVertical: { [session] in session.setFlipVertical($0) }
+            ))
             .environment(\.remoteHostOptions, RemoteHostOptions(
                 pairedCount: session.pairedRemoteCount,
                 forgetPaired: { [session] in session.forgetPairedRemotes() },

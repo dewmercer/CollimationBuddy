@@ -38,6 +38,9 @@ final class LocalSession: ControlSurface {
     private(set) var recordedFrames: Int?
     private(set) var autoRecenter: Bool
     private(set) var focus: FocusReading?
+    /// Frames are turned and mirrored by this before analysis and display (saved; 90° suits an
+    /// upright iPhone).
+    private(set) var imageOrientation: ImageOrientation
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -85,6 +88,9 @@ final class LocalSession: ControlSurface {
         static let jogRate = "mountJogRate"
         static let tolerance = "collimationTolerance"
         static let autoRecenter = "autoRecenter"
+        static let imageRotation = "imageRotation"
+        static let flipHorizontal = "imageFlipHorizontal"
+        static let flipVertical = "imageFlipVertical"
     }
 
     init() {
@@ -105,11 +111,25 @@ final class LocalSession: ControlSurface {
         let saved = defaults.data(forKey: Keys.calibrations)
             .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
         calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
+        var mountCalibration = defaults.data(forKey: Keys.mountCalibration)
+            .flatMap { try? JSONDecoder().decode(MountCalibration.self, from: $0) }
+        if let raw = defaults.object(forKey: Keys.imageRotation) as? Int, let r = ImageRotation(rawValue: raw) {
+            imageOrientation = ImageOrientation(rotation: r, flipHorizontal: defaults.bool(forKey: Keys.flipHorizontal),
+                                                flipVertical: defaults.bool(forKey: Keys.flipVertical))
+        } else {
+            // First launch with rotation: calibrations saved earlier were learned on unrotated
+            // frames, so turn them to match the new default.
+            let rotation = ImageRotation.default
+            imageOrientation = ImageOrientation(rotation: rotation)
+            defaults.set(rotation.rawValue, forKey: Keys.imageRotation)
+            calibrations = calibrations.mapValues { $0.rotated(by: rotation) }
+            mountCalibration = mountCalibration?.rotated(by: rotation)
+            if let data = try? JSONEncoder().encode(Array(calibrations.values)) { defaults.set(data, forKey: Keys.calibrations) }
+            if let m = mountCalibration, let data = try? JSONEncoder().encode(m) { defaults.set(data, forKey: Keys.mountCalibration) }
+        }
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
 
-        let mountCalibration = defaults.data(forKey: Keys.mountCalibration)
-            .flatMap { try? JSONDecoder().decode(MountCalibration.self, from: $0) }
         lastSavedMountCalibration = mountCalibration
         coordinator = MountCoordinator(
             calibration: mountCalibration,
@@ -446,6 +466,47 @@ final class LocalSession: ControlSurface {
 
     // MARK: Tuning
 
+    /// Turns the image a further 90° clockwise.
+    func rotateImage() {
+        var o = imageOrientation
+        o.rotation = o.rotation.next
+        setImageOrientation(o)
+    }
+
+    func setFlipHorizontal(_ on: Bool) {
+        var o = imageOrientation
+        o.flipHorizontal = on
+        setImageOrientation(o)
+    }
+
+    func setFlipVertical(_ on: Bool) {
+        var o = imageOrientation
+        o.flipVertical = on
+        setImageOrientation(o)
+    }
+
+    func setImageOrientation(_ orientation: ImageOrientation) {
+        guard orientation != imageOrientation else { return }
+        let delta = orientation.change(from: imageOrientation)
+        imageOrientation = orientation
+        let defaults = UserDefaults.standard
+        defaults.set(orientation.rotation.rawValue, forKey: Keys.imageRotation)
+        defaults.set(orientation.flipHorizontal, forKey: Keys.flipHorizontal)
+        defaults.set(orientation.flipVertical, forKey: Keys.flipVertical)
+        // Calibrations are directions in the image: turn and mirror them with it.
+        calibrations = calibrations.mapValues { $0.transformed(by: delta) }
+        persistCalibrations()
+        coordinator.transformCalibration(by: delta)
+        // Measurements in the old orientation no longer apply.
+        if mount.activity != .idle { coordinator.stop() }
+        calibrator = nil
+        estimator.reset()
+        estimate = nil
+        detector.reset()
+        guidance = makeGuidance()
+        publishState()
+    }
+
     func setTolerance(_ tolerance: CollimationTolerance) {
         self.tolerance = tolerance
         UserDefaults.standard.set(tolerance.rawValue, forKey: Keys.tolerance)
@@ -561,12 +622,14 @@ final class LocalSession: ControlSurface {
         framesDequeued += 1
         let frameNumber = framesDequeued
         let mode = analysisMode
-        let image = frame.image
-        let result = await Task.detached(priority: .userInitiated) {
-            RingAnalyzer.analyze(image, mode: mode)
+        let orientation = imageOrientation
+        let raw = frame.image
+        let (image, result) = await Task.detached(priority: .userInitiated) {
+            let image = raw.oriented(orientation)
+            return (image, RingAnalyzer.analyze(image, mode: mode))
         }.value
-        // Discard if the source was stopped/switched or the mode changed during analysis.
-        guard gen == generation, mode == analysisMode else { return }
+        // Discard if the source was stopped/switched, or the mode or orientation changed during analysis.
+        guard gen == generation, mode == analysisMode, orientation == imageOrientation else { return }
 
         latestImage = image
         latestResult = result
