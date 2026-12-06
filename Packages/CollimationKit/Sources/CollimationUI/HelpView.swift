@@ -62,6 +62,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Following the Instructions", systemImage: "arrow.triangle.turn.up.right.circle", paragraphs: [
             "After calibration the app names one or two screws and how far to turn them, for example \"Screw B: tighten 1/4 turn\". It prefers tightening, as Celestron recommends keeping the screws snug.",
             "Make the first adjustment, recenter the star if needed, and wait for the reading to settle (the steadiness bar). Then follow the next instruction. Turns shrink as you get close.",
+            "Turn on **Speak Instructions** in Settings to hear each instruction, so you can stay at the front of the telescope. It speaks on the device where it is on: the iPhone (with AirPods) or the iPad.",
             "The yellow arrow on the image points toward the thin side of the ring. It turns green, and the app chimes, when the scope stays collimated for 3 seconds.",
             "**Tolerance** in Settings sets how close counts as collimated. Strict asks for more; Relaxed suits nights of poor seeing.",
         ]),

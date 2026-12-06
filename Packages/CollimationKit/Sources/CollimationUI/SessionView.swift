@@ -47,6 +47,7 @@ public struct SessionView<S: ControlSurface>: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { layoutWidth = $0 }
+        .speaksGuidance(of: surface)
         .onChange(of: usesSidebar) { _, wide in
             // The sidebar shows these panels itself.
             if wide { showControls = false; showMount = false; showSettings = false }

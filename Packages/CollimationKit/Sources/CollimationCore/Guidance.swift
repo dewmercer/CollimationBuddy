@@ -121,6 +121,36 @@ public struct ScrewInstruction: Codable, Sendable, Equatable, Identifiable {
         default: return "\(whole) \(fracText) turns"
         }
     }
+
+    /// The amount as it should be spoken: "an eighth of a turn", "a quarter turn", "half a turn",
+    /// "three sixteenths of a turn", "one and a quarter turns" (rounded to the nearest 1/16).
+    public static func spokenTurns(_ t: Double) -> String {
+        let sixteenths = Int((abs(t) * 16).rounded())
+        guard sixteenths > 0 else { return "a tiny amount" }
+        let whole = sixteenths / 16
+        var num = sixteenths % 16, den = 16
+        while num > 0 && num % 2 == 0 { num /= 2; den /= 2 }
+        guard num > 0 else { return whole == 1 ? "one full turn" : "\(spokenNumber(whole)) full turns" }
+        let fraction: String
+        let unit = [2: ("half", "halves"), 4: ("quarter", "quarters"), 8: ("eighth", "eighths"), 16: ("sixteenth", "sixteenths")][den]!
+        if num == 1 {
+            fraction = (den == 8 ? "an " : "a ") + unit.0
+        } else {
+            fraction = "\(spokenNumber(num)) \(unit.1)"
+        }
+        if whole > 0 { return "\(spokenNumber(whole)) and \(fraction) turns" }
+        switch (num, den) {
+        case (1, 2): return "half a turn"
+        case (1, 4): return "a quarter turn"
+        default: return "\(fraction) of a turn"
+        }
+    }
+
+    private static func spokenNumber(_ n: Int) -> String {
+        let words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+                     "eleven", "twelve", "thirteen", "fourteen", "fifteen"]
+        return n < words.count ? words[n] : "\(n)"
+    }
 }
 
 // MARK: - Calibration

@@ -76,6 +76,8 @@ struct SettingsPanel<S: ControlSurface>: View {
     @State private var showHelp = false
     /// A viewing preference of this device, not of the session.
     @AppStorage("showStarInset") private var showStarInset = true
+    /// Also a preference of this device: speak on the one the user can hear.
+    @AppStorage(SpeechSettings.key) private var speakInstructions = false
     @Environment(\.changeRole) private var changeRole
     @Environment(\.remoteHostOptions) private var remoteHost
     @Environment(\.imageOrientation) private var imageOrientation
@@ -123,6 +125,17 @@ struct SettingsPanel<S: ControlSurface>: View {
                 Text("Collimation (\(surface.analysisMode == .coarse ? "Coarse" : "Fine"))")
             } footer: {
                 Text(toleranceText).foregroundStyle(.secondaryText)
+            }
+
+            Section {
+                Toggle(isOn: $speakInstructions) {
+                    Label("Speak Instructions", systemImage: "speaker.wave.2.bubble")
+                }
+            } header: {
+                Text("Voice")
+            } footer: {
+                Text("Says each screw instruction aloud on this device, so you can listen from the front of the telescope; AirPods work too. Turn it on only on the device you want to hear. It speaks even when the device is set to silent.")
+                    .foregroundStyle(.secondaryText)
             }
 
             Section {
