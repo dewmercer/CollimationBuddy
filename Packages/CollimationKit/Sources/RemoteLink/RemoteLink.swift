@@ -4,6 +4,15 @@ import Network
 /// Host/remote messaging over Network.framework + Bonjour.
 public enum RemoteLink {
     public static let bonjourServiceType = "_collimbuddy._tcp"
+
+    /// Shown when the system blocks this app from the local network (Wi‑Fi connections).
+    public static var localNetworkDeniedMessage: String {
+        #if os(macOS)
+        "macOS is blocking local network access for Collimation Buddy. Turn it on in System Settings › Privacy & Security › Local Network, then quit and reopen the app."
+        #else
+        "Local network access is off for Collimation Buddy. Turn it on in Settings › Privacy & Security › Local Network, then try again."
+        #endif
+    }
     public static let protocolVersion = 5
 
     /// TCP with Nagle off (small control messages should go out at once), plus peer-to-peer
@@ -78,14 +87,23 @@ final class WireConnection: WireTransport, @unchecked Sendable {
             guard let self else { return }
             switch state {
             case .ready: self.onReady?()
-            case .failed(let error): self.close(error.localizedDescription)
-            case .waiting(let error): self.close(error.localizedDescription)
+            case .failed(let error): self.close(self.reason(for: error))
+            case .waiting(let error): self.close(self.reason(for: error))
             case .cancelled: self.close(nil)
             default: break
             }
         }
         connection.start(queue: queue)
         receive()
+    }
+
+    /// The device's privacy setting, not the network, is the usual reason a Mac or iPad cannot
+    /// reach the scope camera; the system error alone ("No route to host") does not say so.
+    private func reason(for error: NWError) -> String {
+        if connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
+            return RemoteLink.localNetworkDeniedMessage
+        }
+        return error.localizedDescription
     }
 
     private func receive() {

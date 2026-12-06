@@ -127,12 +127,13 @@ final class RemoteConnector {
             guard let self, self.session === s else { return }
             self.session = nil
             self.updateBluetoothScan()
-            self.lastError = reason.map { "Disconnected: \($0)" } ?? "Disconnected from \(host.name)."
+            let blocked = reason == RemoteLink.localNetworkDeniedMessage
+            self.lastError = blocked ? reason : reason.map { "Disconnected: \($0)" } ?? "Disconnected from \(host.name)."
             // A version mismatch will not fix itself; anything else (WiFi blip, the iPhone
             // locked for a moment) is worth retrying until the user gives up.
             // A wrong PIN needs the user to try again, which shows a new PIN.
             let fatal = (reason?.contains("different version") ?? false) || reason == RemoteClient.wrongPINReason
-                || BluetoothBrowser.isPermanentProblem(reason)
+                || BluetoothBrowser.isPermanentProblem(reason) || blocked
             if !fatal { self.startReconnecting(to: host) }
         }
         s.onConnected = { [weak self, weak s] in
