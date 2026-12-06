@@ -334,6 +334,6 @@ struct HostListView: View {
                 Text("Connects without WiFi when the iPhone has Allow Bluetooth Remotes on (Settings › Remote Control). Bluetooth is slower: the image is smaller and updates less often. Stay within about 10 m.")
             }
         }
-        .navigationTitle("Connect")
+        .navigationTitle("Connect to Remote")
     }
 }
