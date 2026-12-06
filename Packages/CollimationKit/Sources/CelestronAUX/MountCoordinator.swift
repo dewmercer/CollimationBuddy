@@ -14,6 +14,11 @@ public struct StarFix: Sendable, Equatable {
     }
 
     var minDimension: Double { Double(min(frameWidth, frameHeight)) }
+
+    /// How far toward the frame's edge the star is: 0 at the center, 1 on the nearest edge it heads for.
+    var edgeFraction: Double {
+        max(abs(offset.x) / (Double(frameWidth) / 2), abs(offset.y) / (Double(frameHeight) / 2))
+    }
 }
 
 /// Jogging, mount calibration, recentering and keep-centered on top of a `MountController`.
@@ -40,6 +45,16 @@ public final class MountCoordinator {
         public var driftThreshold = 0.12
         public var driftHold = 1.5
         public var maxIterations = 10
+        /// Finding a lost star. Keep-centered (and recentering while collimating) start a search
+        /// when the star was last seen beyond `searchEdge` toward an edge and has been gone for
+        /// `searchAfter` s; a star that vanishes from the middle is more likely hidden (a cloud,
+        /// a hand) than moved, so that is left alone.
+        public var searchEdge = 0.5
+        public var searchAfter = 3.0
+        /// Spacing of the places tried, as a fraction of the frame's shorter side (overlapping views).
+        public var searchStep = 0.6
+        /// Square rings tried around the first guess: 2 rings = 24 places.
+        public var searchRings = 2
         /// Seconds between heartbeat pings while idle (detects a silent WiFi drop); nil = none.
         public var heartbeat: Double? = 3
         /// Missed heartbeats in a row that count as a lost connection.
@@ -81,6 +96,9 @@ public final class MountCoordinator {
     private var jogCommands: Task<Void, Never>?
     // Keep centered
     private var driftSince: Double?
+    /// The last place the star was seen, for searching; cleared once a search has used it.
+    private var lastFix: StarFix?
+    private var lostSince: Double?
 
     /// - Parameters:
     ///   - measureStar: the star position from fresh frames taken after this call (nil if not found).
@@ -394,10 +412,33 @@ public final class MountCoordinator {
 
     /// Feed every analyzed frame; recenters when the star has drifted past the keep-centered
     /// threshold (when on) or `recenterBeyond` (a fraction of the frame, e.g. while collimating).
+    /// When the star has left by an edge and stays gone, recentering searches for it.
     public func observe(_ fix: StarFix?, recenterBeyond: Double? = nil) {
+        if let fix {
+            lastFix = fix
+            lostSince = nil
+        }
         let threshold = [state.keepCentered ? tuning.driftThreshold : nil, recenterBeyond].compactMap { $0 }.min()
-        guard let threshold, canRecenter, let fix else {
+        guard let threshold, canRecenter else {
             driftSince = nil
+            lostSince = nil
+            return
+        }
+        guard let fix else {
+            driftSince = nil
+            guard let last = lastFix, last.edgeFraction >= tuning.searchEdge else {
+                lostSince = nil
+                return
+            }
+            let now = clock.now
+            if let since = lostSince {
+                if now - since > tuning.searchAfter {
+                    lostSince = nil
+                    recenter() // searches, from where the star was last seen
+                }
+            } else {
+                lostSince = now
+            }
             return
         }
         if fix.offset.length > threshold * fix.minDimension {
@@ -497,9 +538,17 @@ public final class MountCoordinator {
             throw AutomationError("The lens changed since the mount was calibrated. Calibrate the mount again.")
         }
         var errors: [Double] = []
+        var searched = false
         for iteration in 1...tuning.maxIterations {
             state.activity = .recentering(iteration: iteration)
-            guard let fix = await measureStar() else { throw AutomationError.starLost }
+            var found = await measureStar()
+            if found == nil, !searched {
+                searched = true
+                found = try await search(responses: responses, rate: cal.rate)
+                state.activity = .recentering(iteration: iteration)
+            }
+            guard let fix = found else { throw AutomationError.starLost }
+            lastFix = fix
             let error = fix.offset.length
             if error <= tuning.centeredTolerance * fix.minDimension { return }
             errors.append(error)
@@ -516,6 +565,69 @@ public final class MountCoordinator {
             }
         }
         throw AutomationError("Could not center the star in \(tuning.maxIterations) moves.")
+    }
+
+    // MARK: Search
+
+    /// Points the view at a series of nearby places until the star shows up: first just past
+    /// where it was last seen (it usually left by that edge), then square rings around that.
+    /// Gives up after the last ring and returns to where it started.
+    private func search(responses: [MountAxis: Point2], rate: Int) async throws -> StarFix {
+        guard let last = lastFix else { throw AutomationError.starLost } // nothing to go on (or tried already)
+        lastFix = nil // one search per sighting: a failed search is not repeated automatically
+        let size = last.minDimension
+        let places = Self.searchPlaces(lastSeen: last, step: tuning.searchStep * size, rings: tuning.searchRings,
+                                       nearEdge: last.edgeFraction >= tuning.searchEdge)
+        var view = Point2.zero // where the view points now, in the image coordinates at the start
+        for (k, place) in places.enumerated() {
+            state.activity = .searching(step: k + 1, of: places.count)
+            view = view + (try await moveView(by: place - view, responses: responses, rate: rate))
+            if let fix = await measureStar() {
+                append(MountLogEntry(id: 0, kind: .info, text: "Found the star at search step \(k + 1)"))
+                return fix
+            }
+        }
+        _ = try await moveView(by: Point2.zero - view, responses: responses, rate: rate)
+        throw AutomationError("Could not find the star nearby. Move it back into view and try again.")
+    }
+
+    /// Where to look, as view positions relative to the starting view, in image pixels.
+    static func searchPlaces(lastSeen: StarFix, step: Double, rings: Int, nearEdge: Bool) -> [Point2] {
+        // Just past the last sighting puts a star that went out by that edge near the middle.
+        let first = nearEdge && lastSeen.offset.length > 0
+            ? lastSeen.offset + lastSeen.offset * (0.25 * lastSeen.minDimension / lastSeen.offset.length)
+            : Point2.zero
+        var places = nearEdge ? [first] : []
+        // Square spiral: legs of 1, 1, 2, 2, 3, 3… steps, turning a quarter each time.
+        let directions = [Point2(1, 0), Point2(0, 1), Point2(-1, 0), Point2(0, -1)]
+        let total = (2 * rings + 1) * (2 * rings + 1) - 1
+        var cell = (x: 0, y: 0), leg = 1, turn = 0, cells = 0
+        while cells < total {
+            for _ in 0..<2 {
+                let d = directions[turn % 4]
+                for _ in 0..<leg where cells < total {
+                    cell = (cell.x + Int(d.x), cell.y + Int(d.y))
+                    places.append(first + Point2(Double(cell.x), Double(cell.y)) * step)
+                    cells += 1
+                }
+                turn += 1
+            }
+            leg += 1
+        }
+        return places
+    }
+
+    /// Moves the view by `delta` image pixels (the star moves by −delta); returns how far it went.
+    private func moveView(by delta: Point2, responses: [MountAxis: Point2], rate: Int) async throws -> Point2 {
+        let pulses = RecenterPlanner.plan(offset: delta, responses: responses, referenceRate: rate,
+                                          maxRate: min(rate + 2, 9), minPulse: 0.3, maxPulse: 30)
+        var moved = Point2.zero
+        for p in pulses {
+            try await pulse(p.axis, p.direction, rate: p.rate, seconds: p.duration)
+            let speed = SlewRate.speed(p.rate) / SlewRate.speed(rate)
+            moved = moved - (responses[p.axis] ?? .zero) * (p.duration * speed * Double(p.direction.rawValue))
+        }
+        return moved
     }
 
     /// Moves an axis for a time, always ending with a stop, then waits for the mount to settle.

@@ -70,6 +70,7 @@ struct HelpTopic: Identifiable {
             "With a **SkyPortal WiFi module**, the app can move the scope. Set SkyPortal to Direct mode, join the scope-camera iPhone to its WiFi, and tap the arrows button, then **Connect**.",
             "Hold an arrow, on the image or in the Mount panel, to move the scope; let go to stop. **Calibrate Mount** moves each axis briefly to learn which way the star moves, so afterwards each arrow moves the star that way on screen, and **Recenter** brings the star back to the middle.",
             "**Keep Centered** recenters automatically when the star drifts, which helps when the mount isn't tracking.",
+            "If the star drifts out of view by an edge, Keep Centered waits a few seconds, then looks for it: first just past that edge, then in widening squares around it. **Recenter** does the same when the star isn't in view. If it isn't found nearby, the scope goes back to where it started. A star that disappears from the middle of the view is more likely hidden by a cloud or a hand, so the app doesn't go looking for it.",
             "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
         ]),
         HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [

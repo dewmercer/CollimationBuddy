@@ -206,6 +206,7 @@ public struct SessionView<S: ControlSurface>: View {
         switch surface.mount.activity {
         case .calibrating: return "Calibrating mount…"
         case .recentering: return "Recentering…"
+        case .searching: return "Searching for the star…"
         default: break
         }
         return surface.usesSimulatedStar ? "Simulated star" : nil
