@@ -18,6 +18,8 @@ public final class RemoteSession: ControlSurface {
     public let hostName: String
     /// Connected over Bluetooth LE rather than the network.
     public let isBluetooth: Bool
+    /// WiFi, or which Bluetooth path; nil until connected.
+    public private(set) var linkKind: LinkKind?
     public private(set) var connection: Connection = .connecting
 
     public private(set) var latestImage: LumaImage?
@@ -73,6 +75,13 @@ public final class RemoteSession: ControlSurface {
         client.cancel()
     }
 
+    /// The scope camera's name, plus how it is reached when that is Bluetooth
+    /// ("iPhone (Bluetooth · L2CAP)" or "… GATT").
+    public var connectionLabel: String {
+        guard isBluetooth else { return hostName }
+        return "\(hostName) (\(linkKind?.title ?? "Bluetooth"))"
+    }
+
     /// Sends the PIN shown on the scope camera.
     public func submitPIN(_ pin: String) {
         client.submitPIN(pin) // stays on the PIN screen until welcomed or told it was wrong
@@ -83,7 +92,8 @@ public final class RemoteSession: ControlSurface {
         case .pinRequired(let attemptsLeft):
             connection = .needsPIN(attemptsLeft: attemptsLeft)
             statusMessage = nil
-        case .connected:
+        case .connected(_, let kind):
+            linkKind = kind
             connection = .connected
             statusMessage = nil
             onConnected?()

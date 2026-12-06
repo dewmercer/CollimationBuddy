@@ -117,7 +117,7 @@ struct LoopbackTests {
             return
         }
 
-        guard case .connected(let hello)? = await clientEvents.next() else {
+        guard case .connected(let hello, .network)? = await clientEvents.next() else {
             Issue.record("client did not connect")
             return
         }
@@ -407,7 +407,7 @@ struct L2CAPLinkTests {
             return
         }
         client.submitPIN(request.pin)
-        guard case .connected? = await events.next() else {
+        guard case .connected(_, .l2cap)? = await events.next() else {
             Issue.record("pairing over L2CAP failed")
             return
         }

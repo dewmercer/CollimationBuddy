@@ -80,7 +80,7 @@ public final class RemoteClient: @unchecked Sendable {
     public enum Event: Sendable {
         /// The scope camera is new to this remote: ask the user for the PIN it shows.
         case pinRequired(attemptsLeft: Int)
-        case connected(HelloInfo)
+        case connected(HelloInfo, LinkKind)
         case state(SessionState)
         case frame(LumaImage, FrameHeader)
         case disconnected(String?)
@@ -175,7 +175,7 @@ public final class RemoteClient: @unchecked Sendable {
             case .welcome(let token):
                 guard let hello = hostHello, let hostID = hello.deviceID else { return }
                 if let token { pairing.setToken(token, for: hostID) }
-                continuation.yield(.connected(hello))
+                continuation.yield(.connected(hello, wire.linkKind))
             case .state(let s):
                 continuation.yield(.state(s))
             }
