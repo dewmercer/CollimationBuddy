@@ -27,6 +27,7 @@ final class LocalSession: ControlSurface {
     private(set) var remoteViewers = 0
     /// Remotes waiting to pair; their PINs are shown on screen.
     private(set) var pairingRequests: [PairingRequest] = []
+    private(set) var pairedRemoteCount = PairingStore.pairedRemotes.pairedCount
     private(set) var mount = MountState()
     private(set) var mountLog: [MountLogEntry] = []
     private(set) var tolerance: CollimationTolerance
@@ -198,6 +199,7 @@ final class LocalSession: ControlSurface {
                     self.pairingRequests.append(request)
                 case .pairingEnded(let id):
                     self.pairingRequests.removeAll { $0.id == id }
+                    self.pairedRemoteCount = PairingStore.pairedRemotes.pairedCount
                 case .command(let command):
                     self.perform(command)
                 case .failed(let message):
@@ -206,6 +208,16 @@ final class LocalSession: ControlSurface {
                 self.publishState()
             }
         }
+    }
+
+    /// Unpairs every iPad and Mac; connected ones are disconnected and must enter a new PIN.
+    func forgetPairedRemotes() {
+        if let remoteHost {
+            remoteHost.forgetPairedRemotes()
+        } else {
+            PairingStore.pairedRemotes.removeAll()
+        }
+        pairedRemoteCount = 0
     }
 
     private func stopRemoteHost() {

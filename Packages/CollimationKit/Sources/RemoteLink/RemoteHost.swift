@@ -54,9 +54,13 @@ public final class RemoteHost: @unchecked Sendable {
         (events, continuation) = AsyncStream.makeStream(of: Event.self)
     }
 
-    /// Unpairs every remote; each must enter a new PIN next time it connects.
+    /// Unpairs every remote and disconnects those connected now; each must enter a new PIN
+    /// next time it connects.
     public func forgetPairedRemotes() {
-        pairing.removeAll()
+        queue.async { [self] in
+            pairing.removeAll()
+            for p in peers.values where p.greeted { p.wire.close("Unpaired") }
+        }
     }
 
     public func start() {

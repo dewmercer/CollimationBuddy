@@ -74,7 +74,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [
             "Choose **Remote Control** on an iPad (or open the Mac app) to see the image and use every control while the iPhone stays on the eyepiece.",
             "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
-            "The first time an iPad or Mac connects, the iPhone shows a 6-digit PIN. Type it on the iPad or Mac to pair them. After that they connect without a PIN.",
+            "The first time an iPad or Mac connects, the iPhone shows a 6-digit PIN. Type it on the iPad or Mac to pair them. After that they connect without a PIN. To unpair them all, tap **Forget Paired Devices** in Settings on the iPhone.",
             "Both devices must run the same version of Collimation Buddy.",
         ]),
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
