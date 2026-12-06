@@ -2,15 +2,36 @@ import CollimationCore
 import Foundation
 import Network
 
-/// A scope camera found on the network.
+/// A scope camera found on the network (Bonjour) or over Bluetooth LE.
 public struct DiscoveredHost: Identifiable, Hashable, @unchecked Sendable {
+    public enum Route: Hashable {
+        case network(NWEndpoint)
+        case bluetooth(UUID)
+    }
+
     public let name: String
-    public let endpoint: NWEndpoint
-    public var id: String { name }
+    public let route: Route
+
+    /// Stable across launches for the same scope camera and route.
+    public var id: String {
+        switch route {
+        case .network: "net:\(name)"
+        case .bluetooth(let uuid): "ble:\(uuid.uuidString)"
+        }
+    }
+
+    public var isBluetooth: Bool {
+        if case .bluetooth = route { true } else { false }
+    }
 
     public init(name: String, endpoint: NWEndpoint) {
         self.name = name
-        self.endpoint = endpoint
+        route = .network(endpoint)
+    }
+
+    public init(name: String, bluetoothID: UUID) {
+        self.name = name
+        route = .bluetooth(bluetoothID)
     }
 
     /// For tests and manual connections.
@@ -70,7 +91,7 @@ public final class RemoteClient: @unchecked Sendable {
     public let events: AsyncStream<Event>
     private let continuation: AsyncStream<Event>.Continuation
     private let queue = DispatchQueue(label: "RemoteClient", qos: .userInitiated)
-    private let wire: WireConnection
+    private let wire: WireTransport
     private let deviceName: String
     private let pairing: PairingStore
     // queue only
@@ -81,7 +102,12 @@ public final class RemoteClient: @unchecked Sendable {
     public init(host: DiscoveredHost, deviceName: String, pairing: PairingStore = .pairedHosts) {
         self.deviceName = deviceName
         self.pairing = pairing
-        wire = WireConnection(NWConnection(to: host.endpoint, using: RemoteLink.parameters()), queue: queue)
+        switch host.route {
+        case .network(let endpoint):
+            wire = WireConnection(NWConnection(to: endpoint, using: RemoteLink.parameters()), queue: queue)
+        case .bluetooth(let id):
+            wire = BLEClientLink(peripheralID: id, queue: queue)
+        }
         (events, continuation) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .unbounded)
     }
 
@@ -147,7 +173,8 @@ public final class RemoteClient: @unchecked Sendable {
             }
         case .frame(let headerData, let jpeg):
             guard let header = try? JSONDecoder().decode(FrameHeader.self, from: headerData),
-                  let image = ImageCodec.decodeJPEG(jpeg) else { return }
+                  // Bluetooth frames arrive smaller; restore the camera's size so overlays line up.
+                  let image = ImageCodec.decodeJPEG(jpeg, width: header.width, height: header.height) else { return }
             continuation.yield(.frame(image, header))
         }
     }

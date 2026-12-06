@@ -13,22 +13,34 @@ public struct ChangeRoleAction: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
-/// Scope camera only: the remotes paired with this iPhone, and a way to forget them.
-public struct PairedDevicesAction: Equatable {
-    let count: Int
-    let forget: @MainActor () -> Void
+/// Scope camera only: how remotes may connect to this iPhone.
+public struct RemoteHostOptions: Equatable {
+    let pairedCount: Int
+    let forgetPaired: @MainActor () -> Void
+    let allowsBluetooth: Bool
+    let setAllowsBluetooth: @MainActor (Bool) -> Void
+    /// Why Bluetooth remotes cannot connect, or nil.
+    let bluetoothProblem: String?
 
-    public init(count: Int, forget: @escaping @MainActor () -> Void) {
-        self.count = count
-        self.forget = forget
+    public init(pairedCount: Int, forgetPaired: @escaping @MainActor () -> Void,
+                allowsBluetooth: Bool, setAllowsBluetooth: @escaping @MainActor (Bool) -> Void,
+                bluetoothProblem: String?) {
+        self.pairedCount = pairedCount
+        self.forgetPaired = forgetPaired
+        self.allowsBluetooth = allowsBluetooth
+        self.setAllowsBluetooth = setAllowsBluetooth
+        self.bluetoothProblem = bluetoothProblem
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.count == rhs.count }
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pairedCount == rhs.pairedCount && lhs.allowsBluetooth == rhs.allowsBluetooth
+            && lhs.bluetoothProblem == rhs.bluetoothProblem
+    }
 }
 
 extension EnvironmentValues {
     @Entry public var changeRole: ChangeRoleAction? = nil
-    @Entry public var pairedDevices: PairedDevicesAction? = nil
+    @Entry public var remoteHostOptions: RemoteHostOptions? = nil
 }
 
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
@@ -45,7 +57,7 @@ struct SettingsPanel<S: ControlSurface>: View {
     /// A viewing preference of this device, not of the session.
     @AppStorage("showStarInset") private var showStarInset = true
     @Environment(\.changeRole) private var changeRole
-    @Environment(\.pairedDevices) private var pairedDevices
+    @Environment(\.remoteHostOptions) private var remoteHost
     @State private var confirmForget = false
 
     var body: some View {
@@ -106,24 +118,30 @@ struct SettingsPanel<S: ControlSurface>: View {
                     .foregroundStyle(.secondaryText)
             }
 
-            if let pairedDevices {
+            if let remoteHost {
                 Section {
-                    LabeledContent("Paired Devices", value: "\(pairedDevices.count)")
+                    Toggle(isOn: Binding(get: { remoteHost.allowsBluetooth }, set: { remoteHost.setAllowsBluetooth($0) })) {
+                        Label("Allow Bluetooth Remotes", systemImage: "dot.radiowaves.left.and.right")
+                    }
+                    if remoteHost.allowsBluetooth, let problem = remoteHost.bluetoothProblem {
+                        Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    }
+                    LabeledContent("Paired Devices", value: "\(remoteHost.pairedCount)")
                     Button(role: .destructive) {
                         confirmForget = true
                     } label: {
                         Label("Forget Paired Devices", systemImage: "lock.rotation")
                     }
-                    .disabled(pairedDevices.count == 0)
+                    .disabled(remoteHost.pairedCount == 0)
                     .confirmationDialog("Forget all paired devices?", isPresented: $confirmForget, titleVisibility: .visible) {
-                        Button("Forget Paired Devices", role: .destructive) { pairedDevices.forget() }
+                        Button("Forget Paired Devices", role: .destructive) { remoteHost.forgetPaired() }
                     } message: {
                         Text("Connected iPads and Macs will be disconnected and must enter a new PIN to connect again.")
                     }
                 } header: {
                     Text("Remote Control")
                 } footer: {
-                    Text("iPads and Macs that have entered this iPhone's PIN connect without one.")
+                    Text("Bluetooth lets an iPad or Mac connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. iPads and Macs that have entered this iPhone's PIN connect without one.")
                         .foregroundStyle(.secondaryText)
                 }
             }

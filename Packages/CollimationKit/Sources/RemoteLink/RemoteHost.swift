@@ -14,6 +14,8 @@ public final class RemoteHost: @unchecked Sendable {
         case pairingRequested(PairingRequest)
         /// The PIN was entered, or the remote gave up.
         case pairingEnded(id: String)
+        /// Why Bluetooth remotes cannot connect (Bluetooth off or not allowed), or nil.
+        case bluetoothProblem(String?)
         case failed(String)
     }
 
@@ -27,13 +29,15 @@ public final class RemoteHost: @unchecked Sendable {
 
     // queue only
     private var listener: NWListener?
+    private var bluetoothEnabled = false
+    private var advertiser: BLEAdvertiser?
     private var peers: [ObjectIdentifier: Peer] = [:]
     private var lastState: Data?
     private var frameID: UInt64 = 0
 
     /// Only touched on `queue`.
     private final class Peer: @unchecked Sendable {
-        let wire: WireConnection
+        let wire: WireTransport
         let id = UUID().uuidString
         let nonce = Pairing.randomBytes(32)
         var remoteID: String?
@@ -41,7 +45,10 @@ public final class RemoteHost: @unchecked Sendable {
         var pin: String?          // shown on screen while this remote pairs
         var pinAttemptsLeft = Pairing.maxPINAttempts
         var sendingFrame = false  // one frame in flight at a time; newer frames replace waiting ones
-        init(_ wire: WireConnection) { self.wire = wire }
+        // Bluetooth: state is sent at most every `lowBandwidthStateInterval`, newest wins.
+        var sendingState = false
+        var pendingState: Data?
+        init(_ wire: WireTransport) { self.wire = wire }
     }
 
     /// - Parameters:
@@ -79,9 +86,13 @@ public final class RemoteHost: @unchecked Sendable {
                     default: break
                     }
                 }
-                l.newConnectionHandler = { [weak self] conn in self?.accept(conn) }
+                l.newConnectionHandler = { [weak self] conn in
+                    guard let self else { return }
+                    self.accept(WireConnection(conn, queue: self.queue))
+                }
                 l.start(queue: queue)
                 listener = l
+                if bluetoothEnabled { startAdvertiser() }
             } catch {
                 continuation.yield(.failed(error.localizedDescription))
             }
@@ -92,6 +103,7 @@ public final class RemoteHost: @unchecked Sendable {
         queue.async { [self] in
             listener?.cancel()
             listener = nil
+            stopAdvertiser()
             for p in peers.values {
                 if p.pin != nil { continuation.yield(.pairingEnded(id: p.id)) }
                 p.wire.close(nil)
@@ -101,26 +113,64 @@ public final class RemoteHost: @unchecked Sendable {
         }
     }
 
+    /// Lets remotes connect over Bluetooth LE as well as the network (while started).
+    public func setBluetoothEnabled(_ enabled: Bool) {
+        queue.async { [self] in
+            bluetoothEnabled = enabled
+            if enabled, listener != nil {
+                startAdvertiser()
+            } else if !enabled {
+                stopAdvertiser()
+            }
+        }
+    }
+
+    /// Bluetooth remotes get the newest state at most this often.
+    static let lowBandwidthStateInterval: TimeInterval = 0.3
+
     /// Sends the session state to every remote (and to remotes that connect later).
     public func publish(state: SessionState) {
         guard let data = try? WireCodec.encodeJSON(HostMessage.state(state)) else { return }
         queue.async { [self] in
             lastState = data
-            for p in peers.values where p.greeted { p.wire.send(data) }
+            for p in peers.values where p.greeted {
+                if p.wire.isLowBandwidth {
+                    p.pendingState = data
+                    flushState(p)
+                } else {
+                    p.wire.send(data)
+                }
+            }
         }
     }
 
     /// Sends a frame to every remote that is not still receiving the previous one.
-    /// The JPEG is only encoded when at least one remote can take it.
+    /// The JPEG is only encoded when at least one remote can take it; Bluetooth remotes get
+    /// a smaller one (with the full size in the header, so they can scale it back).
     public func publish(frame image: LumaImage, result: AnalysisResult?) {
         queue.async { [self] in
             let ready = peers.values.filter { $0.greeted && !$0.sendingFrame }
-            guard !ready.isEmpty, let jpeg = ImageCodec.encodeJPEG(image) else { return }
+            guard !ready.isEmpty else { return }
             frameID += 1
             let header = FrameHeader(frameID: frameID, width: image.width, height: image.height, result: result)
             guard let headerData = try? JSONEncoder().encode(header) else { return }
-            let data = WireCodec.encode(.frame(header: headerData, image: jpeg))
+            var full: Data?, small: Data?
             for p in ready {
+                let data: Data
+                if p.wire.isLowBandwidth {
+                    if small == nil, let jpeg = ImageCodec.encodeJPEG(image, quality: ImageCodec.lowBandwidthQuality,
+                                                                      maxDimension: ImageCodec.lowBandwidthMaxDimension) {
+                        small = WireCodec.encode(.frame(header: headerData, image: jpeg))
+                    }
+                    guard let small else { continue }
+                    data = small
+                } else {
+                    if full == nil, let jpeg = ImageCodec.encodeJPEG(image) {
+                        full = WireCodec.encode(.frame(header: headerData, image: jpeg))
+                    }
+                    guard let full else { continue }
+                    data = full
+                }
                 p.sendingFrame = true
                 p.wire.send(data) { [weak p] in p?.sendingFrame = false } // runs on `queue`
             }
@@ -129,8 +179,36 @@ public final class RemoteHost: @unchecked Sendable {
 
     // MARK: queue
 
-    private func accept(_ connection: NWConnection) {
-        let wire = WireConnection(connection, queue: queue)
+    private func startAdvertiser() {
+        guard advertiser == nil else { return }
+        let a = BLEAdvertiser(name: deviceName, queue: queue)
+        a.onLink = { [weak self] link in self?.accept(link) }
+        a.onProblem = { [weak self] problem in self?.continuation.yield(.bluetoothProblem(problem)) }
+        a.start()
+        advertiser = a
+    }
+
+    private func stopAdvertiser() {
+        advertiser?.stop()
+        advertiser = nil
+        continuation.yield(.bluetoothProblem(nil))
+    }
+
+    private func flushState(_ peer: Peer) {
+        guard !peer.sendingState, let data = peer.pendingState else { return }
+        peer.pendingState = nil
+        peer.sendingState = true
+        peer.wire.send(data) { [weak self, weak peer] in
+            guard let self, let peer else { return }
+            self.queue.asyncAfter(deadline: .now() + Self.lowBandwidthStateInterval) { [weak self, weak peer] in
+                guard let self, let peer else { return }
+                peer.sendingState = false
+                self.flushState(peer)
+            }
+        }
+    }
+
+    private func accept(_ wire: WireTransport) {
         let peer = Peer(wire)
         let key = ObjectIdentifier(peer)
         wire.onReady = { [weak self, weak peer] in
