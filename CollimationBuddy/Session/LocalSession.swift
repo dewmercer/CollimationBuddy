@@ -7,7 +7,7 @@ import RemoteLink
 import UIKit
 
 /// The scope-camera session: frames → analysis → smoothing → auto exposure → guidance,
-/// shared with remote iPads and Macs over the network.
+/// shared with remotes (iPads, Macs, other iPhones) over the network.
 @MainActor
 @Observable
 final class LocalSession: ControlSurface {

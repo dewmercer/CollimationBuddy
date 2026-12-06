@@ -20,7 +20,7 @@ enum AppRole: String, CaseIterable, Identifiable {
     var summary: String {
         switch self {
         case .scopeCamera: "Mount this device on the eyepiece. It analyzes the star and drives the telescope."
-        case .remote: "View and control a scope camera from this device."
+        case .remote: "View and control the iPhone on the eyepiece from this device."
         }
     }
 

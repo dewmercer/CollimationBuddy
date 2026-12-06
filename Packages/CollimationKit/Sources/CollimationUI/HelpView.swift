@@ -73,11 +73,11 @@ struct HelpTopic: Identifiable {
             "If the star drifts out of view by an edge, Keep Centered waits a few seconds, then looks for it: first just past that edge, then in widening squares around it. **Recenter** does the same when the star isn't in view. If it isn't found nearby, the scope goes back to where it started. A star that disappears from the middle of the view is more likely hidden by a cloud or a hand, so the app doesn't go looking for it.",
             "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
         ]),
-        HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [
-            "Choose **Remote Control** on an iPad (or open the Mac app) to see the image and use every control while the iPhone stays on the eyepiece.",
-            "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
-            "Or use **Bluetooth**, which needs no WiFi: turn on **Allow Bluetooth Remotes** in Settings on the iPhone and **Search over Bluetooth** on the iPad or Mac. The image is smaller and updates less often, so WiFi is better when you have it. Stay within about 10 m.",
-            "The first time an iPad or Mac connects, the iPhone shows a 6-digit PIN. Type it on the iPad or Mac to pair them. After that they connect without a PIN. To unpair them all, tap **Forget Paired Devices** in Settings on the iPhone.",
+        HelpTopic(title: "Using a Remote", systemImage: "ipad.and.iphone", paragraphs: [
+            "Choose **Remote Control** on an iPad or a second iPhone (or open the Mac app) to see the image and use every control while the scope-camera iPhone stays on the eyepiece. To switch an iPhone between the two, tap **Change Role** in Settings.",
+            "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the remote to it. At home, being on the same WiFi is enough.",
+            "Or use **Bluetooth**, which needs no WiFi: turn on **Allow Bluetooth Remotes** in Settings on the iPhone and **Search over Bluetooth** on the remote. The image is smaller and updates less often, so WiFi is better when you have it. Stay within about 10 m.",
+            "The first time a remote connects, the scope-camera iPhone shows a 6-digit PIN. Type it on the remote to pair them. After that they connect without a PIN. To unpair them all, tap **Forget Paired Devices** in Settings on the iPhone.",
             "The connection is encrypted, over WiFi and Bluetooth, so nearby devices can't see the image or send commands. The one weak moment is the first pairing, when someone actively interfering with the link could get in, so pair your devices somewhere private, such as at home.",
             "Both devices must run the same version of Collimation Buddy.",
         ]),
