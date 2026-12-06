@@ -1,9 +1,10 @@
 import CollimationCore
 import Foundation
 
-/// Exchanged first in both directions; connections with a different protocol version are closed.
-/// The scope camera speaks first and includes a nonce; the remote answers with its own hello,
-/// carrying a proof of its pairing token when it has one for this scope camera.
+/// Exchanged first in both directions, unencrypted; connections with a different protocol
+/// version are closed. The scope camera speaks first with a nonce and its key share; the remote
+/// answers with its key share and, when it has paired with this scope camera before, a proof of
+/// its pairing token. Everything after the scope camera's `welcome` is encrypted.
 public struct HelloInfo: Codable, Sendable, Equatable {
     public var protocolVersion: Int
     public var deviceName: String
@@ -11,16 +12,19 @@ public struct HelloInfo: Codable, Sendable, Equatable {
     public var deviceID: String?
     /// Scope camera only: fresh random bytes the remote's proofs are computed over.
     public var nonce: Data?
-    /// Remote only: `Pairing.proof(secret: token, nonce:)` when already paired.
+    /// Remote only: proof of its pairing token over the handshake transcript, when already paired.
     public var proof: Data?
+    /// The sender's one-time X25519 public key for this connection (see `LinkSecurity`).
+    public var keyShare: Data?
 
     public init(protocolVersion: Int = RemoteLink.protocolVersion, deviceName: String,
-                deviceID: String? = nil, nonce: Data? = nil, proof: Data? = nil) {
+                deviceID: String? = nil, nonce: Data? = nil, proof: Data? = nil, keyShare: Data? = nil) {
         self.protocolVersion = protocolVersion
         self.deviceName = deviceName
         self.deviceID = deviceID
         self.nonce = nonce
         self.proof = proof
+        self.keyShare = keyShare
     }
 }
 
@@ -88,7 +92,8 @@ public enum HostMessage: Codable, Sendable, Equatable {
     case hello(HelloInfo)
     /// The remote is not paired (or its PIN was wrong): it must send `pairingPIN`.
     case pinRequired(attemptsLeft: Int)
-    /// The remote is admitted. `token` is set when it has just paired and must be saved.
+    /// The remote is admitted (the first encrypted message). `token` is set when it has just
+    /// paired and must be saved.
     case welcome(token: Data?)
     case state(SessionState)
 }
@@ -96,7 +101,7 @@ public enum HostMessage: Codable, Sendable, Equatable {
 /// Remote → scope camera. Mirrors the `ControlSurface` actions.
 public enum RemoteCommand: Codable, Sendable, Equatable {
     case hello(HelloInfo)
-    /// `Pairing.proof(secret: PIN digits, nonce:)` for the PIN shown on the scope camera.
+    /// Proof of the PIN shown on the scope camera, over the handshake transcript (see `LinkSecurity`).
     case pairingPIN(proof: Data)
     case setAnalysisMode(AnalysisMode)
     case setObservingMode(ObservingMode)

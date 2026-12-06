@@ -160,10 +160,21 @@ actor StarField {
 
     func move(by delta: Point2) { position = position + delta }
 
+    /// Something in front of the star (a cloud, a hand): not seen, though it has not moved.
+    var hidden = false
+
+    func setHidden(_ h: Bool) { hidden = h }
+
     func fix() -> StarFix {
         step += 1
         let wobble = Point2(sin(Double(step) * 2.1), cos(Double(step) * 1.3)) * 0.5
         return StarFix(offset: position + wobble, frameWidth: 960, frameHeight: 540)
+    }
+
+    /// What the camera sees: nothing when the star is outside the 960 × 540 frame or hidden.
+    func visibleFix() -> StarFix? {
+        guard !hidden, abs(position.x) < 480, abs(position.y) < 270 else { return nil }
+        return fix()
     }
 }
 
@@ -188,7 +199,7 @@ actor StarField {
                 calibration: nil,
                 measureStar: {
                     await mount.sync()
-                    return await field.fix()
+                    return await field.visibleFix()
                 },
                 optics: { (1, .wide) },
                 clock: clock
@@ -196,9 +207,16 @@ actor StarField {
             coordinator.tuning.heartbeat = heartbeat
         }
 
+        /// Where the star is, seen or not (for checking results).
         func measure() async -> StarFix {
             await mount.sync()
             return await field.fix()
+        }
+
+        /// What the camera sees (for feeding `observe`).
+        func seen() async -> StarFix? {
+            await mount.sync()
+            return await field.visibleFix()
         }
 
         /// Waits (in real time) until the condition holds.
@@ -295,7 +313,9 @@ actor StarField {
         await rig.mount.failNextConnects(2)
         await rig.mount.simulateConnectionLoss()
         // Virtual time makes the retries instant, so follow it in the log.
-        try await rig.wait("reconnection") { c.log.contains { $0.text.hasPrefix("Reconnected") } }
+        // The log line comes before tracking-off and keep-centered are restored, so wait for the
+        // message that is set last.
+        try await rig.wait("reconnection") { c.state.message == "Reconnected to the mount." }
         #expect(c.log.contains { $0.text.hasPrefix("Connection lost") })
         #expect(c.state.connection.isConnected)
         #expect(c.state.keepCentered, "Keep centered is restored")
@@ -336,6 +356,108 @@ actor StarField {
         }
         await rig.mount.setAnswering(true)
         try await rig.wait("reconnection") { c.state.connection.isConnected }
+        await c.disconnect()
+    }
+}
+
+/// Finding a star that has left the field.
+@MainActor
+@Suite struct StarSearchTests {
+    typealias Rig = MountAutomationTests.Rig
+    static let centered = 0.04 * 540 + 1
+
+    static func calibratedRig() async throws -> Rig {
+        let rig = Rig()
+        await rig.coordinator.connect(rig.mount, simulated: true, stopTracking: false)
+        try await rig.calibrate()
+        return rig
+    }
+
+    @Test func placesSpiralOutFromTheFirstGuess() {
+        let last = StarFix(offset: Point2(400, 0), frameWidth: 960, frameHeight: 540)
+        let edge = MountCoordinator.searchPlaces(lastSeen: last, step: 100, rings: 2, nearEdge: true)
+        #expect(edge.count == 25)
+        #expect(abs(edge[0].x - 535) < 0.01 && edge[0].y == 0, "just past where it left")
+        let middle = MountCoordinator.searchPlaces(lastSeen: last, step: 100, rings: 2, nearEdge: false)
+        #expect(middle.count == 24)
+        #expect(Set(middle.map { "\($0.x),\($0.y)" }).count == 24, "no place twice")
+        // The first ring (8 places) comes before the second, and nothing is farther than 2 steps.
+        #expect(middle.prefix(8).allSatisfy { max(abs($0.x), abs($0.y)) == 100 })
+        #expect(middle.allSatisfy { max(abs($0.x), abs($0.y)) <= 200 })
+    }
+
+    @Test func keepCenteredFindsAStarThatDriftedOutByAnEdge() async throws {
+        let rig = try await Self.calibratedRig()
+        let c = rig.coordinator
+        c.setKeepCentered(true)
+        await rig.field.move(by: Point2(400, 0) - (await rig.measure()).offset)
+        c.observe(await rig.seen()) // last seen near the right edge
+        await rig.field.move(by: Point2(300, 50)) // then gone
+        #expect(await rig.seen() == nil)
+        c.observe(await rig.seen())
+        rig.clock.advance(2)
+        c.observe(await rig.seen())
+        #expect(!c.isAutomating, "waits a moment first")
+        rig.clock.advance(2)
+        c.observe(await rig.seen())
+        #expect(c.isAutomating, "should go looking")
+        try await rig.wait("the search") { !c.isAutomating }
+        #expect(c.state.message == nil, "\(c.state.message ?? "")")
+        #expect(await rig.measure().offset.length <= Self.centered)
+        #expect(c.log.contains { $0.text == "Found the star at search step 1" })
+        await c.disconnect()
+    }
+
+    @Test func recenterSpiralsWhenThereIsNoClue() async throws {
+        let rig = try await Self.calibratedRig()
+        let c = rig.coordinator
+        c.observe(await rig.seen()) // seen in the middle
+        await rig.field.move(by: Point2(-330, 330) - (await rig.measure()).offset)
+        #expect(await rig.seen() == nil)
+        c.recenter()
+        try await rig.wait("the search") { !c.isAutomating }
+        #expect(c.state.message == nil, "\(c.state.message ?? "")")
+        #expect(await rig.measure().offset.length <= Self.centered)
+        // Spiral: right, down, left… At the third place, (0, +1) steps, the star is 330 px
+        // left of center: inside the 960-wide frame.
+        #expect(c.log.contains { $0.text == "Found the star at search step 3" })
+        await c.disconnect()
+    }
+
+    @Test func aStarHiddenInTheMiddleIsNotSearchedFor() async throws {
+        let rig = try await Self.calibratedRig()
+        let c = rig.coordinator
+        c.setKeepCentered(true)
+        c.observe(await rig.seen())
+        await rig.field.setHidden(true) // a cloud or a hand
+        for _ in 0..<5 {
+            c.observe(await rig.seen())
+            rig.clock.advance(2)
+        }
+        #expect(!c.isAutomating)
+        await c.disconnect()
+    }
+
+    @Test func givesUpReturnsAndDoesNotRetryByItself() async throws {
+        let rig = try await Self.calibratedRig()
+        let c = rig.coordinator
+        c.setKeepCentered(true)
+        await rig.field.move(by: Point2(420, 0) - (await rig.measure()).offset)
+        c.observe(await rig.seen())
+        await rig.field.move(by: Point2(5000, 5000))
+        let start = await rig.measure().offset
+        c.observe(await rig.seen())
+        rig.clock.advance(4)
+        c.observe(await rig.seen())
+        #expect(c.isAutomating)
+        try await rig.wait("the search to give up") { !c.isAutomating }
+        #expect(c.state.message == "Could not find the star nearby. Move it back into view and try again.")
+        #expect((await rig.measure().offset - start).length < 5, "back where it started")
+        for _ in 0..<3 {
+            rig.clock.advance(4)
+            c.observe(await rig.seen())
+        }
+        #expect(!c.isAutomating, "a failed search is not repeated by itself")
         await c.disconnect()
     }
 }

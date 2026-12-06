@@ -99,7 +99,7 @@ struct MountPanel<S: ControlSurface>: View {
 
     private var isBusy: Bool {
         switch mount.activity {
-        case .calibrating, .recentering: true
+        case .calibrating, .recentering, .searching: true
         default: false
         }
     }
@@ -165,6 +165,7 @@ struct MountPanel<S: ControlSurface>: View {
         case .jogging: "Moving…"
         case .calibrating(let step): "Calibrating: \(step)"
         case .recentering(let i): "Recentering (move \(i))…"
+        case .searching(let k, let n): "Searching for the star (\(k) of \(n))…"
         }
     }
 
@@ -239,8 +240,10 @@ struct MountOverlay<S: ControlSurface>: View {
     private let size: CGFloat = 44
 
     private var isRecentering: Bool {
-        if case .recentering = surface.mount.activity { return true }
-        return false
+        switch surface.mount.activity {
+        case .recentering, .searching: return true
+        default: return false
+        }
     }
 
     var body: some View {

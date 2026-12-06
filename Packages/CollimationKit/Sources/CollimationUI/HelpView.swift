@@ -70,6 +70,7 @@ struct HelpTopic: Identifiable {
             "With a **SkyPortal WiFi module**, the app can move the scope. Set SkyPortal to Direct mode, join the scope-camera iPhone to its WiFi, and tap the arrows button, then **Connect**.",
             "Hold an arrow, on the image or in the Mount panel, to move the scope; let go to stop. **Calibrate Mount** moves each axis briefly to learn which way the star moves, so afterwards each arrow moves the star that way on screen, and **Recenter** brings the star back to the middle.",
             "**Keep Centered** recenters automatically when the star drifts, which helps when the mount isn't tracking.",
+            "If the star drifts out of view by an edge, Keep Centered waits a few seconds, then looks for it: first just past that edge, then in widening squares around it. **Recenter** does the same when the star isn't in view. If it isn't found nearby, the scope goes back to where it started. A star that disappears from the middle of the view is more likely hidden by a cloud or a hand, so the app doesn't go looking for it.",
             "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
         ]),
         HelpTopic(title: "Using an iPad or Mac", systemImage: "ipad.and.iphone", paragraphs: [
@@ -77,6 +78,7 @@ struct HelpTopic: Identifiable {
             "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
             "Or use **Bluetooth**, which needs no WiFi: turn on **Allow Bluetooth Remotes** in Settings on the iPhone and **Search over Bluetooth** on the iPad or Mac. The image is smaller and updates less often, so WiFi is better when you have it. Stay within about 10 m.",
             "The first time an iPad or Mac connects, the iPhone shows a 6-digit PIN. Type it on the iPad or Mac to pair them. After that they connect without a PIN. To unpair them all, tap **Forget Paired Devices** in Settings on the iPhone.",
+            "The connection is encrypted, over WiFi and Bluetooth, so nearby devices can't see the image or send commands. The one weak moment is the first pairing, when someone actively interfering with the link could get in, so pair your devices somewhere private, such as at home.",
             "Both devices must run the same version of Collimation Buddy.",
         ]),
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
