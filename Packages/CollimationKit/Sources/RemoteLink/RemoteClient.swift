@@ -111,6 +111,14 @@ public final class RemoteClient: @unchecked Sendable {
         (events, continuation) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .unbounded)
     }
 
+    /// Tests: a client over any transport (it must call back on the given queue).
+    init(deviceName: String, pairing: PairingStore, transport makeWire: (DispatchQueue) -> WireTransport) {
+        self.deviceName = deviceName
+        self.pairing = pairing
+        wire = makeWire(queue)
+        (events, continuation) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .unbounded)
+    }
+
     public func start() {
         queue.async { [self] in
             // The scope camera speaks first; we answer its hello in `handle`.

@@ -208,6 +208,11 @@ public final class RemoteHost: @unchecked Sendable {
         }
     }
 
+    /// Tests: adds a remote over any transport (it must call back on `queue`).
+    func attach(_ makeWire: @escaping @Sendable (DispatchQueue) -> WireTransport) {
+        queue.async { [self] in accept(makeWire(queue)) }
+    }
+
     private func accept(_ wire: WireTransport) {
         let peer = Peer(wire)
         let key = ObjectIdentifier(peer)
