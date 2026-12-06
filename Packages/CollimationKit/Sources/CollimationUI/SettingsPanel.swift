@@ -170,12 +170,12 @@ struct SettingsPanel<S: ControlSurface>: View {
                     .confirmationDialog("Forget all paired devices?", isPresented: $confirmForget, titleVisibility: .visible) {
                         Button("Forget Paired Devices", role: .destructive) { remoteHost.forgetPaired() }
                     } message: {
-                        Text("Connected iPads and Macs will be disconnected and must enter a new PIN to connect again.")
+                        Text("Connected remotes will be disconnected and must enter a new PIN to connect again.")
                     }
                 } header: {
                     Text("Remote Control")
                 } footer: {
-                    Text("Bluetooth lets an iPad or Mac connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. iPads and Macs that have entered this iPhone's PIN connect without one.")
+                    Text("Bluetooth lets a remote (an iPad, a Mac or another iPhone) connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. Remotes that have entered this iPhone's PIN connect without one.")
                         .foregroundStyle(.secondaryText)
                 }
             }
