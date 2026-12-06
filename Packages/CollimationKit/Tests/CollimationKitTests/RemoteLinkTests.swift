@@ -45,14 +45,19 @@ struct MessageCodingTests {
     )
 
     @Test func hostMessagesRoundTrip() throws {
-        for m in [HostMessage.hello(HelloInfo(deviceName: "iPhone")), .state(Self.state)] {
+        let messages: [HostMessage] = [
+            .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),
+            .pinRequired(attemptsLeft: 2), .welcome(token: Data([9, 9])), .welcome(token: nil), .state(Self.state),
+        ]
+        for m in messages {
             #expect(try JSONDecoder().decode(HostMessage.self, from: JSONEncoder().encode(m)) == m)
         }
     }
 
     @Test func commandsRoundTrip() throws {
         let commands: [RemoteCommand] = [
-            .hello(HelloInfo(deviceName: "iPad")), .setAnalysisMode(.fine), .setObservingMode(.night),
+            .hello(HelloInfo(deviceName: "iPad", deviceID: "R", proof: Data([4]))), .pairingPIN(proof: Data([5, 6])),
+            .setAnalysisMode(.fine), .setObservingMode(.night),
             .setCameraSettings(.default), .setAutoExposure(false), .setUsesSimulatedStar(true),
             .startScrewCalibration, .confirmScrewTurned, .cancelScrewCalibration, .clearScrewCalibration,
             .setSoundCues(false), .simulateScrewTurn(ScrewInstruction(screw: .a, turns: 0.125)),
@@ -82,7 +87,7 @@ struct ImageCodecTests {
 /// A real host and client over loopback TCP (no Bonjour).
 struct LoopbackTests {
     @Test func stateFramesAndCommandsFlowBothWays() async throws {
-        let host = RemoteHost(deviceName: "Test Scope", advertise: false)
+        let host = RemoteHost(deviceName: "Test Scope", advertise: false, pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
         host.publish(state: MessageCodingTests.state) // published before anyone connects
         host.start()
@@ -91,9 +96,26 @@ struct LoopbackTests {
             return
         }
 
-        let client = RemoteClient(host: .local(port: port), deviceName: "Test Remote")
+        let client = RemoteClient(host: .local(port: port), deviceName: "Test Remote", pairing: .inMemory())
         var clientEvents = client.events.makeAsyncIterator()
         client.start()
+
+        // First connection: the host shows a PIN, the remote must enter it.
+        guard case .pairingRequested(let request)? = await hostEvents.next() else {
+            Issue.record("host should ask to pair")
+            return
+        }
+        #expect(request.deviceName == "Test Remote")
+        guard case .pinRequired(Pairing.maxPINAttempts)? = await clientEvents.next() else {
+            Issue.record("client should be asked for the PIN")
+            return
+        }
+        client.send(.setObservingMode(.day)) // ignored: not paired yet
+        client.submitPIN(request.pin)
+        guard case .pairingEnded(request.id)? = await hostEvents.next() else {
+            Issue.record("host should hide the PIN")
+            return
+        }
 
         guard case .connected(let hello)? = await clientEvents.next() else {
             Issue.record("client did not connect")
@@ -133,5 +155,118 @@ struct LoopbackTests {
             return
         }
         host.stop()
+    }
+}
+
+/// PIN pairing over loopback TCP.
+struct PairingTests {
+    static func startHost(_ store: PairingStore) async -> (RemoteHost, AsyncStream<RemoteHost.Event>.Iterator, UInt16)? {
+        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: store)
+        var events = host.events.makeAsyncIterator()
+        host.start()
+        guard case .ready(let port)? = await events.next() else { return nil }
+        return (host, events, port)
+    }
+
+    @Test func pairedRemoteReconnectsWithoutPIN() async throws {
+        let hostStore = PairingStore.inMemory(), remoteStore = PairingStore.inMemory()
+        guard var (host, hostEvents, port) = await Self.startHost(hostStore) else {
+            Issue.record("host did not start")
+            return
+        }
+
+        let first = RemoteClient(host: .local(port: port), deviceName: "iPad", pairing: remoteStore)
+        var firstEvents = first.events.makeAsyncIterator()
+        first.start()
+        guard case .pairingRequested(let request)? = await hostEvents.next(),
+              case .pinRequired? = await firstEvents.next() else {
+            Issue.record("expected a pairing request")
+            return
+        }
+        first.submitPIN("\(request.pin.prefix(3))-\(request.pin.dropFirst(3))") // separators are ignored
+        guard case .connected? = await firstEvents.next() else {
+            Issue.record("pairing failed")
+            return
+        }
+        #expect(hostStore.pairedCount == 1)
+        first.cancel()
+
+        // A new host instance with the same store (the app relaunched): no PIN this time.
+        host.stop()
+        guard let restarted = await Self.startHost(hostStore) else {
+            Issue.record("host did not restart")
+            return
+        }
+        (host, hostEvents, port) = restarted
+        let second = RemoteClient(host: .local(port: port), deviceName: "iPad", pairing: remoteStore)
+        var secondEvents = second.events.makeAsyncIterator()
+        second.start()
+        guard case .connected? = await secondEvents.next() else {
+            Issue.record("a paired remote should connect straight away")
+            return
+        }
+        guard case .viewersChanged(1)? = await hostEvents.next() else {
+            Issue.record("host should admit the paired remote without a PIN")
+            return
+        }
+
+        // Forgetting the remote brings the PIN back.
+        second.cancel()
+        _ = await hostEvents.next() // viewersChanged(0)
+        host.forgetPairedRemotes()
+        let third = RemoteClient(host: .local(port: port), deviceName: "iPad", pairing: remoteStore)
+        var thirdEvents = third.events.makeAsyncIterator()
+        third.start()
+        guard case .pinRequired? = await thirdEvents.next() else {
+            Issue.record("a forgotten remote should be asked for a PIN")
+            return
+        }
+        third.cancel()
+        host.stop()
+    }
+
+    @Test func wrongPINsHangUp() async throws {
+        let hostStore = PairingStore.inMemory()
+        guard let (host, hostEvents0, port) = await Self.startHost(hostStore) else {
+            Issue.record("host did not start")
+            return
+        }
+        var hostEvents = hostEvents0
+        let client = RemoteClient(host: .local(port: port), deviceName: "Mac", pairing: .inMemory())
+        var events = client.events.makeAsyncIterator()
+        client.start()
+        guard case .pairingRequested(let request)? = await hostEvents.next() else {
+            Issue.record("expected a pairing request")
+            return
+        }
+        let wrong = request.pin == "000000" ? "111111" : "000000"
+        var attempts: [Int] = []
+        var last: RemoteClient.Event?
+        while let e = await events.next() {
+            guard case .pinRequired(let left) = e else { last = e; break }
+            attempts.append(left)
+            client.submitPIN(wrong)
+        }
+        #expect(attempts == [3, 2, 1])
+        guard case .disconnected(RemoteClient.wrongPINReason)? = last else {
+            Issue.record("expected a wrong-PIN disconnect, got \(String(describing: last))")
+            return
+        }
+        guard case .pairingEnded(request.id)? = await hostEvents.next() else {
+            Issue.record("host should hide the PIN")
+            return
+        }
+        #expect(hostStore.pairedCount == 0)
+        host.stop()
+    }
+
+    @Test func proofsDependOnSecretAndNonce() {
+        let n1 = Pairing.randomBytes(32), n2 = Pairing.randomBytes(32)
+        let p = Pairing.proof(secret: Data("123456".utf8), nonce: n1)
+        #expect(Pairing.verify(p, secret: Data("123456".utf8), nonce: n1))
+        #expect(!Pairing.verify(p, secret: Data("123457".utf8), nonce: n1))
+        #expect(!Pairing.verify(p, secret: Data("123456".utf8), nonce: n2))
+        #expect(Pairing.newPIN().count == Pairing.pinLength)
+        #expect(Pairing.normalizedPIN(" 12-34 56") == "123456")
     }
 }

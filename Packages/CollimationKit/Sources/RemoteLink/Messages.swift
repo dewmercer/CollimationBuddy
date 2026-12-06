@@ -2,13 +2,25 @@ import CollimationCore
 import Foundation
 
 /// Exchanged first in both directions; connections with a different protocol version are closed.
+/// The scope camera speaks first and includes a nonce; the remote answers with its own hello,
+/// carrying a proof of its pairing token when it has one for this scope camera.
 public struct HelloInfo: Codable, Sendable, Equatable {
     public var protocolVersion: Int
     public var deviceName: String
+    /// Stable pairing identity of the sender (see `PairingStore.localID`).
+    public var deviceID: String?
+    /// Scope camera only: fresh random bytes the remote's proofs are computed over.
+    public var nonce: Data?
+    /// Remote only: `Pairing.proof(secret: token, nonce:)` when already paired.
+    public var proof: Data?
 
-    public init(protocolVersion: Int = RemoteLink.protocolVersion, deviceName: String) {
+    public init(protocolVersion: Int = RemoteLink.protocolVersion, deviceName: String,
+                deviceID: String? = nil, nonce: Data? = nil, proof: Data? = nil) {
         self.protocolVersion = protocolVersion
         self.deviceName = deviceName
+        self.deviceID = deviceID
+        self.nonce = nonce
+        self.proof = proof
     }
 }
 
@@ -74,12 +86,18 @@ public struct SessionState: Codable, Sendable, Equatable {
 /// Scope camera → remote (JSON messages; frames travel separately).
 public enum HostMessage: Codable, Sendable, Equatable {
     case hello(HelloInfo)
+    /// The remote is not paired (or its PIN was wrong): it must send `pairingPIN`.
+    case pinRequired(attemptsLeft: Int)
+    /// The remote is admitted. `token` is set when it has just paired and must be saved.
+    case welcome(token: Data?)
     case state(SessionState)
 }
 
 /// Remote → scope camera. Mirrors the `ControlSurface` actions.
 public enum RemoteCommand: Codable, Sendable, Equatable {
     case hello(HelloInfo)
+    /// `Pairing.proof(secret: PIN digits, nonce:)` for the PIN shown on the scope camera.
+    case pairingPIN(proof: Data)
     case setAnalysisMode(AnalysisMode)
     case setObservingMode(ObservingMode)
     case setCameraSettings(CameraSettings)

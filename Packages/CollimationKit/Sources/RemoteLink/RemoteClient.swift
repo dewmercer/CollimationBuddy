@@ -57,34 +57,42 @@ public final class RemoteBrowser: @unchecked Sendable {
 /// A remote's connection to one scope camera.
 public final class RemoteClient: @unchecked Sendable {
     public enum Event: Sendable {
+        /// The scope camera is new to this remote: ask the user for the PIN it shows.
+        case pinRequired(attemptsLeft: Int)
         case connected(HelloInfo)
         case state(SessionState)
         case frame(LumaImage, FrameHeader)
         case disconnected(String?)
     }
 
+    public static let wrongPINReason = "Wrong PIN. Try again to get a new PIN on the scope camera."
+
     public let events: AsyncStream<Event>
     private let continuation: AsyncStream<Event>.Continuation
     private let queue = DispatchQueue(label: "RemoteClient", qos: .userInitiated)
     private let wire: WireConnection
     private let deviceName: String
+    private let pairing: PairingStore
+    // queue only
+    private var hostHello: HelloInfo?
+    private var pinFailed = false
 
-    public init(host: DiscoveredHost, deviceName: String) {
+    /// - Parameter pairing: the scope cameras this remote has paired with.
+    public init(host: DiscoveredHost, deviceName: String, pairing: PairingStore = .pairedHosts) {
         self.deviceName = deviceName
+        self.pairing = pairing
         wire = WireConnection(NWConnection(to: host.endpoint, using: RemoteLink.parameters()), queue: queue)
         (events, continuation) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .unbounded)
     }
 
     public func start() {
         queue.async { [self] in
-            wire.onReady = { [weak self] in
-                guard let self, let hello = try? WireCodec.encodeJSON(RemoteCommand.hello(HelloInfo(deviceName: self.deviceName))) else { return }
-                self.wire.send(hello)
-            }
+            // The scope camera speaks first; we answer its hello in `handle`.
             wire.onMessage = { [weak self] m in self?.handle(m) }
             wire.onClose = { [weak self] reason in
-                self?.continuation.yield(.disconnected(reason))
-                self?.continuation.finish()
+                guard let self else { return }
+                self.continuation.yield(.disconnected(self.pinFailed ? Self.wrongPINReason : reason))
+                self.continuation.finish()
             }
             wire.start()
         }
@@ -93,6 +101,15 @@ public final class RemoteClient: @unchecked Sendable {
     public func send(_ command: RemoteCommand) {
         guard let data = try? WireCodec.encodeJSON(command) else { return }
         queue.async { [self] in wire.send(data) }
+    }
+
+    /// Sends the PIN shown on the scope camera (as a proof; the PIN itself is not sent).
+    public func submitPIN(_ pin: String) {
+        queue.async { [self] in
+            guard let nonce = hostHello?.nonce else { return }
+            let proof = Pairing.proof(secret: Data(Pairing.normalizedPIN(pin).utf8), nonce: nonce)
+            if let data = try? WireCodec.encodeJSON(RemoteCommand.pairingPIN(proof: proof)) { wire.send(data) }
+        }
     }
 
     public func cancel() {
@@ -105,11 +122,26 @@ public final class RemoteClient: @unchecked Sendable {
             guard let msg = try? JSONDecoder().decode(HostMessage.self, from: data) else { return }
             switch msg {
             case .hello(let info):
-                guard info.protocolVersion == RemoteLink.protocolVersion else {
+                guard info.protocolVersion == RemoteLink.protocolVersion, let hostID = info.deviceID, let nonce = info.nonce else {
                     wire.close("The scope camera runs a different version of Collimation Buddy. Update both devices.")
                     return
                 }
-                continuation.yield(.connected(info))
+                hostHello = info
+                let proof = pairing.token(for: hostID).map { Pairing.proof(secret: $0, nonce: nonce) }
+                let reply = HelloInfo(deviceName: deviceName, deviceID: pairing.localID, proof: proof)
+                if let data = try? WireCodec.encodeJSON(RemoteCommand.hello(reply)) { wire.send(data) }
+            case .pinRequired(let attemptsLeft):
+                // Any token we had was not accepted (e.g. the scope camera forgot us).
+                if let hostID = hostHello?.deviceID { pairing.setToken(nil, for: hostID) }
+                if attemptsLeft > 0 {
+                    continuation.yield(.pinRequired(attemptsLeft: attemptsLeft))
+                } else {
+                    pinFailed = true // the scope camera hangs up next
+                }
+            case .welcome(let token):
+                guard let hello = hostHello, let hostID = hello.deviceID else { return }
+                if let token { pairing.setToken(token, for: hostID) }
+                continuation.yield(.connected(hello))
             case .state(let s):
                 continuation.yield(.state(s))
             }

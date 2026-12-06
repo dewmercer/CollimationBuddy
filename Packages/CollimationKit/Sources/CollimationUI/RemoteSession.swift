@@ -9,6 +9,8 @@ import RemoteLink
 public final class RemoteSession: ControlSurface {
     public enum Connection: Equatable {
         case connecting
+        /// First connection to this scope camera: the user must enter the PIN it shows.
+        case needsPIN(attemptsLeft: Int)
         case connected
         case disconnected(String?)
     }
@@ -68,8 +70,16 @@ public final class RemoteSession: ControlSurface {
         client.cancel()
     }
 
+    /// Sends the PIN shown on the scope camera.
+    public func submitPIN(_ pin: String) {
+        client.submitPIN(pin) // stays on the PIN screen until welcomed or told it was wrong
+    }
+
     private func handle(_ event: RemoteClient.Event) {
         switch event {
+        case .pinRequired(let attemptsLeft):
+            connection = .needsPIN(attemptsLeft: attemptsLeft)
+            statusMessage = nil
         case .connected:
             connection = .connected
             statusMessage = nil
@@ -196,7 +206,7 @@ extension ControlSurface {
     /// Applies a command received from a remote to this (local) session.
     public func perform(_ command: RemoteCommand) {
         switch command {
-        case .hello: break
+        case .hello, .pairingPIN: break
         case .setAnalysisMode(let m): setAnalysisMode(m)
         case .setObservingMode(let m): setObservingMode(m)
         case .setCameraSettings(let s): setCameraSettings(s)
