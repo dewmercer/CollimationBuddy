@@ -13,7 +13,7 @@ public enum RemoteLink {
         "Local network access is off for Collimation Buddy. Turn it on in Settings › Privacy & Security › Local Network, then try again."
         #endif
     }
-    public static let protocolVersion = 5
+    public static let protocolVersion = 6
 
     /// TCP with Nagle off (small control messages should go out at once), plus peer-to-peer
     /// WiFi so a remote can reach a phone that is joined to the telescope's SkyPortal network.

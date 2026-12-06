@@ -4,9 +4,16 @@ import Foundation
 ///
 /// - kind 0: JSON (`HostMessage` or `RemoteCommand`)
 /// - kind 1: frame — `[UInt32 BE header length][FrameHeader JSON][JPEG bytes]`
+/// - kind 2: sealed — one whole encoded message of kind 0 or 1, encrypted (see `LinkSecurity`)
 public enum WireMessage: Sendable, Equatable {
     case json(Data)
     case frame(header: Data, image: Data)
+    /// Ciphertext followed by the 16-byte tag.
+    case sealed(Data)
+
+    var isSealed: Bool {
+        if case .sealed = self { true } else { false }
+    }
 }
 
 public enum WireError: Error, Equatable {
@@ -29,6 +36,9 @@ public enum WireCodec {
             payload.append(bigEndian: UInt32(header.count))
             payload.append(header)
             payload.append(image)
+        case .sealed(let d):
+            payload.append(2)
+            payload.append(d)
         }
         var out = Data(capacity: payload.count + 4)
         out.append(bigEndian: UInt32(payload.count))
@@ -70,6 +80,8 @@ public struct WireReader: Sendable {
                     header: payload.subdata(in: (p + 4)..<(p + 4 + headerLength)),
                     image: payload.subdata(in: (p + 4 + headerLength)..<payload.endIndex)
                 ))
+            case 2:
+                messages.append(.sealed(payload))
             default:
                 throw WireError.unknownKind(kind)
             }

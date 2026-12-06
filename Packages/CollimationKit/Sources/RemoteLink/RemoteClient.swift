@@ -1,4 +1,5 @@
 import CollimationCore
+import CryptoKit
 import Foundation
 import Network
 
@@ -97,6 +98,13 @@ public final class RemoteClient: @unchecked Sendable {
     // queue only
     private var hostHello: HelloInfo?
     private var pinFailed = false
+    // Encryption (see `LinkSecurity`)
+    private let keyAgreement = Curve25519.KeyAgreement.PrivateKey()
+    private var transcript: Data?
+    /// The token or PIN last proven: the scope camera's first sealed message must open with it.
+    private var provenSecret: Data?
+    private var sealer: LinkSealer?
+    private var opener: LinkOpener?
 
     /// - Parameter pairing: the scope cameras this remote has paired with.
     public init(host: DiscoveredHost, deviceName: String, pairing: PairingStore = .pairedHosts) {
@@ -132,16 +140,22 @@ public final class RemoteClient: @unchecked Sendable {
         }
     }
 
+    /// Sends a command once admitted (the scope camera ignores commands before then).
     public func send(_ command: RemoteCommand) {
         guard let data = try? WireCodec.encodeJSON(command) else { return }
-        queue.async { [self] in wire.send(data) }
+        queue.async { [self] in
+            guard sealer != nil else { return }
+            wire.send(sealer!.seal(data))
+        }
     }
 
     /// Sends the PIN shown on the scope camera (as a proof; the PIN itself is not sent).
     public func submitPIN(_ pin: String) {
         queue.async { [self] in
-            guard let nonce = hostHello?.nonce else { return }
-            let proof = Pairing.proof(secret: Data(Pairing.normalizedPIN(pin).utf8), nonce: nonce)
+            guard let transcript, sealer == nil else { return }
+            let secret = Data(Pairing.normalizedPIN(pin).utf8)
+            provenSecret = secret
+            let proof = LinkSecurity.proof(secret: secret, transcript: transcript)
             if let data = try? WireCodec.encodeJSON(RemoteCommand.pairingPIN(proof: proof)) { wire.send(data) }
         }
     }
@@ -150,22 +164,35 @@ public final class RemoteClient: @unchecked Sendable {
         queue.async { [self] in wire.close(nil) }
     }
 
-    private func handle(_ m: WireMessage) {
+    private func handle(_ raw: WireMessage) {
+        guard let m = unseal(raw) else {
+            wire.close("Could not verify the scope camera. Remove the pairing on the scope camera (Settings › Forget Paired Devices), then pair again.")
+            return
+        }
         switch m {
         case .json(let data):
             guard let msg = try? JSONDecoder().decode(HostMessage.self, from: data) else { return }
             switch msg {
             case .hello(let info):
-                guard info.protocolVersion == RemoteLink.protocolVersion, let hostID = info.deviceID, let nonce = info.nonce else {
+                guard info.protocolVersion == RemoteLink.protocolVersion, let hostID = info.deviceID, let nonce = info.nonce,
+                      let hostKey = info.keyShare, hostKey.count == LinkSecurity.keyShareSize else {
                     wire.close("The scope camera runs a different version of Collimation Buddy. Update both devices.")
                     return
                 }
+                guard hostHello == nil else { return }
                 hostHello = info
-                let proof = pairing.token(for: hostID).map { Pairing.proof(secret: $0, nonce: nonce) }
-                let reply = HelloInfo(deviceName: deviceName, deviceID: pairing.localID, proof: proof)
+                let myKey = keyAgreement.publicKey.rawRepresentation
+                let transcript = LinkSecurity.transcript(hostID: hostID, remoteID: pairing.localID, nonce: nonce,
+                                                         hostKey: hostKey, remoteKey: myKey)
+                self.transcript = transcript
+                let token = pairing.token(for: hostID)
+                provenSecret = token
+                let proof = token.map { LinkSecurity.proof(secret: $0, transcript: transcript) }
+                let reply = HelloInfo(deviceName: deviceName, deviceID: pairing.localID, proof: proof, keyShare: myKey)
                 if let data = try? WireCodec.encodeJSON(RemoteCommand.hello(reply)) { wire.send(data) }
             case .pinRequired(let attemptsLeft):
                 // Any token we had was not accepted (e.g. the scope camera forgot us).
+                guard sealer == nil else { return }
                 if let hostID = hostHello?.deviceID { pairing.setToken(nil, for: hostID) }
                 if attemptsLeft > 0 {
                     continuation.yield(.pinRequired(attemptsLeft: attemptsLeft))
@@ -173,6 +200,7 @@ public final class RemoteClient: @unchecked Sendable {
                     pinFailed = true // the scope camera hangs up next
                 }
             case .welcome(let token):
+                guard sealer != nil else { return } // only believed when encrypted
                 guard let hello = hostHello, let hostID = hello.deviceID else { return }
                 if let token { pairing.setToken(token, for: hostID) }
                 continuation.yield(.connected(hello, wire.linkKind))
@@ -184,6 +212,25 @@ public final class RemoteClient: @unchecked Sendable {
                   // Bluetooth frames arrive smaller; restore the camera's size so overlays line up.
                   let image = ImageCodec.decodeJPEG(jpeg, width: header.width, height: header.height) else { return }
             continuation.yield(.frame(image, header))
+        case .sealed:
+            break // opened in `unseal`
         }
+    }
+
+    /// Before the scope camera admits us, messages arrive in the clear; its first sealed message
+    /// (the welcome) switches the connection to encryption, and only sealed ones count after.
+    private func unseal(_ m: WireMessage) -> WireMessage? {
+        if opener != nil {
+            guard case .sealed(let box) = m else { return nil }
+            return try? opener!.open(box)
+        }
+        guard case .sealed(let box) = m else { return m }
+        guard let hello = hostHello, let hostKey = hello.keyShare, let transcript, let secret = provenSecret,
+              var keys = try? LinkSecurity.keys(privateKey: keyAgreement, peerKey: hostKey, secret: secret,
+                                                transcript: transcript, isHost: false),
+              let opened = try? keys.open.open(box) else { return nil }
+        sealer = keys.seal
+        opener = keys.open
+        return opened
     }
 }

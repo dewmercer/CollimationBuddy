@@ -78,6 +78,7 @@ struct HelpTopic: Identifiable {
             "SkyPortal accepts only one device, so at the telescope turn on the iPhone's **Personal Hotspot** and join the iPad or Mac to it. At home, being on the same WiFi is enough.",
             "Or use **Bluetooth**, which needs no WiFi: turn on **Allow Bluetooth Remotes** in Settings on the iPhone and **Search over Bluetooth** on the iPad or Mac. The image is smaller and updates less often, so WiFi is better when you have it. Stay within about 10 m.",
             "The first time an iPad or Mac connects, the iPhone shows a 6-digit PIN. Type it on the iPad or Mac to pair them. After that they connect without a PIN. To unpair them all, tap **Forget Paired Devices** in Settings on the iPhone.",
+            "The connection is encrypted, over WiFi and Bluetooth, so nearby devices can't see the image or send commands. The one weak moment is the first pairing, when someone actively interfering with the link could get in, so pair your devices somewhere private, such as at home.",
             "Both devices must run the same version of Collimation Buddy.",
         ]),
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [

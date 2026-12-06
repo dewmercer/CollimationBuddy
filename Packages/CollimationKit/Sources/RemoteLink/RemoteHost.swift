@@ -1,4 +1,5 @@
 import CollimationCore
+import CryptoKit
 import Foundation
 import Network
 
@@ -48,7 +49,29 @@ public final class RemoteHost: @unchecked Sendable {
         // Bluetooth: state is sent at most every `lowBandwidthStateInterval`, newest wins.
         var sendingState = false
         var pendingState: Data?
+        // Encryption (see `LinkSecurity`): this connection's key, then the keys once admitted.
+        let keyAgreement = Curve25519.KeyAgreement.PrivateKey()
+        var transcript: Data?
+        var remoteKey: Data?
+        var sealer: LinkSealer?
+        var opener: LinkOpener?
         init(_ wire: WireTransport) { self.wire = wire }
+
+        /// Sends an encoded message, sealed once the remote is admitted.
+        func send(_ data: Data, completion: (@Sendable () -> Void)? = nil) {
+            if sealer != nil {
+                wire.send(sealer!.seal(data), completion: completion)
+            } else {
+                wire.send(data, completion: completion)
+            }
+        }
+
+        /// The message itself, opened if it must be sealed; nil when it cannot be trusted.
+        func receive(_ message: WireMessage) -> WireMessage? {
+            guard opener != nil else { return message.isSealed ? nil : message }
+            guard case .sealed(let box) = message else { return nil }
+            return try? opener!.open(box)
+        }
     }
 
     /// - Parameters:
@@ -138,7 +161,7 @@ public final class RemoteHost: @unchecked Sendable {
                     p.pendingState = data
                     flushState(p)
                 } else {
-                    p.wire.send(data)
+                    p.send(data)
                 }
             }
         }
@@ -172,7 +195,7 @@ public final class RemoteHost: @unchecked Sendable {
                     data = full
                 }
                 p.sendingFrame = true
-                p.wire.send(data) { [weak p] in p?.sendingFrame = false } // runs on `queue`
+                p.send(data) { [weak p] in p?.sendingFrame = false } // runs on `queue`
             }
         }
     }
@@ -198,7 +221,7 @@ public final class RemoteHost: @unchecked Sendable {
         guard !peer.sendingState, let data = peer.pendingState else { return }
         peer.pendingState = nil
         peer.sendingState = true
-        peer.wire.send(data) { [weak self, weak peer] in
+        peer.send(data) { [weak self, weak peer] in
             guard let self, let peer else { return }
             self.queue.asyncAfter(deadline: .now() + Self.lowBandwidthStateInterval) { [weak self, weak peer] in
                 guard let self, let peer else { return }
@@ -218,11 +241,17 @@ public final class RemoteHost: @unchecked Sendable {
         let key = ObjectIdentifier(peer)
         wire.onReady = { [weak self, weak peer] in
             guard let self, let peer else { return }
-            let hello = HelloInfo(deviceName: self.deviceName, deviceID: self.pairing.localID, nonce: peer.nonce)
+            let hello = HelloInfo(deviceName: self.deviceName, deviceID: self.pairing.localID, nonce: peer.nonce,
+                                  keyShare: peer.keyAgreement.publicKey.rawRepresentation)
             if let data = try? WireCodec.encodeJSON(HostMessage.hello(hello)) { peer.wire.send(data) }
         }
-        wire.onMessage = { [weak self, weak peer] message in
-            guard let self, let peer, case .json(let data) = message,
+        wire.onMessage = { [weak self, weak peer] raw in
+            guard let self, let peer else { return }
+            guard let message = peer.receive(raw) else {
+                peer.wire.close("Rejected a message that was not encrypted correctly")
+                return
+            }
+            guard case .json(let data) = message,
                   let command = try? JSONDecoder().decode(RemoteCommand.self, from: data) else { return }
             switch command {
             case .hello(let info):
@@ -251,14 +280,20 @@ public final class RemoteHost: @unchecked Sendable {
             peer.wire.close("Incompatible version")
             return
         }
-        guard peer.remoteID == nil, let remoteID = info.deviceID, !remoteID.isEmpty else {
+        guard peer.remoteID == nil, let remoteID = info.deviceID, !remoteID.isEmpty,
+              let remoteKey = info.keyShare, remoteKey.count == LinkSecurity.keyShareSize else {
             peer.wire.close("Invalid hello")
             return
         }
         peer.remoteID = remoteID
+        peer.remoteKey = remoteKey
+        let transcript = LinkSecurity.transcript(
+            hostID: pairing.localID, remoteID: remoteID, nonce: peer.nonce,
+            hostKey: peer.keyAgreement.publicKey.rawRepresentation, remoteKey: remoteKey)
+        peer.transcript = transcript
         if let proof = info.proof, let token = pairing.token(for: remoteID),
-           Pairing.verify(proof, secret: token, nonce: peer.nonce) {
-            admit(peer, newToken: nil)
+           LinkSecurity.verify(proof, secret: token, transcript: transcript) {
+            admit(peer, secret: token, newToken: nil)
             return
         }
         let pin = Pairing.newPIN()
@@ -268,13 +303,13 @@ public final class RemoteHost: @unchecked Sendable {
     }
 
     private func checkPIN(_ peer: Peer, _ proof: Data) {
-        guard !peer.greeted, let pin = peer.pin, let remoteID = peer.remoteID else { return }
-        if Pairing.verify(proof, secret: Data(pin.utf8), nonce: peer.nonce) {
+        guard !peer.greeted, let pin = peer.pin, let remoteID = peer.remoteID, let transcript = peer.transcript else { return }
+        if LinkSecurity.verify(proof, secret: Data(pin.utf8), transcript: transcript) {
             peer.pin = nil
             continuation.yield(.pairingEnded(id: peer.id))
             let token = Pairing.randomBytes(32)
-            pairing.setToken(token, for: remoteID)
-            admit(peer, newToken: token)
+            admit(peer, secret: Data(pin.utf8), newToken: token) // the token travels encrypted
+            if peer.greeted { pairing.setToken(token, for: remoteID) }
         } else {
             peer.pinAttemptsLeft -= 1
             guard let data = try? WireCodec.encodeJSON(HostMessage.pinRequired(attemptsLeft: peer.pinAttemptsLeft)) else { return }
@@ -287,14 +322,23 @@ public final class RemoteHost: @unchecked Sendable {
         }
     }
 
-    private func admit(_ peer: Peer, newToken: Data?) {
+    /// Switches the connection to encryption, keyed by `secret` (token or PIN), and welcomes the remote.
+    private func admit(_ peer: Peer, secret: Data, newToken: Data?) {
+        guard let transcript = peer.transcript, let remoteKey = peer.remoteKey,
+              let keys = try? LinkSecurity.keys(privateKey: peer.keyAgreement, peerKey: remoteKey, secret: secret,
+                                                transcript: transcript, isHost: true) else {
+            peer.wire.close("Could not set up encryption")
+            return
+        }
+        peer.sealer = keys.seal
+        peer.opener = keys.open
         peer.greeted = true
         send(.welcome(token: newToken), to: peer)
-        if let s = lastState { peer.wire.send(s) }
+        if let s = lastState { peer.send(s) }
         continuation.yield(.viewersChanged(viewerCount))
     }
 
     private func send(_ message: HostMessage, to peer: Peer) {
-        if let data = try? WireCodec.encodeJSON(message) { peer.wire.send(data) }
+        if let data = try? WireCodec.encodeJSON(message) { peer.send(data) }
     }
 }
