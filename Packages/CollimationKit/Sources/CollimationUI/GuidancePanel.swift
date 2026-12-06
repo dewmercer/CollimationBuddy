@@ -133,7 +133,7 @@ public struct GuidancePanel<S: ControlSurface>: View {
     }
 }
 
-/// The secondary holder seen from the front: three screws, A at the top, B and C clockwise.
+/// The secondary holder seen from the front: three screws, A at 10 o'clock, B at 2 and C at 6.
 public struct ScrewDiagram: View {
     var highlighted: ScrewID?
     var tighten: Bool
@@ -149,8 +149,9 @@ public struct ScrewDiagram: View {
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r + 1, y: c.y - r + 1, width: 2 * r - 2, height: 2 * r - 2)),
                        with: .color(.white.opacity(0.5)), lineWidth: 1.5)
+            let rotation = -Double.pi / 3 // A at 10 o'clock, so C sits at 6
             for (k, id) in ScrewID.allCases.enumerated() {
-                let a = -Double.pi / 2 + Double(k) * 2 * .pi / 3 // clockwise from 12 o'clock
+                let a = -Double.pi / 2 + rotation + Double(k) * 2 * .pi / 3 // clockwise from A
                 let p = CGPoint(x: c.x + 0.62 * r * cos(a), y: c.y + 0.62 * r * sin(a))
                 let on = id == highlighted
                 let dot = 0.2 * r
@@ -162,7 +163,8 @@ public struct ScrewDiagram: View {
                     // Curved arrow showing the turn direction.
                     var arc = Path()
                     let ar = dot * 1.9
-                    let (s, e) = tighten ? (Angle.degrees(-150), Angle.degrees(60)) : (Angle.degrees(60), Angle.degrees(-150))
+                    let (s0, e0) = tighten ? (Angle.degrees(-150), Angle.degrees(60)) : (Angle.degrees(60), Angle.degrees(-150))
+                    let (s, e) = (s0 + .radians(rotation), e0 + .radians(rotation))
                     arc.addArc(center: p, radius: ar, startAngle: s, endAngle: e, clockwise: !tighten)
                     ctx.stroke(arc, with: .color(tighten ? .yellow : .orange), lineWidth: 1.5)
                     let tip = CGPoint(x: p.x + ar * cos(e.radians), y: p.y + ar * sin(e.radians))
