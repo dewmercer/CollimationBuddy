@@ -108,7 +108,7 @@ public struct SessionView<S: ControlSurface>: View {
         .sheet(isPresented: $showMount) {
             NavigationStack {
                 MountPanel(surface: surface)
-                    .navigationTitle("Mount")
+                    .navigationTitle("Scope Connection")
                     #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
                     #endif

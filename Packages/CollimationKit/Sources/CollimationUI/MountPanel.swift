@@ -13,7 +13,7 @@ struct MountPanel<S: ControlSurface>: View {
             Section {
                 connectionRow
             } header: {
-                Text("Connection")
+                Text("Scope Connection")
             } footer: {
                 Text(mount.isSimulated || surface.usesSimulatedStar
                      ? "The simulated mount moves the simulated star."
