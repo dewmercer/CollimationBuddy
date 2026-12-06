@@ -250,6 +250,7 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
 /// The scope camera's end of one remote's Bluetooth link.
 final class BLEServerLink: WireTransport, @unchecked Sendable {
     let isLowBandwidth = true
+    let linkKind = LinkKind.gatt
     let central: CBCentral
     var onReady: (() -> Void)?
     var onMessage: ((WireMessage) -> Void)?
@@ -445,8 +446,7 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
     private var closed = false
     private var timeout: DispatchWorkItem?
 
-    /// True once connected over an L2CAP channel (rather than GATT).
-    var usesL2CAP: Bool { stream != nil }
+    var linkKind: LinkKind { stream != nil ? .l2cap : .gatt }
 
     init(peripheralID: UUID, queue: DispatchQueue) {
         self.peripheralID = peripheralID

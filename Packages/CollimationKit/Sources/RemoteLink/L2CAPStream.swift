@@ -166,6 +166,7 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
 /// wraps an `L2CAPStream` inside `BLEClientLink`).
 final class L2CAPLink: WireTransport, @unchecked Sendable {
     let isLowBandwidth = true
+    let linkKind = LinkKind.l2cap
     var onReady: (() -> Void)?
     var onMessage: ((WireMessage) -> Void)?
     var onClose: ((String?) -> Void)?

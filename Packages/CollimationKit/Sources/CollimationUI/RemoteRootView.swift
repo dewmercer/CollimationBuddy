@@ -198,7 +198,7 @@ public struct RemoteRootView: View {
                 PINEntryView(hostName: session.hostName, attemptsLeft: attemptsLeft,
                              onSubmit: { session.submitPIN($0) }, onCancel: { connector.disconnect() })
             } else if let session = connector.session, session.connection == .connected || connector.reconnectingTo == nil {
-                SessionView(surface: session, connectedTo: session.hostName + (session.isBluetooth ? " (Bluetooth)" : ""),
+                SessionView(surface: session, connectedTo: session.connectionLabel,
                             onDisconnect: { connector.disconnect() })
             } else {
                 HostListView(connector: connector)

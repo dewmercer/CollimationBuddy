@@ -19,7 +19,26 @@ public enum RemoteLink {
 
 /// A reliable, ordered message pipe to one peer: TCP (`WireConnection`) or Bluetooth LE
 /// (`BLEServerLink`, `BLEClientLink`). Everything, callbacks included, runs on the owner's queue.
+/// How a remote reached the scope camera.
+public enum LinkKind: String, Sendable, Equatable {
+    case network
+    /// Bluetooth LE, L2CAP channel (the fast path).
+    case l2cap
+    /// Bluetooth LE, GATT characteristics (the fallback).
+    case gatt
+
+    public var title: String {
+        switch self {
+        case .network: "WiFi"
+        case .l2cap: "Bluetooth · L2CAP"
+        case .gatt: "Bluetooth · GATT"
+        }
+    }
+}
+
 protocol WireTransport: AnyObject, Sendable {
+    /// Known once ready (Bluetooth decides between L2CAP and GATT while connecting).
+    var linkKind: LinkKind { get }
     var onReady: (() -> Void)? { get set }
     var onMessage: ((WireMessage) -> Void)? { get set }
     var onClose: ((String?) -> Void)? { get set }
@@ -39,6 +58,7 @@ extension WireTransport {
 /// One framed TCP connection. All callbacks run on `queue`.
 final class WireConnection: WireTransport, @unchecked Sendable {
     let isLowBandwidth = false
+    let linkKind = LinkKind.network
     let connection: NWConnection
     private let queue: DispatchQueue
     private var reader = WireReader()
