@@ -73,7 +73,8 @@ final class RemoteConnector {
             self.lastError = reason.map { "Disconnected: \($0)" } ?? "Disconnected from \(host.name)."
             // A version mismatch will not fix itself; anything else (WiFi blip, the iPhone
             // locked for a moment) is worth retrying until the user gives up.
-            let fatal = reason?.contains("different version") ?? false
+            // A wrong PIN needs the user to try again, which shows a new PIN.
+            let fatal = (reason?.contains("different version") ?? false) || reason == RemoteClient.wrongPINReason
             if !fatal { self.startReconnecting(to: host.name) }
         }
         s.onConnected = { [weak self, weak s] in
@@ -133,7 +134,10 @@ public struct RemoteRootView: View {
 
     public var body: some View {
         Group {
-            if let session = connector.session, session.connection == .connected || connector.reconnectingTo == nil {
+            if let session = connector.session, case .needsPIN(let attemptsLeft) = session.connection {
+                PINEntryView(hostName: session.hostName, attemptsLeft: attemptsLeft,
+                             onSubmit: { session.submitPIN($0) }, onCancel: { connector.disconnect() })
+            } else if let session = connector.session, session.connection == .connected || connector.reconnectingTo == nil {
                 SessionView(surface: session, connectedTo: session.hostName, onDisconnect: { connector.disconnect() })
             } else {
                 HostListView(connector: connector)
@@ -141,6 +145,64 @@ public struct RemoteRootView: View {
         }
         .onAppear { connector.startBrowsing() }
         .onDisappear { connector.stopBrowsing() }
+    }
+}
+
+/// Shown the first time a remote connects to a scope camera.
+struct PINEntryView: View {
+    let hostName: String
+    let attemptsLeft: Int
+    let onSubmit: (String) -> Void
+    let onCancel: () -> Void
+
+    @State private var pin = ""
+    @FocusState private var focused: Bool
+
+    private var digits: String { Pairing.normalizedPIN(pin) }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "lock.iphone").font(.system(size: 48)).foregroundStyle(.secondaryText)
+            Text("Pair with \(hostName)").font(.title2.bold())
+            Text("Enter the \(Pairing.pinLength)-digit PIN shown on the scope-camera iPhone. You only need to do this once.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondaryText)
+                .frame(maxWidth: 360)
+            TextField("PIN", text: $pin)
+                .font(.system(size: 34, weight: .semibold, design: .monospaced))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 240)
+                .textFieldStyle(.roundedBorder)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                #endif
+                .focused($focused)
+                .onSubmit(submit)
+                .onChange(of: pin) { _, new in
+                    let d = Pairing.normalizedPIN(new)
+                    if d.count > Pairing.pinLength { pin = String(d.prefix(Pairing.pinLength)) }
+                }
+            if attemptsLeft < Pairing.maxPINAttempts {
+                Text("Wrong PIN. \(attemptsLeft) attempt\(attemptsLeft == 1 ? "" : "s") left.")
+                    .foregroundStyle(.orange)
+            }
+            HStack(spacing: 16) {
+                Button("Cancel", role: .cancel, action: onCancel)
+                Button("Pair", action: submit)
+                    .prominentButton()
+                    .disabled(digits.count != Pairing.pinLength)
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { focused = true }
+        .onChange(of: attemptsLeft) { _, _ in pin = "" }
+    }
+
+    private func submit() {
+        guard digits.count == Pairing.pinLength else { return }
+        onSubmit(digits)
     }
 }
 

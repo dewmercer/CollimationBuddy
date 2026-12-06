@@ -25,6 +25,8 @@ final class LocalSession: ControlSurface {
     private(set) var guidance = GuidanceState()
     private(set) var soundCues: Bool
     private(set) var remoteViewers = 0
+    /// Remotes waiting to pair; their PINs are shown on screen.
+    private(set) var pairingRequests: [PairingRequest] = []
     private(set) var mount = MountState()
     private(set) var mountLog: [MountLogEntry] = []
     private(set) var tolerance: CollimationTolerance
@@ -192,6 +194,10 @@ final class LocalSession: ControlSurface {
                     break
                 case .viewersChanged(let n):
                     self.remoteViewers = n
+                case .pairingRequested(let request):
+                    self.pairingRequests.append(request)
+                case .pairingEnded(let id):
+                    self.pairingRequests.removeAll { $0.id == id }
                 case .command(let command):
                     self.perform(command)
                 case .failed(let message):
@@ -208,6 +214,7 @@ final class LocalSession: ControlSurface {
         remoteTask?.cancel()
         remoteTask = nil
         remoteViewers = 0
+        pairingRequests = []
     }
 
     private func publishState() {

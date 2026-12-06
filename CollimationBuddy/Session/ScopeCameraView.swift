@@ -1,4 +1,5 @@
 import CollimationUI
+import RemoteLink
 import SwiftUI
 import UIKit
 
@@ -9,6 +10,12 @@ struct ScopeCameraView: View {
 
     var body: some View {
         SessionView(surface: session)
+            .overlay {
+                if let request = session.pairingRequests.first {
+                    PairingPINCard(request: request)
+                }
+            }
+            .animation(.default, value: session.pairingRequests)
             .onAppear {
                 session.activate()
                 UIApplication.shared.isIdleTimerDisabled = true
@@ -20,5 +27,32 @@ struct ScopeCameraView: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { session.activate() } else if phase == .background { session.deactivate() }
             }
+    }
+}
+
+/// Shown on the scope camera while a new remote pairs: the PIN to type into the remote.
+private struct PairingPINCard: View {
+    let request: PairingRequest
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Label("Pairing Request", systemImage: "lock.iphone").font(.headline)
+            Text("Enter this PIN on \(request.deviceName):")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+            Text(spaced(request.pin))
+                .font(.system(size: 44, weight: .bold, design: .monospaced))
+                .accessibilityLabel(request.pin.map(String.init).joined(separator: " "))
+        }
+        .padding(24)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .padding()
+        .transition(.scale.combined(with: .opacity))
+    }
+
+    /// "123456" → "123 456"
+    private func spaced(_ pin: String) -> String {
+        let mid = pin.index(pin.startIndex, offsetBy: pin.count / 2)
+        return pin[..<mid] + " " + pin[mid...]
     }
 }

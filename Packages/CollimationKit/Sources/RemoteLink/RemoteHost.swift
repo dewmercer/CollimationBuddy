@@ -10,6 +10,10 @@ public final class RemoteHost: @unchecked Sendable {
         case ready(port: UInt16)
         case viewersChanged(Int)
         case command(RemoteCommand)
+        /// A new remote wants to pair: show its PIN until `pairingEnded`.
+        case pairingRequested(PairingRequest)
+        /// The PIN was entered, or the remote gave up.
+        case pairingEnded(id: String)
         case failed(String)
     }
 
@@ -17,8 +21,9 @@ public final class RemoteHost: @unchecked Sendable {
     private let continuation: AsyncStream<Event>.Continuation
 
     private let queue = DispatchQueue(label: "RemoteHost", qos: .userInitiated)
-    private let hello: HelloInfo
+    private let deviceName: String
     private let advertise: Bool
+    private let pairing: PairingStore
 
     // queue only
     private var listener: NWListener?
@@ -29,16 +34,29 @@ public final class RemoteHost: @unchecked Sendable {
     /// Only touched on `queue`.
     private final class Peer: @unchecked Sendable {
         let wire: WireConnection
-        var greeted = false       // received a compatible hello
+        let id = UUID().uuidString
+        let nonce = Pairing.randomBytes(32)
+        var remoteID: String?
+        var greeted = false       // paired and admitted; receives state and frames
+        var pin: String?          // shown on screen while this remote pairs
+        var pinAttemptsLeft = Pairing.maxPINAttempts
         var sendingFrame = false  // one frame in flight at a time; newer frames replace waiting ones
         init(_ wire: WireConnection) { self.wire = wire }
     }
 
-    /// - Parameter advertise: publish a Bonjour service (off in tests that connect by port).
-    public init(deviceName: String, advertise: Bool = true) {
-        hello = HelloInfo(deviceName: deviceName)
+    /// - Parameters:
+    ///   - advertise: publish a Bonjour service (off in tests that connect by port).
+    ///   - pairing: the remotes this scope camera has paired with.
+    public init(deviceName: String, advertise: Bool = true, pairing: PairingStore = .pairedRemotes) {
+        self.deviceName = deviceName
         self.advertise = advertise
+        self.pairing = pairing
         (events, continuation) = AsyncStream.makeStream(of: Event.self)
+    }
+
+    /// Unpairs every remote; each must enter a new PIN next time it connects.
+    public func forgetPairedRemotes() {
+        pairing.removeAll()
     }
 
     public func start() {
@@ -47,7 +65,7 @@ public final class RemoteHost: @unchecked Sendable {
             do {
                 let l = try NWListener(using: RemoteLink.parameters(), on: .any)
                 if advertise {
-                    l.service = NWListener.Service(name: hello.deviceName, type: RemoteLink.bonjourServiceType)
+                    l.service = NWListener.Service(name: deviceName, type: RemoteLink.bonjourServiceType)
                 }
                 l.stateUpdateHandler = { [weak self, weak l] state in
                     guard let self else { return }
@@ -70,7 +88,10 @@ public final class RemoteHost: @unchecked Sendable {
         queue.async { [self] in
             listener?.cancel()
             listener = nil
-            for p in peers.values { p.wire.close(nil) }
+            for p in peers.values {
+                if p.pin != nil { continuation.yield(.pairingEnded(id: p.id)) }
+                p.wire.close(nil)
+            }
             peers.removeAll()
             continuation.yield(.viewersChanged(0))
         }
@@ -108,31 +129,85 @@ public final class RemoteHost: @unchecked Sendable {
         let wire = WireConnection(connection, queue: queue)
         let peer = Peer(wire)
         let key = ObjectIdentifier(peer)
-        wire.onReady = { [weak self, weak wire] in
-            guard let self, let wire, let hello = try? WireCodec.encodeJSON(HostMessage.hello(self.hello)) else { return }
-            wire.send(hello)
+        wire.onReady = { [weak self, weak peer] in
+            guard let self, let peer else { return }
+            let hello = HelloInfo(deviceName: self.deviceName, deviceID: self.pairing.localID, nonce: peer.nonce)
+            if let data = try? WireCodec.encodeJSON(HostMessage.hello(hello)) { peer.wire.send(data) }
         }
         wire.onMessage = { [weak self, weak peer] message in
             guard let self, let peer, case .json(let data) = message,
                   let command = try? JSONDecoder().decode(RemoteCommand.self, from: data) else { return }
-            if case .hello(let info) = command {
-                guard info.protocolVersion == RemoteLink.protocolVersion else {
-                    peer.wire.close("Incompatible version")
-                    return
-                }
-                peer.greeted = true
-                if let s = self.lastState { peer.wire.send(s) }
-                self.continuation.yield(.viewersChanged(self.peers.values.filter(\.greeted).count))
-            } else if peer.greeted {
-                self.continuation.yield(.command(command))
+            switch command {
+            case .hello(let info):
+                self.greet(peer, info)
+            case .pairingPIN(let proof):
+                self.checkPIN(peer, proof)
+            default:
+                if peer.greeted { self.continuation.yield(.command(command)) }
             }
         }
-        wire.onClose = { [weak self] _ in
+        wire.onClose = { [weak self, weak peer] _ in
             guard let self else { return }
+            if let peer, peer.pin != nil { self.continuation.yield(.pairingEnded(id: peer.id)) }
             self.peers[key] = nil
-            self.continuation.yield(.viewersChanged(self.peers.values.filter(\.greeted).count))
+            self.continuation.yield(.viewersChanged(self.viewerCount))
         }
         peers[key] = peer
         wire.start()
+    }
+
+    private var viewerCount: Int { peers.values.filter(\.greeted).count }
+
+    /// Admits a paired remote straight away; anything else must pair with a PIN first.
+    private func greet(_ peer: Peer, _ info: HelloInfo) {
+        guard info.protocolVersion == RemoteLink.protocolVersion else {
+            peer.wire.close("Incompatible version")
+            return
+        }
+        guard peer.remoteID == nil, let remoteID = info.deviceID, !remoteID.isEmpty else {
+            peer.wire.close("Invalid hello")
+            return
+        }
+        peer.remoteID = remoteID
+        if let proof = info.proof, let token = pairing.token(for: remoteID),
+           Pairing.verify(proof, secret: token, nonce: peer.nonce) {
+            admit(peer, newToken: nil)
+            return
+        }
+        let pin = Pairing.newPIN()
+        peer.pin = pin
+        continuation.yield(.pairingRequested(PairingRequest(id: peer.id, deviceName: info.deviceName, pin: pin)))
+        send(.pinRequired(attemptsLeft: peer.pinAttemptsLeft), to: peer)
+    }
+
+    private func checkPIN(_ peer: Peer, _ proof: Data) {
+        guard !peer.greeted, let pin = peer.pin, let remoteID = peer.remoteID else { return }
+        if Pairing.verify(proof, secret: Data(pin.utf8), nonce: peer.nonce) {
+            peer.pin = nil
+            continuation.yield(.pairingEnded(id: peer.id))
+            let token = Pairing.randomBytes(32)
+            pairing.setToken(token, for: remoteID)
+            admit(peer, newToken: token)
+        } else {
+            peer.pinAttemptsLeft -= 1
+            guard let data = try? WireCodec.encodeJSON(HostMessage.pinRequired(attemptsLeft: peer.pinAttemptsLeft)) else { return }
+            if peer.pinAttemptsLeft > 0 {
+                peer.wire.send(data)
+            } else {
+                // Tell the remote why before hanging up.
+                peer.wire.send(data) { [weak peer] in peer?.wire.close("Wrong PIN") }
+            }
+        }
+    }
+
+    private func admit(_ peer: Peer, newToken: Data?) {
+        peer.greeted = true
+        send(.welcome(token: newToken), to: peer)
+        if let s = lastState { peer.wire.send(s) }
+        continuation.yield(.viewersChanged(viewerCount))
+    }
+
+    private func send(_ message: HostMessage, to peer: Peer) {
+        if let data = try? WireCodec.encodeJSON(message) { peer.wire.send(data) }
     }
 }
