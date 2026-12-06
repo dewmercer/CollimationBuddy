@@ -17,8 +17,28 @@ public enum RemoteLink {
     }
 }
 
+/// A reliable, ordered message pipe to one peer: TCP (`WireConnection`) or Bluetooth LE
+/// (`BLEServerLink`, `BLEClientLink`). Everything, callbacks included, runs on the owner's queue.
+protocol WireTransport: AnyObject, Sendable {
+    var onReady: (() -> Void)? { get set }
+    var onMessage: ((WireMessage) -> Void)? { get set }
+    var onClose: ((String?) -> Void)? { get set }
+    /// Bluetooth: send smaller frames and fewer state updates.
+    var isLowBandwidth: Bool { get }
+    func start()
+    /// `completion` runs once the data has been handed to the link (on the owner's queue).
+    func send(_ data: Data, completion: (@Sendable () -> Void)?)
+    /// Closes the link; `onClose` is called with `reason`.
+    func close(_ reason: String?)
+}
+
+extension WireTransport {
+    func send(_ data: Data) { send(data, completion: nil) }
+}
+
 /// One framed TCP connection. All callbacks run on `queue`.
-final class WireConnection: @unchecked Sendable {
+final class WireConnection: WireTransport, @unchecked Sendable {
+    let isLowBandwidth = false
     let connection: NWConnection
     private let queue: DispatchQueue
     private var reader = WireReader()
@@ -67,7 +87,7 @@ final class WireConnection: @unchecked Sendable {
         }
     }
 
-    func send(_ data: Data, completion: (@Sendable () -> Void)? = nil) {
+    func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !cancelled else { return }
         connection.send(content: data, completion: .contentProcessed { _ in completion?() })
     }

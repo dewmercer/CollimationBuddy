@@ -24,6 +24,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Collimation Buddy can connect to the iPhone at your telescope over Bluetooth.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_collimbuddy._tcp</string>

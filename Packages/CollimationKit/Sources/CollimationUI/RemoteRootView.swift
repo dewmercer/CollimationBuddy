@@ -11,14 +11,24 @@ import UIKit
 @MainActor
 @Observable
 final class RemoteConnector {
-    private(set) var hosts: [DiscoveredHost] = []
+    /// Scope cameras found on the network and (when searching) over Bluetooth.
+    var hosts: [DiscoveredHost] { networkHosts + bluetoothHosts }
     private(set) var session: RemoteSession?
     private(set) var lastError: String?
     /// After an unexpected drop: the scope camera being reconnected to.
-    private(set) var reconnectingTo: String?
+    private(set) var reconnectingTo: DiscoveredHost?
+    /// Also look for scope cameras over Bluetooth LE (asks for Bluetooth permission).
+    private(set) var searchesBluetooth = UserDefaults.standard.bool(forKey: "searchBluetooth")
+    /// Why Bluetooth scope cameras cannot be found, or nil.
+    private(set) var bluetoothProblem: String?
 
+    private var networkHosts: [DiscoveredHost] = []
+    private var bluetoothHosts: [DiscoveredHost] = []
     @ObservationIgnored private var browser: RemoteBrowser?
     @ObservationIgnored private var browseTask: Task<Void, Never>?
+    @ObservationIgnored private var bluetoothBrowser: BluetoothBrowser?
+    @ObservationIgnored private var bluetoothTask: Task<Void, Never>?
+    @ObservationIgnored private var isBrowsing = false
     /// Reconnect automatically to the last scope camera, unless the user disconnected from it.
     @ObservationIgnored private var autoConnect = true
     @ObservationIgnored private let lastHostKey = "lastRemoteHost"
@@ -35,30 +45,76 @@ final class RemoteConnector {
     }
 
     func startBrowsing() {
-        guard browser == nil else { return }
-        let b = RemoteBrowser()
-        browser = b
-        let stream = b.hosts
-        b.start()
-        browseTask = Task { [weak self] in
-            for await found in stream {
-                self?.hostsChanged(found)
+        isBrowsing = true
+        if browser == nil {
+            let b = RemoteBrowser()
+            browser = b
+            let stream = b.hosts
+            b.start()
+            browseTask = Task { [weak self] in
+                for await found in stream {
+                    self?.networkHosts = found
+                    self?.hostsChanged()
+                }
             }
         }
+        updateBluetoothScan()
     }
 
     func stopBrowsing() {
+        isBrowsing = false
         browser?.stop()
         browser = nil
         browseTask?.cancel()
         browseTask = nil
+        stopBluetooth()
     }
 
-    private func hostsChanged(_ found: [DiscoveredHost]) {
-        hosts = found
+    func setSearchesBluetooth(_ on: Bool) {
+        searchesBluetooth = on
+        UserDefaults.standard.set(on, forKey: "searchBluetooth")
+        updateBluetoothScan()
+    }
+
+    /// Scanning takes radio time from a Bluetooth session, so it pauses while one is open.
+    private var bluetoothScanPaused: Bool {
+        session?.isBluetooth ?? false
+    }
+
+    private func updateBluetoothScan() {
+        if searchesBluetooth, isBrowsing, !bluetoothScanPaused { startBluetooth() } else { stopBluetooth(keepHosts: bluetoothScanPaused) }
+    }
+
+    private func startBluetooth() {
+        guard bluetoothBrowser == nil else { return }
+        let b = BluetoothBrowser()
+        bluetoothBrowser = b
+        let stream = b.snapshots
+        b.start()
+        bluetoothTask = Task { [weak self] in
+            for await snap in stream {
+                self?.bluetoothHosts = snap.hosts
+                self?.bluetoothProblem = snap.problem
+                self?.hostsChanged()
+            }
+        }
+    }
+
+    private func stopBluetooth(keepHosts: Bool = false) {
+        bluetoothBrowser?.stop()
+        bluetoothBrowser = nil
+        bluetoothTask?.cancel()
+        bluetoothTask = nil
+        if !keepHosts {
+            bluetoothHosts = []
+            bluetoothProblem = nil
+        }
+    }
+
+    private func hostsChanged() {
         if autoConnect, session == nil,
            let last = UserDefaults.standard.string(forKey: lastHostKey),
-           let host = found.first(where: { $0.name == last }) {
+           let host = hosts.first(where: { $0.id == last }) {
             connect(host)
         }
     }
@@ -70,12 +126,14 @@ final class RemoteConnector {
         s.onDisconnected = { [weak self, weak s] reason in
             guard let self, self.session === s else { return }
             self.session = nil
+            self.updateBluetoothScan()
             self.lastError = reason.map { "Disconnected: \($0)" } ?? "Disconnected from \(host.name)."
             // A version mismatch will not fix itself; anything else (WiFi blip, the iPhone
             // locked for a moment) is worth retrying until the user gives up.
             // A wrong PIN needs the user to try again, which shows a new PIN.
             let fatal = (reason?.contains("different version") ?? false) || reason == RemoteClient.wrongPINReason
-            if !fatal { self.startReconnecting(to: host.name) }
+                || BluetoothBrowser.isPermanentProblem(reason)
+            if !fatal { self.startReconnecting(to: host) }
         }
         s.onConnected = { [weak self, weak s] in
             guard let self, self.session === s else { return }
@@ -85,20 +143,21 @@ final class RemoteConnector {
             self.lastError = nil
         }
         session = s
-        UserDefaults.standard.set(host.name, forKey: lastHostKey)
+        updateBluetoothScan()
+        UserDefaults.standard.set(host.id, forKey: lastHostKey)
         s.connect()
     }
 
     /// Tries the same scope camera again every few seconds while it is (re)discovered.
-    private func startReconnecting(to name: String) {
+    private func startReconnecting(to target: DiscoveredHost) {
         reconnectTask?.cancel()
-        reconnectingTo = name
+        reconnectingTo = target
         reconnectTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Self.reconnectInterval))
-                guard let self, !Task.isCancelled, self.reconnectingTo == name else { return }
+                guard let self, !Task.isCancelled, self.reconnectingTo?.id == target.id else { return }
                 if self.session != nil { return }
-                if let host = self.hosts.first(where: { $0.name == name }) {
+                if let host = self.hosts.first(where: { $0.id == target.id }) {
                     self.connect(host) // on failure, onDisconnected starts the next round
                     return
                 }
@@ -122,6 +181,7 @@ final class RemoteConnector {
         let s = session
         session = nil
         s?.disconnect()
+        updateBluetoothScan()
         lastError = nil
     }
 }
@@ -138,7 +198,8 @@ public struct RemoteRootView: View {
                 PINEntryView(hostName: session.hostName, attemptsLeft: attemptsLeft,
                              onSubmit: { session.submitPIN($0) }, onCancel: { connector.disconnect() })
             } else if let session = connector.session, session.connection == .connected || connector.reconnectingTo == nil {
-                SessionView(surface: session, connectedTo: session.hostName, onDisconnect: { connector.disconnect() })
+                SessionView(surface: session, connectedTo: session.hostName + (session.isBluetooth ? " (Bluetooth)" : ""),
+                            onDisconnect: { connector.disconnect() })
             } else {
                 HostListView(connector: connector)
             }
@@ -212,12 +273,12 @@ struct HostListView: View {
 
     var body: some View {
         List {
-            if let name = connector.reconnectingTo {
+            if let target = connector.reconnectingTo {
                 Section {
                     HStack(spacing: 12) {
                         ProgressView()
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Reconnecting to \(name)…")
+                            Text("Reconnecting to \(target.name)\(target.isBluetooth ? " over Bluetooth" : "")…")
                             if let error = connector.lastError {
                                 Text(error).font(.caption).foregroundStyle(.secondaryText)
                             }
@@ -245,14 +306,32 @@ struct HostListView: View {
                         Button {
                             connector.connect(host)
                         } label: {
-                            Label(host.name, systemImage: "camera.viewfinder")
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(host.name)
+                                    Text(host.isBluetooth ? "Bluetooth" : "WiFi")
+                                        .font(.caption).foregroundStyle(.secondaryText)
+                                }
+                            } icon: {
+                                Image(systemName: host.isBluetooth ? "dot.radiowaves.left.and.right" : "wifi")
+                            }
                         }
                     }
                 }
             } header: {
                 Text("Scope Cameras")
             } footer: {
-                Text("On the iPhone at your telescope, open Collimation Buddy and choose Scope Camera. If the iPhone is connected to the SkyPortal WiFi, turn on its Personal Hotspot and join this device to it (SkyPortal accepts only one device).")
+                Text("On the iPhone at your telescope, open Collimation Buddy and choose Scope Camera. If the iPhone is connected to the SkyPortal WiFi, turn on its Personal Hotspot and join this device to it (SkyPortal accepts only one device), or use Bluetooth.")
+            }
+            Section {
+                Toggle(isOn: Binding(get: { connector.searchesBluetooth }, set: { connector.setSearchesBluetooth($0) })) {
+                    Label("Search over Bluetooth", systemImage: "dot.radiowaves.left.and.right")
+                }
+                if let problem = connector.bluetoothProblem {
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+            } footer: {
+                Text("Connects without WiFi when the iPhone has Allow Bluetooth Remotes on (Settings › Remote Control). Bluetooth is slower: the image is smaller and updates less often. Stay within about 10 m.")
             }
         }
         .navigationTitle("Connect")

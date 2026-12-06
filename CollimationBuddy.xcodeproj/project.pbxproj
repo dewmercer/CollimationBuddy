@@ -421,6 +421,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect an iPad or Mac to the iPhone at your telescope over Bluetooth.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -547,6 +548,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect an iPad or Mac to the iPhone at your telescope over Bluetooth.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

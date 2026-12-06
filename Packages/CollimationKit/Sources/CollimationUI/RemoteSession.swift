@@ -16,6 +16,8 @@ public final class RemoteSession: ControlSurface {
     }
 
     public let hostName: String
+    /// Connected over Bluetooth LE rather than the network.
+    public let isBluetooth: Bool
     public private(set) var connection: Connection = .connecting
 
     public private(set) var latestImage: LumaImage?
@@ -51,6 +53,7 @@ public final class RemoteSession: ControlSurface {
 
     public init(host: DiscoveredHost, deviceName: String) {
         hostName = host.name
+        isBluetooth = host.isBluetooth
         client = RemoteClient(host: host, deviceName: deviceName)
         statusMessage = "Connecting to \(host.name)…"
     }

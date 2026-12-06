@@ -273,3 +273,69 @@ struct PairingTests {
         #expect(Pairing.normalizedPIN(" 12-34 56") == "123456")
     }
 }
+
+struct BluetoothFramingTests {
+    @Test func packetsReassembleIntoTheOriginalMessages() throws {
+        let messages: [WireMessage] = [
+            .json(Data("{\"hello\":true}".utf8)),
+            .frame(header: Data("{\"id\":1}".utf8), image: Data((0..<5000).map { UInt8($0 % 251) })),
+        ]
+        let stream = messages.reduce(Data()) { $0 + WireCodec.encode($1) }
+        for maxLength in [2, 20, 182, 512] {
+            let packets = BLEFraming.packets(for: stream, maxLength: maxLength)
+            #expect(packets.allSatisfy { $0.count <= maxLength })
+            var reader = WireReader()
+            var got: [WireMessage] = []
+            for p in packets {
+                guard case .data(let bytes)? = BLEFraming.parse(p) else {
+                    Issue.record("not a data packet")
+                    return
+                }
+                got += try reader.append(bytes)
+            }
+            #expect(got == messages, "max length \(maxLength)")
+        }
+    }
+
+    @Test func closePacketCarriesTheReason() {
+        #expect(BLEFraming.parse(BLEFraming.closePacket("Wrong PIN", maxLength: 182)) == .close("Wrong PIN"))
+        #expect(BLEFraming.parse(BLEFraming.closePacket(nil, maxLength: 182)) == .close(nil))
+        #expect(BLEFraming.closePacket(String(repeating: "x", count: 100), maxLength: 20).count == 20)
+        #expect(BLEFraming.parse(Data()) == nil)
+        #expect(BLEFraming.parse(Data([7, 1])) == nil)
+    }
+
+    @Test func permanentProblemsAreRecognized() {
+        #expect(BluetoothBrowser.isPermanentProblem("Bluetooth is off."))
+        #expect(!BluetoothBrowser.isPermanentProblem("The Bluetooth connection was lost."))
+        #expect(!BluetoothBrowser.isPermanentProblem(nil))
+    }
+}
+
+struct LowBandwidthFrameTests {
+    @Test func smallFrameScalesBackAndStaysMeasurable() throws {
+        var s = StarRenderer.Defocused()
+        s.width = 1920; s.height = 1080
+        s.center = Point2(960, 540)
+        s.shadowOffset = Point2(8, -3)
+        let image = StarRenderer.render(s)
+        let full = try #require(ImageCodec.encodeJPEG(image))
+        let small = try #require(ImageCodec.encodeJPEG(image, quality: ImageCodec.lowBandwidthQuality,
+                                                         maxDimension: ImageCodec.lowBandwidthMaxDimension))
+        #expect(small.count * 3 < full.count, "small \(small.count) vs full \(full.count) bytes")
+        let shrunk = try #require(ImageCodec.decodeJPEG(small))
+        #expect(max(shrunk.width, shrunk.height) == ImageCodec.lowBandwidthMaxDimension)
+        // Restored to the camera's size, the star lands where the overlay expects it.
+        let restored = try #require(ImageCodec.decodeJPEG(small, width: 1920, height: 1080))
+        #expect(restored.width == 1920 && restored.height == 1080)
+        let r = RingAnalyzer.analyze(restored)
+        let center = try #require(r.starCenter)
+        #expect((center - s.center).length < 6, "center off by \((center - s.center).length) px")
+    }
+
+    @Test func rejectsAbsurdFrameSizes() {
+        let jpeg = ImageCodec.encodeJPEG(LumaImage(width: 8, height: 8, pixels: [UInt8](repeating: 0, count: 64)))!
+        #expect(ImageCodec.decodeJPEG(jpeg, width: 100_000, height: 100_000) == nil)
+        #expect(ImageCodec.decodeJPEG(jpeg, width: 0, height: 10) == nil)
+    }
+}

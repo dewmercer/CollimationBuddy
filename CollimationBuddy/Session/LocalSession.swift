@@ -28,6 +28,10 @@ final class LocalSession: ControlSurface {
     /// Remotes waiting to pair; their PINs are shown on screen.
     private(set) var pairingRequests: [PairingRequest] = []
     private(set) var pairedRemoteCount = PairingStore.pairedRemotes.pairedCount
+    /// Remotes may also connect over Bluetooth LE.
+    private(set) var allowsBluetoothRemotes = UserDefaults.standard.bool(forKey: Keys.bluetoothRemotes)
+    /// Why Bluetooth remotes cannot connect (e.g. Bluetooth is off), or nil.
+    private(set) var bluetoothProblem: String?
     private(set) var mount = MountState()
     private(set) var mountLog: [MountLogEntry] = []
     private(set) var tolerance: CollimationTolerance
@@ -75,6 +79,7 @@ final class LocalSession: ControlSurface {
         static let simulated = "useSimulatedStar"
         static let observingMode = "observingMode"
         static let calibrations = "screwCalibrations"
+        static let bluetoothRemotes = "bluetoothRemotes"
         static let soundCues = "soundCues"
         static let mountCalibration = "mountCalibration"
         static let jogRate = "mountJogRate"
@@ -186,6 +191,7 @@ final class LocalSession: ControlSurface {
         let host = RemoteHost(deviceName: UIDevice.current.name)
         remoteHost = host
         let events = host.events
+        host.setBluetoothEnabled(allowsBluetoothRemotes)
         host.start()
         remoteTask = Task { [weak self] in
             for await event in events {
@@ -197,6 +203,8 @@ final class LocalSession: ControlSurface {
                     self.remoteViewers = n
                 case .pairingRequested(let request):
                     self.pairingRequests.append(request)
+                case .bluetoothProblem(let problem):
+                    self.bluetoothProblem = problem
                 case .pairingEnded(let id):
                     self.pairingRequests.removeAll { $0.id == id }
                     self.pairedRemoteCount = PairingStore.pairedRemotes.pairedCount
@@ -208,6 +216,13 @@ final class LocalSession: ControlSurface {
                 self.publishState()
             }
         }
+    }
+
+    func setAllowsBluetoothRemotes(_ enabled: Bool) {
+        allowsBluetoothRemotes = enabled
+        UserDefaults.standard.set(enabled, forKey: Keys.bluetoothRemotes)
+        remoteHost?.setBluetoothEnabled(enabled)
+        if !enabled { bluetoothProblem = nil }
     }
 
     /// Unpairs every iPad and Mac; connected ones are disconnected and must enter a new PIN.
@@ -227,6 +242,7 @@ final class LocalSession: ControlSurface {
         remoteTask = nil
         remoteViewers = 0
         pairingRequests = []
+        bluetoothProblem = nil
     }
 
     private func publishState() {
