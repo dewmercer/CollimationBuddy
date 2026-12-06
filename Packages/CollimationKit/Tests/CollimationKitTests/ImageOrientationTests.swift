@@ -114,3 +114,29 @@ struct ImageOrientationTests {
         #expect(o.change(from: ImageOrientation(rotation: .none)) == .flipHorizontal)
     }
 }
+
+/// Why the simulated star keeps its own camera settings: it responds to them like a real
+/// camera, so a daytime telephoto setup saved from the real camera leaves it invisible.
+struct SimulatedStarSettingsTests {
+    static func firstFrame(_ settings: CameraSettings) async throws -> AnalysisResult {
+        let source = SyntheticFrameSource()
+        let started = try await source.start(settings: settings)
+        var frames = started.frames.makeAsyncIterator()
+        let frame = try #require(await frames.next())
+        await source.stop()
+        return RingAnalyzer.analyze(frame.image)
+    }
+
+    @Test func defaultSettingsShowTheStar() async throws {
+        let r = try await Self.firstFrame(.default)
+        #expect(r.starCenter != nil)
+        #expect(!r.quality.contains(.noStar))
+    }
+
+    @Test func savedDaytimeCameraSettingsWouldHideIt() async throws {
+        var s = CameraSettings()
+        s.lens = .telephoto; s.zoom = 1.15; s.lensPosition = 0.58
+        s.exposureDuration = 0.0133; s.iso = 207
+        #expect(try await Self.firstFrame(s).quality.contains(.noStar))
+    }
+}

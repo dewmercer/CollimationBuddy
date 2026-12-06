@@ -78,6 +78,11 @@ final class LocalSession: ControlSurface {
 
     private enum Keys {
         static let settings = "cameraSettings"
+        /// The simulated star keeps its own: real-camera settings (say, a short daytime exposure
+        /// on the telephoto lens) can leave it too dim to see, and its changes must not leak back.
+        static let simulatedSettings = "simulatedCameraSettings"
+
+        static func settings(simulated: Bool) -> String { simulated ? simulatedSettings : settings }
         static let autoExposure = "autoExposure"
         static let simulated = "useSimulatedStar"
         static let observingMode = "observingMode"
@@ -103,8 +108,7 @@ final class LocalSession: ControlSurface {
         usesSimulatedStar = simulated
         observingMode = defaults.string(forKey: Keys.observingMode).flatMap(ObservingMode.init) ?? .night
         autoExposure = defaults.object(forKey: Keys.autoExposure) as? Bool ?? true
-        cameraSettings = defaults.data(forKey: Keys.settings)
-            .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
+        cameraSettings = Self.savedSettings(simulated: simulated)
         soundCues = defaults.object(forKey: Keys.soundCues) as? Bool ?? true
         tolerance = defaults.string(forKey: Keys.tolerance).flatMap(CollimationTolerance.init) ?? .standard
         autoRecenter = defaults.object(forKey: Keys.autoRecenter) as? Bool ?? true
@@ -336,8 +340,12 @@ final class LocalSession: ControlSurface {
         }
         let wasRunning = runTask != nil
         stop()
+        persistSettings() // under the source being left
         usesSimulatedStar = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.simulated)
+        cameraSettings = Self.savedSettings(simulated: enabled)
+        cameraCapabilities = nil
+        coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
         if wasRunning { start() }
     }
@@ -680,7 +688,12 @@ final class LocalSession: ControlSurface {
 
     private func persistSettings() {
         if let data = try? JSONEncoder().encode(cameraSettings) {
-            UserDefaults.standard.set(data, forKey: Keys.settings)
+            UserDefaults.standard.set(data, forKey: Keys.settings(simulated: usesSimulatedStar))
         }
+    }
+
+    private static func savedSettings(simulated: Bool) -> CameraSettings {
+        UserDefaults.standard.data(forKey: Keys.settings(simulated: simulated))
+            .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
     }
 }
