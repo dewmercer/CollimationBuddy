@@ -210,10 +210,13 @@ struct PairingTests {
             return
         }
 
-        // Forgetting the remote brings the PIN back.
-        second.cancel()
-        _ = await hostEvents.next() // viewersChanged(0)
+        // Forgetting disconnects the remote, and the PIN is needed again.
         host.forgetPairedRemotes()
+        guard case .disconnected? = await secondEvents.next() else {
+            Issue.record("forgetting should disconnect the remote")
+            return
+        }
+        #expect(hostStore.pairedCount == 0)
         let third = RemoteClient(host: .local(port: port), deviceName: "iPad", pairing: remoteStore)
         var thirdEvents = third.events.makeAsyncIterator()
         third.start()

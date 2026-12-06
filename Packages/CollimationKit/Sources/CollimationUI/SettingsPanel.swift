@@ -13,8 +13,22 @@ public struct ChangeRoleAction: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
+/// Scope camera only: the remotes paired with this iPhone, and a way to forget them.
+public struct PairedDevicesAction: Equatable {
+    let count: Int
+    let forget: @MainActor () -> Void
+
+    public init(count: Int, forget: @escaping @MainActor () -> Void) {
+        self.count = count
+        self.forget = forget
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.count == rhs.count }
+}
+
 extension EnvironmentValues {
     @Entry public var changeRole: ChangeRoleAction? = nil
+    @Entry public var pairedDevices: PairedDevicesAction? = nil
 }
 
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
@@ -31,6 +45,8 @@ struct SettingsPanel<S: ControlSurface>: View {
     /// A viewing preference of this device, not of the session.
     @AppStorage("showStarInset") private var showStarInset = true
     @Environment(\.changeRole) private var changeRole
+    @Environment(\.pairedDevices) private var pairedDevices
+    @State private var confirmForget = false
 
     var body: some View {
         Form {
@@ -88,6 +104,28 @@ struct SettingsPanel<S: ControlSurface>: View {
             } footer: {
                 Text("Saves what the camera sees, about 3 frames a second, on the scope-camera iPhone in Files › On My iPhone › Collimation Buddy › Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
                     .foregroundStyle(.secondaryText)
+            }
+
+            if let pairedDevices {
+                Section {
+                    LabeledContent("Paired Devices", value: "\(pairedDevices.count)")
+                    Button(role: .destructive) {
+                        confirmForget = true
+                    } label: {
+                        Label("Forget Paired Devices", systemImage: "lock.rotation")
+                    }
+                    .disabled(pairedDevices.count == 0)
+                    .confirmationDialog("Forget all paired devices?", isPresented: $confirmForget, titleVisibility: .visible) {
+                        Button("Forget Paired Devices", role: .destructive) { pairedDevices.forget() }
+                    } message: {
+                        Text("Connected iPads and Macs will be disconnected and must enter a new PIN to connect again.")
+                    }
+                } header: {
+                    Text("Remote Control")
+                } footer: {
+                    Text("iPads and Macs that have entered this iPhone's PIN connect without one.")
+                        .foregroundStyle(.secondaryText)
+                }
             }
 
             Section {

@@ -16,6 +16,9 @@ struct ScopeCameraView: View {
                 }
             }
             .animation(.default, value: session.pairingRequests)
+            .environment(\.pairedDevices, PairedDevicesAction(count: session.pairedRemoteCount) { [session] in
+                session.forgetPairedRemotes()
+            })
             .onAppear {
                 session.activate()
                 UIApplication.shared.isIdleTimerDisabled = true
