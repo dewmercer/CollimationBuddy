@@ -38,9 +38,29 @@ public struct RemoteHostOptions: Equatable {
     }
 }
 
+/// Scope camera only: turning the camera image in 90° steps and mirroring it.
+public struct ImageOrientationOption: Equatable {
+    let orientation: ImageOrientation
+    let rotate: @MainActor () -> Void
+    let setFlipHorizontal: @MainActor (Bool) -> Void
+    let setFlipVertical: @MainActor (Bool) -> Void
+
+    public init(orientation: ImageOrientation, rotate: @escaping @MainActor () -> Void,
+                setFlipHorizontal: @escaping @MainActor (Bool) -> Void,
+                setFlipVertical: @escaping @MainActor (Bool) -> Void) {
+        self.orientation = orientation
+        self.rotate = rotate
+        self.setFlipHorizontal = setFlipHorizontal
+        self.setFlipVertical = setFlipVertical
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.orientation == rhs.orientation }
+}
+
 extension EnvironmentValues {
     @Entry public var changeRole: ChangeRoleAction? = nil
     @Entry public var remoteHostOptions: RemoteHostOptions? = nil
+    @Entry public var imageOrientation: ImageOrientationOption? = nil
 }
 
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
@@ -58,6 +78,7 @@ struct SettingsPanel<S: ControlSurface>: View {
     @AppStorage("showStarInset") private var showStarInset = true
     @Environment(\.changeRole) private var changeRole
     @Environment(\.remoteHostOptions) private var remoteHost
+    @Environment(\.imageOrientation) private var imageOrientation
     @State private var confirmForget = false
 
     var body: some View {
@@ -147,13 +168,34 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
 
             Section {
+                if let imageOrientation {
+                    Button {
+                        imageOrientation.rotate()
+                    } label: {
+                        LabeledContent {
+                            Text(imageOrientation.orientation.rotation.title).monospacedDigit()
+                        } label: {
+                            Label("Rotate Image 90°", systemImage: "rotate.right")
+                        }
+                    }
+                    Toggle(isOn: Binding(get: { imageOrientation.orientation.flipHorizontal },
+                                         set: { imageOrientation.setFlipHorizontal($0) })) {
+                        Label("Flip Left to Right", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    }
+                    Toggle(isOn: Binding(get: { imageOrientation.orientation.flipVertical },
+                                         set: { imageOrientation.setFlipVertical($0) })) {
+                        Label("Flip Top to Bottom", systemImage: "arrow.up.and.down.righttriangle.up.righttriangle.down")
+                    }
+                }
                 Toggle(isOn: $showStarInset) {
                     Label("Zoomed Star", systemImage: "plus.magnifyingglass")
                 }
             } header: {
                 Text("Display")
             } footer: {
-                Text("An enlarged view of the star in the corner of the image, on this device.")
+                Text(imageOrientation == nil
+                     ? "Zoomed Star shows an enlarged view of the star in the corner of the image, on this device."
+                     : "Rotate and flip the camera image to match what you see at the eyepiece (a star diagonal mirrors it). Applies here and on remotes; calibrations follow. Zoomed Star shows an enlarged view of the star in the corner of the image, on this device.")
                     .foregroundStyle(.secondaryText)
             }
 
