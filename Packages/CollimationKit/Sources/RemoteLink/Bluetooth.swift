@@ -1,15 +1,27 @@
 @preconcurrency import CoreBluetooth
 import Foundation
 
-/// Bluetooth LE transport. The scope camera is a GATT peripheral with one service; each
-/// remote (central) subscribes to `toRemote` and writes to `toHost`. Both directions carry
-/// the same byte stream as TCP, cut into packets (see `BLEFraming`).
+/// Bluetooth LE transport. The scope camera is a GATT peripheral with one service. A remote
+/// reads the `psm` characteristic and opens an L2CAP channel: a plain byte stream, much faster
+/// than GATT. If that fails it falls back to GATT: it subscribes to `toRemote` and writes to
+/// `toHost`, with the byte stream cut into packets (see `BLEFraming`). Either way the bytes
+/// are the same as over TCP.
 enum BLE {
     static let service = CBUUID(string: "D457472F-CAE8-4A7B-9C45-D1B3F2CAF924")
     /// Scope camera → remote (notify).
     static let toRemote = CBUUID(string: "AF77F52A-A39A-4DC1-8789-BA4A7D1E146E")
     /// Remote → scope camera (write).
     static let toHost = CBUUID(string: "66880927-E2F7-41C7-92E0-C0DB24AB0C24")
+    /// The L2CAP channel's PSM, UInt16 little-endian (Apple's standard characteristic for it).
+    static let psm = CBUUID(string: CBUUIDL2CAPPSMCharacteristicString)
+
+    static func encodePSM(_ psm: CBL2CAPPSM) -> Data { Data([UInt8(psm & 0xFF), UInt8(psm >> 8)]) }
+
+    static func decodePSM(_ data: Data?) -> CBL2CAPPSM? {
+        guard let data, data.count == 2 else { return nil }
+        let v = CBL2CAPPSM(data[data.startIndex]) | CBL2CAPPSM(data[data.startIndex + 1]) << 8
+        return v == 0 ? nil : v
+    }
 
     /// Shown when Bluetooth cannot be used; nil when it can (or is still starting).
     static func problem(_ state: CBManagerState) -> String? {
@@ -100,10 +112,10 @@ private struct Outbox {
 
 // MARK: - Scope camera (peripheral)
 
-/// Advertises the scope camera over Bluetooth LE and turns each subscribing remote into a link.
-/// All callbacks run on `queue`.
+/// Advertises the scope camera over Bluetooth LE and turns each remote that opens an L2CAP
+/// channel (or subscribes over GATT) into a link. All callbacks run on `queue`.
 final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sendable {
-    var onLink: ((BLEServerLink) -> Void)?
+    var onLink: ((WireTransport) -> Void)?
     /// A reason Bluetooth cannot be used, or nil.
     var onProblem: ((String?) -> Void)?
 
@@ -112,6 +124,8 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     private var manager: CBPeripheralManager?
     private var toRemote: CBMutableCharacteristic?
     private var links: [UUID: BLEServerLink] = [:]
+    /// Published L2CAP channel, nil until published (remotes use GATT meanwhile).
+    private var psm: CBL2CAPPSM?
 
     init(name: String, queue: DispatchQueue) {
         self.name = name
@@ -126,6 +140,8 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     func stop() {
         for link in links.values { link.peerGone(nil) }
         links.removeAll()
+        if let psm { manager?.unpublishL2CAPChannel(psm) }
+        psm = nil
         manager?.stopAdvertising()
         manager?.removeAllServices()
         manager?.delegate = nil
@@ -149,14 +165,17 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
             for link in links.values { link.peerGone(BLE.problem(peripheral.state) ?? "Bluetooth unavailable") }
             links.removeAll()
             toRemote = nil
+            psm = nil
             return
         }
         guard toRemote == nil else { return }
+        peripheral.publishL2CAPChannel(withEncryption: false)
         let out = CBMutableCharacteristic(type: BLE.toRemote, properties: [.notify], value: nil, permissions: [.readable])
         let incoming = CBMutableCharacteristic(type: BLE.toHost, properties: [.write, .writeWithoutResponse],
                                                value: nil, permissions: [.writeable])
+        let psmChar = CBMutableCharacteristic(type: BLE.psm, properties: [.read], value: nil, permissions: [.readable])
         let service = CBMutableService(type: BLE.service, primary: true)
-        service.characteristics = [out, incoming]
+        service.characteristics = [out, incoming, psmChar]
         toRemote = out
         peripheral.removeAllServices()
         peripheral.add(service)
@@ -196,6 +215,35 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
 
     func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) {
         for link in Array(links.values) { link.flush() }
+    }
+
+    // MARK: L2CAP
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didPublishL2CAPChannel PSM: CBL2CAPPSM, error: Error?) {
+        psm = error == nil ? PSM : nil // on failure remotes use GATT
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+        guard request.characteristic.uuid == BLE.psm, let psm else {
+            peripheral.respond(to: request, withResult: .attributeNotFound)
+            return
+        }
+        let value = BLE.encodePSM(psm)
+        guard request.offset <= value.count else {
+            peripheral.respond(to: request, withResult: .invalidOffset)
+            return
+        }
+        request.value = value.subdata(in: request.offset..<value.count)
+        peripheral.respond(to: request, withResult: .success)
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didOpen channel: CBL2CAPChannel?, error: Error?) {
+        guard let channel, error == nil, let input = channel.inputStream, let output = channel.outputStream else { return }
+        if let central = channel.peer as? CBCentral {
+            peripheral.setDesiredConnectionLatency(.low, for: central)
+        }
+        let stream = L2CAPStream(input: input, output: output, owner: channel, queue: queue)
+        onLink?(L2CAPLink(stream: stream, queue: queue))
     }
 }
 
@@ -389,10 +437,16 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
     private var toHost: CBCharacteristic?
+    private var toRemote: CBCharacteristic?
+    /// Set once the L2CAP channel is open; nil while connecting and on GATT.
+    private var stream: L2CAPStream?
     private var reader = WireReader()
     private var outbox = Outbox()
     private var closed = false
     private var timeout: DispatchWorkItem?
+
+    /// True once connected over an L2CAP channel (rather than GATT).
+    var usesL2CAP: Bool { stream != nil }
 
     init(peripheralID: UUID, queue: DispatchQueue) {
         self.peripheralID = peripheralID
@@ -408,6 +462,10 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
 
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !closed else { return }
+        if let stream {
+            stream.send(data, completion: completion)
+            return
+        }
         let max = peripheral?.maximumWriteValueLength(for: .withoutResponse) ?? 20
         outbox.append(BLEFraming.packets(for: data, maxLength: max), completion: completion)
         flush()
@@ -418,7 +476,11 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         closed = true
         timeout?.cancel()
         outbox.removeAll()
-        if let central, let peripheral {
+        if let stream, let central, let peripheral {
+            stream.close()
+            // Closing the channel tells the scope camera; then drop the radio link.
+            queue.asyncAfter(deadline: .now() + 0.5) { withExtendedLifetime(self) { central.cancelPeripheralConnection(peripheral) } }
+        } else if let central, let peripheral {
             // Say goodbye so the scope camera drops us even if iOS keeps the radio link up,
             // then disconnect once the write is acknowledged (or after a moment).
             if let toHost, peripheral.state == .connected {
@@ -482,7 +544,7 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
             close(error?.localizedDescription ?? "The scope camera is not accepting Bluetooth remotes.")
             return
         }
-        peripheral.discoverCharacteristics([BLE.toRemote, BLE.toHost], for: service)
+        peripheral.discoverCharacteristics([BLE.toRemote, BLE.toHost, BLE.psm], for: service)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
@@ -493,31 +555,74 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
             return
         }
         toHost = incoming
-        peripheral.setNotifyValue(true, for: out)
+        toRemote = out
+        if let psmChar = chars.first(where: { $0.uuid == BLE.psm }) {
+            peripheral.readValue(for: psmChar) // then open the L2CAP channel
+        } else {
+            useGATT()
+        }
+    }
+
+    /// Fallback when the L2CAP channel is unavailable.
+    private func useGATT() {
+        guard !closed, let peripheral, let toRemote else { return }
+        peripheral.setNotifyValue(true, for: toRemote)
+    }
+
+    private func ready() {
+        guard !closed else { return }
+        timeout?.cancel()
+        onReady?()
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didOpen channel: CBL2CAPChannel?, error: Error?) {
+        guard !closed else { return }
+        guard let channel, error == nil, let input = channel.inputStream, let output = channel.outputStream else {
+            useGATT()
+            return
+        }
+        let s = L2CAPStream(input: input, output: output, owner: channel, queue: queue)
+        s.onBytes = { [weak self] bytes in self?.receive(bytes) }
+        s.onClosed = { [weak self] reason in self?.close(reason ?? "The scope camera closed the connection.") }
+        stream = s
+        ready()
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard characteristic.uuid == BLE.toRemote else { return }
         if let error {
             close(error.localizedDescription)
-        } else if characteristic.isNotifying, !closed {
-            timeout?.cancel()
-            onReady?()
+        } else if characteristic.isNotifying {
+            ready()
+        }
+    }
+
+    private func receive(_ bytes: Data) {
+        guard !closed else { return }
+        do {
+            for m in try reader.append(bytes) {
+                onMessage?(m)
+                if closed { return }
+            }
+        } catch {
+            close("Received malformed data")
         }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard !closed, characteristic.uuid == BLE.toRemote, let value = characteristic.value else { return }
+        guard !closed else { return }
+        if characteristic.uuid == BLE.psm {
+            if error == nil, stream == nil, let psm = BLE.decodePSM(characteristic.value) {
+                peripheral.openL2CAPChannel(psm)
+            } else {
+                useGATT()
+            }
+            return
+        }
+        guard characteristic.uuid == BLE.toRemote, let value = characteristic.value else { return }
         switch BLEFraming.parse(value) {
         case .data(let bytes):
-            do {
-                for m in try reader.append(bytes) {
-                    onMessage?(m)
-                    if closed { return }
-                }
-            } catch {
-                close("Received malformed data")
-            }
+            receive(bytes)
         case .close(let reason):
             close(reason ?? "The scope camera closed the connection.")
         case nil:

@@ -339,3 +339,104 @@ struct LowBandwidthFrameTests {
         #expect(ImageCodec.decodeJPEG(jpeg, width: 0, height: 10) == nil)
     }
 }
+
+/// L2CAP links over in-memory stream pairs (the same code path as a Bluetooth channel).
+struct L2CAPLinkTests {
+    /// Two connected stream ends, like the two sides of an L2CAP channel.
+    static func pipe(bufferSize: Int = 4096) -> ((InputStream, OutputStream), (InputStream, OutputStream)) {
+        var aIn: InputStream?, bOut: OutputStream?, bIn: InputStream?, aOut: OutputStream?
+        Stream.getBoundStreams(withBufferSize: bufferSize, inputStream: &aIn, outputStream: &bOut)
+        Stream.getBoundStreams(withBufferSize: bufferSize, inputStream: &bIn, outputStream: &aOut)
+        return ((aIn!, aOut!), (bIn!, bOut!))
+    }
+
+    final class Box: @unchecked Sendable { var streams: (InputStream, OutputStream) ; init(_ s: (InputStream, OutputStream)) { streams = s } }
+
+    @Test func messagesFlowBothWaysAndCloseIsNoticed() async throws {
+        let (a, b) = Self.pipe()
+        let qa = DispatchQueue(label: "a"), qb = DispatchQueue(label: "b")
+        let linkA = L2CAPLink(stream: L2CAPStream(input: a.0, output: a.1, owner: nil, queue: qa), queue: qa)
+        let linkB = L2CAPLink(stream: L2CAPStream(input: b.0, output: b.1, owner: nil, queue: qb), queue: qb)
+        let (events, cont) = AsyncStream.makeStream(of: String.self)
+        qb.sync {
+            linkB.onMessage = { m in
+                if case .frame(_, let image) = m { cont.yield("frame \(image.count)") }
+                if case .json(let d) = m { cont.yield(String(decoding: d, as: UTF8.self)) }
+            }
+            linkB.onClose = { _ in cont.yield("closed") }
+        }
+        qa.sync {
+            linkA.onMessage = { m in if case .json(let d) = m { cont.yield("A got " + String(decoding: d, as: UTF8.self)) } }
+            linkA.start(); linkB.start()
+            // Larger than the stream buffer, so it goes out in many writes.
+            let big = Data((0..<200_000).map { UInt8($0 % 253) })
+            linkA.send(WireCodec.encode(.json(Data("hello".utf8))), completion: nil)
+            linkA.send(WireCodec.encode(.frame(header: Data("{}".utf8), image: big))) { cont.yield("sent") }
+        }
+        qb.sync { linkB.send(WireCodec.encode(.json(Data("reply".utf8))), completion: nil) }
+
+        var got: [String] = []
+        for await e in events {
+            got.append(e)
+            if got.count == 4 { break }
+        }
+        #expect(Set(got) == ["hello", "frame 200000", "sent", "A got reply"])
+        #expect(got.firstIndex(of: "hello")! < got.firstIndex(of: "frame 200000")!)
+
+        qa.sync { linkA.close(nil) }
+        for await e in events where e == "closed" { break }
+    }
+
+    @Test func pairingAndSmallFramesOverL2CAP() async throws {
+        let (a, b) = Self.pipe(bufferSize: 2048)
+        let hostSide = Box(a)
+        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        var hostEvents = host.events.makeAsyncIterator()
+        host.attach { q in
+            L2CAPLink(stream: L2CAPStream(input: hostSide.streams.0, output: hostSide.streams.1, owner: nil, queue: q), queue: q)
+        }
+        let client = RemoteClient(deviceName: "iPad", pairing: .inMemory()) { q in
+            L2CAPLink(stream: L2CAPStream(input: b.0, output: b.1, owner: nil, queue: q), queue: q)
+        }
+        var events = client.events.makeAsyncIterator()
+        client.start()
+
+        guard case .pairingRequested(let request)? = await hostEvents.next(),
+              case .pinRequired? = await events.next() else {
+            Issue.record("expected a PIN request")
+            return
+        }
+        client.submitPIN(request.pin)
+        guard case .connected? = await events.next() else {
+            Issue.record("pairing over L2CAP failed")
+            return
+        }
+
+        var s = StarRenderer.Defocused()
+        s.width = 1920; s.height = 1080
+        s.center = Point2(900, 500)
+        let image = StarRenderer.render(s)
+        host.publish(frame: image, result: RingAnalyzer.analyze(image))
+        guard case .frame(let received, let header)? = await events.next() else {
+            Issue.record("no frame")
+            return
+        }
+        // Sent small, restored to the camera's size.
+        #expect(received.width == 1920 && received.height == 1080)
+        #expect(header.width == 1920)
+
+        // A burst of states is coalesced: far fewer arrive than were published.
+        for k in 0..<50 {
+            var st = MessageCodingTests.state
+            st.framesPerSecond = Double(k)
+            host.publish(state: st)
+        }
+        var lastFPS = -1.0, count = 0
+        while lastFPS != 49, let e = await events.next() {
+            if case .state(let st) = e { lastFPS = st.framesPerSecond; count += 1 }
+        }
+        #expect(count < 10, "\(count) states arrived")
+        client.cancel()
+        host.stop()
+    }
+}
