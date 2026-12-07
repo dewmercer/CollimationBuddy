@@ -42,6 +42,7 @@ public final class RemoteSession: ControlSurface {
     public private(set) var recordedFrames: Int?
     public private(set) var autoRecenter = true
     public private(set) var focus: FocusReading?
+    public private(set) var seeing: SeeingReading?
     public private(set) var starGuide = StarGuideState()
 
     /// Called once when the connection ends.
@@ -132,6 +133,7 @@ public final class RemoteSession: ControlSurface {
         recordedFrames = s.recordedFrames
         autoRecenter = s.autoRecenter
         focus = s.focus
+        seeing = s.seeing
         starGuide = s.starGuide
         if !s.isCapturing {
             latestImage = nil
@@ -274,7 +276,8 @@ extension ControlSurface {
             guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers,
             mount: mount, mountLog: Array(mountLog.suffix(40)),
             tolerance: tolerance, recordedFrames: recordedFrames,
-            autoRecenter: autoRecenter, focus: focus, starGuide: starGuide
+            autoRecenter: autoRecenter, focus: focus, starGuide: starGuide,
+            seeing: seeing
         )
     }
 }

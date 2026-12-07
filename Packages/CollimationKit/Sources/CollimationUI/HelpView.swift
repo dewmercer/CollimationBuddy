@@ -66,6 +66,12 @@ struct HelpTopic: Identifiable {
             "The yellow arrow on the image points toward the thin side of the ring. It turns green, and the app chimes, when the scope stays collimated for 3 seconds.",
             "**Tolerance** in Settings sets how close counts as collimated. Strict asks for more; Relaxed suits nights of poor seeing.",
         ]),
+        HelpTopic(title: "Seeing", systemImage: "wind", paragraphs: [
+            "Unsteady air makes the star's pattern shimmer, so each frame's measurement wobbles. Next to the steadiness bar, **Seeing** rates that wobble against the tolerance you chose: **Good**, **Fair** or **Poor**. It takes a few seconds to appear, and starts over when you change mode or zoom.",
+            "**Good**: the reading settles quickly. **Fair**: it settles, but slowly; wait a little longer before each adjustment. **Poor**: the wobble is bigger than the tolerance, so the reading can't tell whether the scope is collimated that closely.",
+            "In Fine mode, poor seeing means Fine won't settle tonight: finish in Coarse, or come back on a steadier night. In Coarse mode, wait for the air to calm, or choose Relaxed tolerance.",
+            "Turning a screw doesn't count as bad seeing: the rating looks only at the fast frame-to-frame wobble. Seeing is usually better later in the night, with the star high in the sky, and once the telescope has cooled; a tube that is still cooling also makes the pattern shimmer.",
+        ]),
         HelpTopic(title: "Moving the Telescope", systemImage: "move.3d", paragraphs: [
             "With a **SkyPortal WiFi module**, the app can move the scope. Set SkyPortal to Direct mode, join the scope-camera iPhone to its WiFi, and tap the arrows button, then **Connect**.",
             "Hold an arrow, on the image or in the Mount panel, to move the scope; let go to stop. **Calibrate Mount** moves each axis briefly to learn which way the star moves, so afterwards each arrow moves the star that way on screen, and **Recenter** brings the star back to the middle.",

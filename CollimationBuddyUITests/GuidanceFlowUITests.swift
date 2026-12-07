@@ -7,6 +7,20 @@ final class GuidanceFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The simulated star's air is steady, so the seeing badge settles on Good.
+    @MainActor
+    func testSeeingRatesTheSimulatedStar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let badge = app.descendants(matching: .any)["seeingBadge"].firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 30), "Seeing should be rated after a few seconds of frames")
+        XCTAssertEqual(badge.label, "Seeing Good")
+        XCTAssertFalse(app.descendants(matching: .any)["seeingAdvice"].exists, "Good seeing needs no advice")
+        snapshot(app, "seeing-good")
+    }
+
     @MainActor
     func testCalibrateAndCollimateSimulatedStar() throws {
         let app = XCUIApplication()

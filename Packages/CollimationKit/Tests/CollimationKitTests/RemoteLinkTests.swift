@@ -54,6 +54,17 @@ struct MessageCodingTests {
         #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
     }
 
+    @Test func seeingRoundTripsAndIsOptional() throws {
+        var s = Self.state
+        s.seeing = SeeingReading(mode: .coarse, rating: .fair, scatter: 0.012, ratio: 0.8)
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+        // State from a scope camera that doesn't send seeing still decodes.
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as? [String: Any])
+        json["seeing"] = nil
+        let decoded = try JSONDecoder().decode(SessionState.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.seeing == nil)
+    }
+
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [
             .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),

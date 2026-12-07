@@ -90,6 +90,8 @@ public protocol ControlSurface: AnyObject, Observable {
     var focus: FocusReading? { get }
     /// Forgets the best focus (e.g. after the seeing changed).
     func resetFocus()
+    /// How steady the air is, rated against the current threshold; nil until measured.
+    var seeing: SeeingReading? { get }
 
     // MARK: Star guide
 

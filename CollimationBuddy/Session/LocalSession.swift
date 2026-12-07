@@ -38,6 +38,7 @@ final class LocalSession: ControlSurface {
     private(set) var recordedFrames: Int?
     private(set) var autoRecenter: Bool
     private(set) var focus: FocusReading?
+    private(set) var seeing: SeeingReading?
     /// Stars to collimate on; see LocalSession+Stars.swift.
     var starGuide = StarGuideState()
     @ObservationIgnored var pointing = PointingModel()
@@ -74,6 +75,7 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var lastSavedMountCalibration: MountCalibration?
     @ObservationIgnored private var recorder: FrameRecorder?
     @ObservationIgnored private var focusTracker = FocusTracker()
+    @ObservationIgnored private var seeingMonitor = SeeingMonitor()
 
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
@@ -206,6 +208,7 @@ final class LocalSession: ControlSurface {
         estimate = nil
         detector.reset()
         resetFocus()
+        resetSeeing()
         framesPerSecond = 0
         lastFrameTime = nil
         guidance = makeGuidance()
@@ -290,6 +293,7 @@ final class LocalSession: ControlSurface {
         calibrator = nil // calibrations are per mode
         guidance = makeGuidance()
         resetFocus()
+        resetSeeing()
     }
 
     func setObservingMode(_ mode: ObservingMode) {
@@ -307,6 +311,7 @@ final class LocalSession: ControlSurface {
         if opticsChanged {
             estimator.reset() // pixel scale changed
             resetFocus()
+            resetSeeing()
         }
         cameraSettings = s
         if opticsChanged { coordinator.refreshCalibrationState() }
@@ -396,6 +401,11 @@ final class LocalSession: ControlSurface {
     func resetFocus() {
         focusTracker.reset()
         focus = nil
+    }
+
+    private func resetSeeing() {
+        seeingMonitor.reset()
+        seeing = nil
     }
 
     /// Collimating with screw guidance (the wizard, or calibrated instructions), not yet done.
@@ -666,6 +676,10 @@ final class LocalSession: ControlSurface {
             focusTracker.add(hfr)
             focus = focusTracker.reading
         }
+        if mount.activity == .idle { // a moving scope smears the pattern
+            seeingMonitor.add(result, time: frame.timestamp)
+        }
+        seeing = seeingMonitor.reading(threshold: CollimationThresholds.threshold(for: mode, tolerance: tolerance))
         record(image, result)
 
         let now = Date()
