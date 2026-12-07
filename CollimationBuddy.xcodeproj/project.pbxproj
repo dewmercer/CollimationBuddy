@@ -439,7 +439,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddy;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -455,7 +455,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyUITests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CollimationBuddy;
@@ -539,7 +539,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyUITests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CollimationBuddy;
@@ -569,7 +569,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddy;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -589,7 +589,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyMac;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyMac;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
 			};
@@ -609,7 +609,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.dewmercer.CollimationBuddyMac;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyMac;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
 			};
