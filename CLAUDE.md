@@ -1,0 +1,19 @@
+# CLAUDE.md
+
+Collimation Buddy: an iOS/macOS app that guides SCT collimation from an iPhone at the eyepiece, with an iPad, Mac or second iPhone as a remote. See README.md for features, layout and tools.
+
+## Build and test
+
+- Package tests (fast, run these first): `cd Packages/CollimationKit && swift test`
+- Apps: schemes `CollimationBuddy` (iOS) and `CollimationBuddyMac`. Build with `xcodebuild -project CollimationBuddy.xcodeproj -scheme <scheme> -destination 'generic/platform=iOS Simulator'` (or `'platform=macOS'`).
+- UI tests: `xcodebuild test -scheme CollimationBuddy -destination 'platform=iOS Simulator,name=iPhone 17'`. They use a simulated star and mount (launch args `-uiTestReset -appRole scopeCamera -useSimulatedStar YES`). RemoteFlow and SidebarLayout skip themselves on iPhone; run the iPad Pro 11" simulator for those.
+- `project.yml` is the source of truth: run `xcodegen generate` after changing it, never edit the `.xcodeproj` by hand. New files inside `Packages/CollimationKit` need no regeneration.
+- SourceKit often shows stale "no such module" or "no member" errors; trust the compiler output.
+
+## Conventions
+
+- Logic goes in `CollimationCore` / `CelestronAUX` with Swift Testing tests; views in `CollimationUI` are shared by iOS and macOS. Both `LocalSession` (iPhone) and `RemoteSession` implement `ControlSurface`, so a new piece of state is added to `ControlSurface`, `SessionState` (in `RemoteLink/Messages.swift`) and both sessions.
+- New `SessionState` fields are optional or have defaults. Raise `RemoteLink.protocolVersion` when old and new builds can't talk to each other.
+- Mount tests run in virtual time (`VirtualMountClock`); don't add real sleeps.
+- When a feature changes what the user sees, update the matching topic in `CollimationUI/HelpView.swift`, in the same plain, instruction-like style.
+- Commits: one feature per commit on a `feature/<slug>` branch, merged into `main` with `--no-ff -m "Merge feature/<slug>"`. Commit subjects are short imperative sentences ("Rate the seeing live").
