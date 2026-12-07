@@ -129,7 +129,7 @@ final class TappedLink: WireTransport, @unchecked Sendable {
             inbox = []
             waiting.forEach(deliver)
             // Ready once both ends exist (the host speaks first).
-            func whenPaired() {
+            @Sendable func whenPaired() {
                 if pair.other(index) != nil { onReady?() } else { queue.asyncAfter(deadline: .now() + 0.005, execute: whenPaired) }
             }
             whenPaired()

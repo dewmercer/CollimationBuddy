@@ -66,11 +66,18 @@ struct HelpTopic: Identifiable {
             "The yellow arrow on the image points toward the thin side of the ring. It turns green, and the app chimes, when the scope stays collimated for 3 seconds.",
             "**Tolerance** in Settings sets how close counts as collimated. Strict asks for more; Relaxed suits nights of poor seeing.",
         ]),
+        HelpTopic(title: "Seeing", systemImage: "wind", paragraphs: [
+            "Unsteady air makes the star's pattern shimmer, so each frame's measurement wobbles. Next to the steadiness bar, **Seeing** rates that wobble against the tolerance you chose: **Good**, **Fair** or **Poor**. It takes a few seconds to appear, and starts over when you change mode or zoom.",
+            "**Good**: the reading settles quickly. **Fair**: it settles, but slowly; wait a little longer before each adjustment. **Poor**: the wobble is bigger than the tolerance, so the reading can't tell whether the scope is collimated that closely.",
+            "In Fine mode, poor seeing means Fine won't settle tonight: finish in Coarse, or come back on a steadier night. In Coarse mode, wait for the air to calm, or choose Relaxed tolerance.",
+            "Turning a screw doesn't count as bad seeing: the rating looks only at the fast frame-to-frame wobble. Seeing is usually better later in the night, with the star high in the sky, and once the telescope has cooled; a tube that is still cooling also makes the pattern shimmer.",
+        ]),
         HelpTopic(title: "Moving the Telescope", systemImage: "move.3d", paragraphs: [
             "With a **SkyPortal WiFi module**, the app can move the scope. Set SkyPortal to Direct mode, join the scope-camera iPhone to its WiFi, and tap the arrows button, then **Connect**.",
             "Hold an arrow, on the image or in the Mount panel, to move the scope; let go to stop. **Calibrate Mount** moves each axis briefly to learn which way the star moves, so afterwards each arrow moves the star that way on screen, and **Recenter** brings the star back to the middle.",
             "**Keep Centered** recenters automatically when the star drifts, which helps when the mount isn't tracking.",
             "If the star drifts out of view by an edge, Keep Centered waits a few seconds, then looks for it: first just past that edge, then in widening squares around it. **Recenter** does the same when the star isn't in view. If it isn't found nearby, the scope goes back to where it started. A star that disappears from the middle of the view is more likely hidden by a cloud or a hand, so the app doesn't go looking for it.",
+            "**Find a Star to Collimate On** in the Mount panel lists bright single stars that are up now, between the lowest and highest altitudes you set (20° and 70° to start), from the scope-camera iPhone's location. To let the app point the telescope, first sync: put one of the stars in the camera's view (the hand control's GOTO is quickest) and tap **Sync**. Then tap **Go** on any star. The mount slews, and if it is calibrated, recenters or searches for the star. Sync on a second star in another part of the sky to confirm which way each motor turns. Slewing assumes the telescope is aligned and level; stay with it while it moves. It is off while the Sun is up.",
             "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
         ]),
         HelpTopic(title: "Using a Remote", systemImage: "ipad.and.iphone", paragraphs: [

@@ -44,6 +44,27 @@ struct MessageCodingTests {
         soundCues: true, isCapturing: true, remoteViewers: 1
     )
 
+    @Test func starGuideStateRoundTrips() throws {
+        var s = Self.state
+        s.starGuide.location = GeoLocation(latitude: 51.5, longitude: -0.1)
+        s.starGuide.suggestions = [StarSuggestion(name: "Vega", constellation: "Lyra", magnitude: 0,
+                                                  position: Horizontal(azimuth: 290, altitude: 60), note: "n")]
+        s.starGuide.syncedStars = ["Capella"]
+        s.mount.activity = .slewing("Vega")
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+    }
+
+    @Test func seeingRoundTripsAndIsOptional() throws {
+        var s = Self.state
+        s.seeing = SeeingReading(mode: .coarse, rating: .fair, scatter: 0.012, ratio: 0.8)
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+        // State from a scope camera that doesn't send seeing still decodes.
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as? [String: Any])
+        json["seeing"] = nil
+        let decoded = try JSONDecoder().decode(SessionState.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.seeing == nil)
+    }
+
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [
             .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),
@@ -61,6 +82,7 @@ struct MessageCodingTests {
             .setCameraSettings(.default), .setAutoExposure(false), .setUsesSimulatedStar(true),
             .startScrewCalibration, .confirmScrewTurned, .cancelScrewCalibration, .clearScrewCalibration,
             .setSoundCues(false), .simulateScrewTurn(ScrewInstruction(screw: .a, turns: 0.125)),
+            .setStarAltitudes(min: 25, max: 65), .syncOnStar("Vega"), .slewToStar("Deneb"), .clearStarSyncs, .updateLocation,
         ]
         for c in commands {
             #expect(try JSONDecoder().decode(RemoteCommand.self, from: JSONEncoder().encode(c)) == c)

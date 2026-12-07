@@ -55,6 +55,8 @@ public final class MountCoordinator {
         public var searchStep = 0.6
         /// Square rings tried around the first guess: 2 rings = 24 places.
         public var searchRings = 2
+        /// A slew to a star gives up (and stops) after this long.
+        public var slewTimeout: Double = 180
         /// Seconds between heartbeat pings while idle (detects a silent WiFi drop); nil = none.
         public var heartbeat: Double? = 3
         /// Missed heartbeats in a row that count as a lost connection.
@@ -565,6 +567,59 @@ public final class MountCoordinator {
             }
         }
         throw AutomationError("Could not center the star in \(tuning.maxIterations) moves.")
+    }
+
+    // MARK: Slewing to a star
+
+    /// The axis positions now (fractions of a turn), or nil when they cannot be read.
+    public func axisPositions() async -> [MountAxis: Double]? {
+        guard let controller, state.connection.isConnected else { return nil }
+        do {
+            let p = try await controller.positions()
+            return MountAxis.allCases.allSatisfy { p[$0] != nil } ? p : nil
+        } catch {
+            state.message = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Turns both axes to the positions (fractions of a turn), then puts the star in the
+    /// middle with the camera: recentering when it is in view, searching when it is not
+    /// (both need the mount calibration).
+    public func slew(to positions: [MountAxis: Double], name: String) {
+        run { [weak self] in try await self?.runSlew(positions, name: name) }
+    }
+
+    private func runSlew(_ positions: [MountAxis: Double], name: String) async throws {
+        guard let controller else { throw MountError.notConnected }
+        state.activity = .slewing(name)
+        do {
+            for axis in MountAxis.allCases {
+                guard let p = positions[axis] else { continue }
+                try await controller.goto(axis, position: p)
+            }
+            let start = clock.now
+            while true {
+                try await clock.sleep(0.5)
+                var done = true
+                for axis in MountAxis.allCases where !(try await controller.isSlewDone(axis)) { done = false }
+                if done { break }
+                if clock.now - start > tuning.slewTimeout {
+                    throw AutomationError("The mount did not reach \(name). Check nothing is in its way.")
+                }
+            }
+        } catch {
+            await controller.stopAll() // a goto keeps going on its own unless stopped
+            throw error
+        }
+        append(MountLogEntry(id: 0, kind: .info, text: "Arrived at \(name)"))
+        try await clock.sleep(tuning.settle)
+        // The old sighting says nothing about the new star; search around where we arrived.
+        if let f = lastFix { lastFix = StarFix(offset: .zero, frameWidth: f.frameWidth, frameHeight: f.frameHeight) }
+        if state.isCalibrated, lastFix != nil {
+            try await runRecenter()
+        }
+        state.message = "Arrived at \(name)."
     }
 
     // MARK: Search

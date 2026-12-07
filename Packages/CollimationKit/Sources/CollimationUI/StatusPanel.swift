@@ -13,10 +13,13 @@ public struct StatusPanel: View {
     var tolerance: CollimationTolerance
     /// Frames saved so far while recording, nil when not recording.
     var recordedFrames: Int?
+    var seeing: SeeingReading?
 
     public init(mode: AnalysisMode, result: AnalysisResult?, estimate: RollingEstimator.Estimate?,
                 framesPerSecond: Double, message: String?, isCollimated: Bool = false, remoteViewers: Int = 0,
-                tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil) {
+                tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
+                seeing: SeeingReading? = nil) {
+        self.seeing = seeing
         self.tolerance = tolerance
         self.recordedFrames = recordedFrames
         self.mode = mode
@@ -58,6 +61,12 @@ public struct StatusPanel: View {
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
+            if let advice = currentSeeing?.advice {
+                Label(advice, systemImage: "wind")
+                    .font(.callout)
+                    .foregroundStyle(currentSeeing?.rating == .poor ? .orange : .secondaryText)
+                    .accessibilityIdentifier("seeingAdvice")
+            }
             ForEach(warnings, id: \.self) { w in
                 Label(w, systemImage: "exclamationmark.circle")
                     .font(.callout)
@@ -85,16 +94,26 @@ public struct StatusPanel: View {
                         Text(label).font(.headline).foregroundStyle(.green)
                     }
                 }
-                ProgressView(value: e.confidence) {
-                    Text("Steadiness").font(.caption2).foregroundStyle(.secondaryText)
+                HStack(alignment: .bottom, spacing: 12) {
+                    ProgressView(value: e.confidence) {
+                        Text("Steadiness").font(.caption2).foregroundStyle(.secondaryText)
+                    }
+                    .tint(e.confidence > 0.5 ? .green : .orange)
+                    .frame(maxWidth: 180)
+                    if let s = currentSeeing {
+                        SeeingBadge(rating: s.rating)
+                    }
                 }
-                .tint(e.confidence > 0.5 ? .green : .orange)
-                .frame(maxWidth: 180)
             }
         } else {
             Text(result == nil ? "Waiting for frames…" : "Looking for a star…")
                 .font(.headline)
         }
+    }
+
+    /// The seeing for the mode on screen (nil while switching modes).
+    private var currentSeeing: SeeingReading? {
+        seeing.flatMap { $0.mode == mode ? $0 : nil }
     }
 
     private var warnings: [String] {
@@ -107,5 +126,33 @@ public struct StatusPanel: View {
         if q.contains(.ratioImplausible) { w.append("This doesn't look like a defocused SCT star.") }
         if q.contains(.poorFit) { w.append("Unsteady image (seeing or clouds).") }
         return w
+    }
+}
+
+/// "Seeing: Good" in a colored capsule.
+struct SeeingBadge: View {
+    var rating: SeeingRating
+
+    var body: some View {
+        Text("Seeing: \(rating.title)")
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(color.opacity(0.25), in: Capsule())
+            .overlay(Capsule().strokeBorder(color.opacity(0.7), lineWidth: 1))
+            .foregroundStyle(color)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Seeing \(rating.title)")
+            .accessibilityIdentifier("seeingBadge")
+    }
+
+    private var color: Color {
+        switch rating {
+        case .good: .green
+        case .fair: .yellow
+        case .poor: .orange
+        }
     }
 }

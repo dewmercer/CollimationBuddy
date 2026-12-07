@@ -7,6 +7,20 @@ final class GuidanceFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// The simulated star's air is steady, so the seeing badge settles on Good.
+    @MainActor
+    func testSeeingRatesTheSimulatedStar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let badge = app.descendants(matching: .any)["seeingBadge"].firstMatch
+        XCTAssertTrue(badge.waitForExistence(timeout: 30), "Seeing should be rated after a few seconds of frames")
+        XCTAssertEqual(badge.label, "Seeing Good")
+        XCTAssertFalse(app.descendants(matching: .any)["seeingAdvice"].exists, "Good seeing needs no advice")
+        snapshot(app, "seeing-good")
+    }
+
     @MainActor
     func testCalibrateAndCollimateSimulatedStar() throws {
         let app = XCUIApplication()
@@ -32,8 +46,13 @@ final class GuidanceFlowUITests: XCTestCase {
         XCTAssertTrue(apply.waitForExistence(timeout: 90), "Instructions should appear after calibration")
         snapshot(app, "3-instructions")
         for _ in 0..<12 where !collimated.exists {
+            // Apply disappears while the reading re-measures, so tap where it was rather than
+            // the element itself (which fails if it vanished after being found).
             if apply.waitForExistence(timeout: 20) {
-                apply.tap()
+                let frame = apply.frame
+                app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+                    .tap()
             }
         }
         XCTAssertTrue(collimated.waitForExistence(timeout: 60), "Should reach Collimated")

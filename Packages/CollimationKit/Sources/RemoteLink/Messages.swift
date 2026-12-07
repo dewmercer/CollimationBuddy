@@ -55,6 +55,10 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var autoRecenter: Bool
     /// Fine mode focus helper.
     public var focus: FocusReading?
+    /// How steady the air is, from the frame-to-frame wobble of the measurement.
+    public var seeing: SeeingReading?
+    /// Stars to collimate on, and going to them.
+    public var starGuide: StarGuideState
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
@@ -63,8 +67,11 @@ public struct SessionState: Codable, Sendable, Equatable {
         guidance: GuidanceState, soundCues: Bool, isCapturing: Bool, remoteViewers: Int,
         mount: MountState = MountState(), mountLog: [MountLogEntry] = [],
         tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
-        autoRecenter: Bool = true, focus: FocusReading? = nil
+        autoRecenter: Bool = true, focus: FocusReading? = nil, starGuide: StarGuideState = StarGuideState(),
+        seeing: SeeingReading? = nil
     ) {
+        self.seeing = seeing
+        self.starGuide = starGuide
         self.autoRecenter = autoRecenter
         self.focus = focus
         self.tolerance = tolerance
@@ -130,6 +137,12 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case setRecording(Bool)
     case setAutoRecenter(Bool)
     case resetFocus
+    // Star guide
+    case setStarAltitudes(min: Double, max: Double)
+    case syncOnStar(String)
+    case slewToStar(String)
+    case clearStarSyncs
+    case updateLocation
 }
 
 /// Metadata sent with each JPEG frame.

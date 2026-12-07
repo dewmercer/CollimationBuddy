@@ -30,7 +30,7 @@ final class MountFlowUITests: XCTestCase {
         let calibrate = app.buttons["Calibrate Mount"]
         reveal(calibrate, in: app)
         calibrate.tap()
-        let calibrated = app.staticTexts["Mount calibrated."]
+        let calibrated = app.buttons["Recalibrate Mount"]
         XCTAssertTrue(calibrated.waitForExistence(timeout: 120), "Calibration should finish")
         snapshot(app, "2-calibrated")
 
@@ -54,12 +54,16 @@ final class MountFlowUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         // Expand the sheet (swiping inside it could land on the jog pad and move the mount).
-        if !(element.exists && element.isHittable) {
-            app.navigationBars["Mount"].swipeUp()
+        let title = app.navigationBars["Scope Connection"]
+        if !(element.exists && element.isHittable), UIDevice.current.userInterfaceIdiom == .phone, title.isHittable {
+            title.swipeUp() // expand the iPhone sheet
             sleep(1)
         }
-        for _ in 0..<4 where !(element.exists && element.isHittable) {
-            app.staticTexts["Connection"].firstMatch.swipeUp()
+        // Drag along the form's left margin: clear of the jog pad and the toggles.
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<6 where !(element.exists && element.isHittable) {
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.85))
+                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4)))
         }
         XCTAssertTrue(element.isHittable, "\(element) should be reachable")
     }

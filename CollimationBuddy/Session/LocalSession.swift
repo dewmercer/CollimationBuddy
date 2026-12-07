@@ -38,6 +38,12 @@ final class LocalSession: ControlSurface {
     private(set) var recordedFrames: Int?
     private(set) var autoRecenter: Bool
     private(set) var focus: FocusReading?
+    private(set) var seeing: SeeingReading?
+    /// Stars to collimate on; see LocalSession+Stars.swift.
+    var starGuide = StarGuideState()
+    @ObservationIgnored var pointing = PointingModel()
+    @ObservationIgnored var locator: Locator?
+    @ObservationIgnored var starTask: Task<Void, Never>?
     /// Frames are turned and mirrored by this before analysis and display (saved; 90° suits an
     /// upright iPhone).
     private(set) var imageOrientation: ImageOrientation
@@ -62,13 +68,14 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var remoteHost: RemoteHost?
     @ObservationIgnored private var remoteTask: Task<Void, Never>?
     // Mount
-    @ObservationIgnored private var coordinator: MountCoordinator!
+    @ObservationIgnored private(set) var coordinator: MountCoordinator!
     /// Frames taken from the source so far; star measurements wait for fresh ones.
     @ObservationIgnored private var framesDequeued = 0
     @ObservationIgnored private var lastStarFix: (frame: Int, fix: StarFix?) = (0, nil)
     @ObservationIgnored private var lastSavedMountCalibration: MountCalibration?
     @ObservationIgnored private var recorder: FrameRecorder?
     @ObservationIgnored private var focusTracker = FocusTracker()
+    @ObservationIgnored private var seeingMonitor = SeeingMonitor()
 
     /// Smoothed samples needed for one calibration measurement.
     private static let calibrationSamples = 10
@@ -143,6 +150,7 @@ final class LocalSession: ControlSurface {
         if let rate = defaults.object(forKey: Keys.jogRate) as? Int { coordinator.setJogRate(rate) }
         coordinator.onChange = { [weak self] in self?.mountChanged() }
         mount = coordinator.state
+        setUpStarGuide()
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
@@ -200,6 +208,7 @@ final class LocalSession: ControlSurface {
         estimate = nil
         detector.reset()
         resetFocus()
+        resetSeeing()
         framesPerSecond = 0
         lastFrameTime = nil
         guidance = makeGuidance()
@@ -284,6 +293,7 @@ final class LocalSession: ControlSurface {
         calibrator = nil // calibrations are per mode
         guidance = makeGuidance()
         resetFocus()
+        resetSeeing()
     }
 
     func setObservingMode(_ mode: ObservingMode) {
@@ -301,6 +311,7 @@ final class LocalSession: ControlSurface {
         if opticsChanged {
             estimator.reset() // pixel scale changed
             resetFocus()
+            resetSeeing()
         }
         cameraSettings = s
         if opticsChanged { coordinator.refreshCalibrationState() }
@@ -390,6 +401,11 @@ final class LocalSession: ControlSurface {
     func resetFocus() {
         focusTracker.reset()
         focus = nil
+    }
+
+    private func resetSeeing() {
+        seeingMonitor.reset()
+        seeing = nil
     }
 
     /// Collimating with screw guidance (the wizard, or calibrated instructions), not yet done.
@@ -565,10 +581,12 @@ final class LocalSession: ControlSurface {
         }
         let coordinator = self.coordinator!
         let day = observingMode == .day
+        forgetStarSyncs() // a new connection may be to a mount that was switched off since
         Task { await coordinator.connect(controller, simulated: simulated, stopTracking: day) }
     }
 
     func disconnectMount() {
+        forgetStarSyncs()
         let coordinator = self.coordinator!
         Task { await coordinator.disconnect() }
     }
@@ -658,6 +676,10 @@ final class LocalSession: ControlSurface {
             focusTracker.add(hfr)
             focus = focusTracker.reading
         }
+        if mount.activity == .idle { // a moving scope smears the pattern
+            seeingMonitor.add(result, time: frame.timestamp)
+        }
+        seeing = seeingMonitor.reading(threshold: CollimationThresholds.threshold(for: mode, tolerance: tolerance))
         record(image, result)
 
         let now = Date()

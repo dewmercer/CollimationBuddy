@@ -21,8 +21,8 @@ final class AppearanceUITests: XCTestCase {
             XCTAssertTrue(connect.waitForExistence(timeout: 10))
             connect.tap()
             XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10))
-            if app.navigationBars["Mount"].isHittable, UIDevice.current.userInterfaceIdiom == .phone {
-                app.navigationBars["Mount"].swipeUp() // expand the iPhone sheet
+            if app.navigationBars["Scope Connection"].isHittable, UIDevice.current.userInterfaceIdiom == .phone {
+                app.navigationBars["Scope Connection"].swipeUp() // expand the iPhone sheet
             }
             sleep(1)
             snapshot(app, "\(mode)-mount")

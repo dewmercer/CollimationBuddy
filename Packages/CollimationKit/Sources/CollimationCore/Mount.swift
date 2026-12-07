@@ -171,6 +171,8 @@ public enum MountActivity: Codable, Sendable, Equatable {
     case recentering(iteration: Int)
     /// Looking for a star that has left the field: `step` of `of` places tried.
     case searching(step: Int, of: Int)
+    /// Going to a star by name.
+    case slewing(String)
 }
 
 public struct MountState: Codable, Sendable, Equatable {

@@ -55,7 +55,8 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_NSCameraUsageDescription: Collimation Buddy uses the camera to look through the eyepiece at a defocused star.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect an iPad or Mac to the iPhone at your telescope over Bluetooth.
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect a remote (an iPad, a Mac or another iPhone) to the iPhone at your telescope over Bluetooth.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"

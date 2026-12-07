@@ -90,4 +90,19 @@ public protocol ControlSurface: AnyObject, Observable {
     var focus: FocusReading? { get }
     /// Forgets the best focus (e.g. after the seeing changed).
     func resetFocus()
+    /// How steady the air is, rated against the current threshold; nil until measured.
+    var seeing: SeeingReading? { get }
+
+    // MARK: Star guide
+
+    /// Stars to collimate on (from the scope camera's location and the time) and the syncs.
+    var starGuide: StarGuideState { get }
+    /// Only stars between these altitudes (degrees) are suggested or slewed to.
+    func setStarAltitudes(min: Double, max: Double)
+    /// The named star is in the camera's view now: learn where the motors point.
+    func syncOnStar(_ name: String)
+    func slewToStar(_ name: String)
+    func clearStarSyncs()
+    /// Asks the scope camera for its location again.
+    func updateLocation()
 }

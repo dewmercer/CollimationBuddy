@@ -164,7 +164,8 @@ public struct SessionView<S: ControlSurface>: View {
                             isCollimated: surface.guidance.isCollimated,
                             remoteViewers: onDisconnect == nil ? surface.remoteViewers : 0,
                             tolerance: surface.tolerance,
-                            recordedFrames: surface.recordedFrames
+                            recordedFrames: surface.recordedFrames,
+                            seeing: surface.seeing
                         )
                         .frame(maxWidth: 460, alignment: .leading)
                         if surface.analysisMode == .fine, let focus = surface.focus {
@@ -207,6 +208,7 @@ public struct SessionView<S: ControlSurface>: View {
         case .calibrating: return "Calibrating mount…"
         case .recentering: return "Recentering…"
         case .searching: return "Searching for the star…"
+        case .slewing(let name): return "Going to \(name)…"
         default: break
         }
         return surface.usesSimulatedStar ? "Simulated star" : nil

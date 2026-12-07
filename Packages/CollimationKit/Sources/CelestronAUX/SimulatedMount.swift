@@ -22,7 +22,13 @@ public actor SimulatedMount: MountController {
     /// at commands and `sync()` (tests).
     private let tickInterval: Double?
 
-    private var velocities: [MountAxis: Point2] = [:]
+    /// Axis angles and speeds, arcseconds; a goto turns its axis at the fastest rate.
+    private var angles: [MountAxis: Double] = [:]
+    private var rates: [MountAxis: Double] = [:]
+    private var gotoTargets: [MountAxis: Double] = [:]
+    private static let fullTurn = 1_296_000.0
+    /// Goto speed, arcseconds per second (the fastest hand-control rate).
+    private var gotoSpeed = SlewRate.speed(9)
     private var lastUpdate = 0.0
     private var ticker: Task<Void, Never>?
     private var connected = false
@@ -76,7 +82,8 @@ public actor SimulatedMount: MountController {
     public func disconnect() async {
         await sync()
         connected = false
-        velocities.removeAll()
+        rates.removeAll()
+        gotoTargets.removeAll()
         ticker?.cancel()
         ticker = nil
         note("Simulated mount disconnected")
@@ -85,8 +92,8 @@ public actor SimulatedMount: MountController {
     public func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         guard connected else { throw MountError.notConnected }
         await sync()
-        let speed = SlewRate.speed(rate) * pixelsPerArcsec * Double(direction.rawValue)
-        velocities[axis] = rate == 0 ? nil : axisVectors[axis]! * speed
+        gotoTargets[axis] = nil
+        rates[axis] = rate == 0 ? nil : SlewRate.speed(rate) * Double(direction.rawValue)
         note("\(axis.shortName) \(rate == 0 ? "stop" : "\(direction == .positive ? "+" : "−") rate \(rate)")")
     }
 
@@ -96,7 +103,8 @@ public actor SimulatedMount: MountController {
 
     public func stopAll() async {
         await sync()
-        velocities.removeAll()
+        rates.removeAll()
+        gotoTargets.removeAll()
         note("Stop all")
     }
 
@@ -105,7 +113,30 @@ public actor SimulatedMount: MountController {
         note("Tracking off")
     }
 
-    public func positions() async throws -> [MountAxis: Double] { [:] }
+    public func positions() async throws -> [MountAxis: Double] {
+        guard connected else { throw MountError.notConnected }
+        await sync()
+        var out: [MountAxis: Double] = [:]
+        for axis in MountAxis.allCases {
+            let f = (angles[axis] ?? 0) / Self.fullTurn
+            out[axis] = f - f.rounded(.down)
+        }
+        return out
+    }
+
+    public func goto(_ axis: MountAxis, position: Double) async throws {
+        guard connected else { throw MountError.notConnected }
+        await sync()
+        rates[axis] = nil
+        gotoTargets[axis] = position * Self.fullTurn
+        note("\(axis.shortName) goto \(String(format: "%.4f", position))")
+    }
+
+    public func isSlewDone(_ axis: MountAxis) async throws -> Bool {
+        guard connected else { throw MountError.notConnected }
+        await sync()
+        return gotoTargets[axis] == nil
+    }
 
     public func ping() async throws {
         guard connected else { throw MountError.notConnected }
@@ -117,9 +148,28 @@ public actor SimulatedMount: MountController {
         let now = clock.now
         let dt = now - lastUpdate
         lastUpdate = now
-        let v = velocities.values.reduce(Point2.zero, +)
-        guard v != .zero, dt > 0 else { return }
-        await moveStar(v * dt)
+        guard dt > 0 else { return }
+        var image = Point2.zero
+        for axis in MountAxis.allCases {
+            var turn = (rates[axis] ?? 0) * dt
+            if let target = gotoTargets[axis] {
+                // The short way round to the target, at full speed.
+                var remaining = (target - (angles[axis] ?? 0)).truncatingRemainder(dividingBy: Self.fullTurn)
+                if remaining > Self.fullTurn / 2 { remaining -= Self.fullTurn }
+                if remaining < -Self.fullTurn / 2 { remaining += Self.fullTurn }
+                let step = gotoSpeed * dt
+                if abs(remaining) <= step {
+                    turn = remaining
+                    gotoTargets[axis] = nil
+                } else {
+                    turn = remaining > 0 ? step : -step
+                }
+            }
+            angles[axis, default: 0] += turn
+            image = image + axisVectors[axis]! * (pixelsPerArcsec * turn)
+        }
+        guard image != .zero else { return }
+        await moveStar(image)
     }
 
     // MARK: Test hooks
@@ -128,7 +178,8 @@ public actor SimulatedMount: MountController {
     public func simulateConnectionLoss() async {
         await sync()
         connected = false
-        velocities.removeAll()
+        rates.removeAll()
+        gotoTargets.removeAll()
         note("Simulated mount: connection lost")
         lostContinuation.yield("Simulated connection loss")
     }
@@ -136,6 +187,11 @@ public actor SimulatedMount: MountController {
     /// False: requests time out but the connection is not reported closed (silent WiFi drop).
     public func setAnswering(_ on: Bool) {
         answering = on
+    }
+
+    /// Slows gotos down (arcseconds per second), so a test can stop one partway.
+    public func setGotoSpeed(_ arcsecPerSecond: Double) {
+        gotoSpeed = arcsecPerSecond
     }
 
     /// Makes the next `count` connection attempts fail.
