@@ -12,6 +12,15 @@ import Testing
         #expect(p.summary == "APP→AZM MOVE_POS [03]")
     }
 
+    @Test func encodesGotoPositions() {
+        #expect(AUXMount.positionBytes(0.5) == [0x80, 0x00, 0x00])
+        #expect(AUXMount.positionBytes(0.25) == [0x40, 0x00, 0x00])
+        #expect(AUXMount.positionBytes(-0.25) == [0xC0, 0x00, 0x00]) // wraps
+        #expect(AUXMount.positionBytes(1.0) == [0x00, 0x00, 0x00])
+        let p = AUXPacket(to: .altitudeMotor, .gotoFast, AUXMount.positionBytes(0.5))
+        #expect(p.summary.hasPrefix("APP→ALT GOTO_FAST"))
+    }
+
     @Test func parsesAcrossChunksSkippingGarbage() {
         let a = AUXPacket(source: 0x10, destination: 0x20, command: 0xFE, data: [7, 11, 0x13, 0x88])
         let b = AUXPacket(to: .altitudeMotor, .moveNegative, [9])
@@ -458,6 +467,64 @@ actor StarField {
             c.observe(await rig.seen())
         }
         #expect(!c.isAutomating, "a failed search is not repeated by itself")
+        await c.disconnect()
+    }
+}
+
+/// Going to a star: sync, then slew with the motors' goto.
+@MainActor
+@Suite struct StarSlewTests {
+    typealias Rig = MountAutomationTests.Rig
+
+    @Test func slewsBothAxesToThePositionsAndReports() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        let start = try #require(await c.axisPositions())
+        #expect(abs(start[.azimuth]!) < 1e-9 && abs(start[.altitude]!) < 1e-9)
+        c.slew(to: [.azimuth: 0.1, .altitude: 0.95], name: "Vega") // altitude the short way: backwards
+        #expect(c.isAutomating)
+        try await rig.wait("the slew") { !c.isAutomating }
+        let end = try #require(await c.axisPositions())
+        #expect(abs(end[.azimuth]! - 0.1) < 1e-6, "\(end)")
+        #expect(abs(end[.altitude]! - 0.95) < 1e-6, "\(end)")
+        #expect(c.state.message == "Arrived at Vega.")
+        #expect(c.log.contains { $0.text == "Arrived at Vega" })
+        await c.disconnect()
+    }
+
+    @Test func stoppingASlewStopsTheMotors() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.slewTimeout = 1e9
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        await rig.mount.setGotoSpeed(10) // 144° at 10″/s: it will not arrive during the test
+        c.slew(to: [.azimuth: 0.4, .altitude: 0.2], name: "Deneb")
+        try await rig.wait("the slew to start") { c.state.activity == .slewing("Deneb") }
+        c.stop()
+        try await rig.wait("the stop") { !c.isAutomating }
+        // The stop goes to the motors in the background: wait until it has.
+        try await rig.wait("the motors to stop") { c.log.contains { $0.text == "Stop all" } }
+        let stoppedAt = try #require(await c.axisPositions())
+        rig.clock.advance(60)
+        let later = try #require(await c.axisPositions())
+        #expect(stoppedAt == later, "the motors kept going")
+        #expect(abs(later[.azimuth]! - 0.4) > 0.01, "should not have arrived")
+        await c.disconnect()
+    }
+
+    @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.slewTimeout = 20
+        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        await rig.mount.setGotoSpeed(10)
+        c.slew(to: [.azimuth: 0.4, .altitude: 0.2], name: "Deneb")
+        try await rig.wait("the timeout") { c.state.message?.hasPrefix("The mount did not reach Deneb") == true }
+        try await rig.wait("the slew to end") { !c.isAutomating }
+        let stoppedAt = try #require(await c.axisPositions())
+        rig.clock.advance(60)
+        #expect(try #require(await c.axisPositions()) == stoppedAt, "the motors kept going")
         await c.disconnect()
     }
 }

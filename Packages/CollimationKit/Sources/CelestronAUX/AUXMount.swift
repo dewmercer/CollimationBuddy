@@ -157,6 +157,24 @@ public actor AUXMount: MountController {
         return out
     }
 
+    public func goto(_ axis: MountAxis, position: Double) async throws {
+        _ = try await request(AUXPacket(to: AUXDevice(axis: axis), .gotoFast, Self.positionBytes(position)))
+    }
+
+    /// The motor answers 0xFF when its goto is finished, 0x00 while it is still moving.
+    public func isSlewDone(_ axis: MountAxis) async throws -> Bool {
+        let reply = try await request(AUXPacket(to: AUXDevice(axis: axis), .moveSwitchCheck), quiet: true)
+        return reply.data.first.map { $0 != 0 } ?? true
+    }
+
+    /// A fraction of a turn as the motor's 24-bit position.
+    static func positionBytes(_ fraction: Double) -> [UInt8] {
+        var f = fraction.truncatingRemainder(dividingBy: 1)
+        if f < 0 { f += 1 }
+        let raw = Int((f * Double(1 << 24)).rounded()) & 0xFF_FFFF
+        return [UInt8(raw >> 16), UInt8((raw >> 8) & 0xFF), UInt8(raw & 0xFF)]
+    }
+
     public func ping() async throws {
         _ = try await request(AUXPacket(to: .azimuthMotor, .getVersion), timeout: 2, quiet: true)
     }

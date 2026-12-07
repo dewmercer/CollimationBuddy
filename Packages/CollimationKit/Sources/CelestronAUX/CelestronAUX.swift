@@ -39,6 +39,10 @@ public protocol MountController: AnyObject, Sendable {
     func stopTracking() async throws
     /// Axis positions as fractions of a turn (diagnostics).
     func positions() async throws -> [MountAxis: Double]
+    /// Starts turning an axis at full speed to a position (a fraction of a turn); returns at once.
+    func goto(_ axis: MountAxis, position: Double) async throws
+    /// True once the axis has finished its goto (or is not slewing).
+    func isSlewDone(_ axis: MountAxis) async throws -> Bool
     /// A cheap request that checks the mount still answers (not logged).
     func ping() async throws
 }

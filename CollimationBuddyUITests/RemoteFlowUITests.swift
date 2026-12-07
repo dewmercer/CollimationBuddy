@@ -57,7 +57,7 @@ final class RemoteFlowUITests: XCTestCase {
             app.staticTexts["Connection"].firstMatch.swipeUp() // scroll (the iPad sheet doesn't expand)
         }
         calibrateMount.tap()
-        XCTAssertTrue(app.staticTexts["Mount calibrated."].waitForExistence(timeout: 120), "Calibration should finish")
+        XCTAssertTrue(app.buttons["Recalibrate Mount"].waitForExistence(timeout: 120), "Calibration should finish")
         snapshot(app, "4-remote-mount")
     }
 

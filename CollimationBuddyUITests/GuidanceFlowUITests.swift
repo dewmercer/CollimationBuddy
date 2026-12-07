@@ -32,8 +32,13 @@ final class GuidanceFlowUITests: XCTestCase {
         XCTAssertTrue(apply.waitForExistence(timeout: 90), "Instructions should appear after calibration")
         snapshot(app, "3-instructions")
         for _ in 0..<12 where !collimated.exists {
+            // Apply disappears while the reading re-measures, so tap where it was rather than
+            // the element itself (which fails if it vanished after being found).
             if apply.waitForExistence(timeout: 20) {
-                apply.tap()
+                let frame = apply.frame
+                app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+                    .tap()
             }
         }
         XCTAssertTrue(collimated.waitForExistence(timeout: 60), "Should reach Collimated")

@@ -5,6 +5,7 @@ import SwiftUI
 struct MountPanel<S: ControlSurface>: View {
     let surface: S
     @State private var showLog = false
+    @State private var showStars = false
 
     private var mount: MountState { surface.mount }
 
@@ -18,6 +19,15 @@ struct MountPanel<S: ControlSurface>: View {
                 Text(mount.isSimulated || surface.usesSimulatedStar
                      ? "The simulated mount moves the simulated star."
                      : "Join the scope-camera iPhone to the SkyPortal WiFi (Direct mode). SkyPortal accepts one device, so remotes connect through the iPhone.")
+                    .foregroundStyle(.secondaryText)
+            }
+
+            Section {
+                Button { showStars = true } label: {
+                    Label("Find a Star to Collimate On", systemImage: "sparkles")
+                }
+            } footer: {
+                Text("Suggests bright stars that are up now and, once the mount is synced on one, slews to them.")
                     .foregroundStyle(.secondaryText)
             }
 
@@ -95,11 +105,27 @@ struct MountPanel<S: ControlSurface>: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showStars) {
+            NavigationStack {
+                StarGuideView(surface: surface)
+                    .navigationTitle("Stars")
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showStars = false } }
+                    }
+            }
+            .observingTheme(surface.observingMode)
+            .presentationBackground(.black)
+            .presentationDetents([.large])
+            .frame(minWidth: 420, minHeight: 560)
+        }
     }
 
     private var isBusy: Bool {
         switch mount.activity {
-        case .calibrating, .recentering, .searching: true
+        case .calibrating, .recentering, .searching, .slewing: true
         default: false
         }
     }
@@ -166,6 +192,7 @@ struct MountPanel<S: ControlSurface>: View {
         case .calibrating(let step): "Calibrating: \(step)"
         case .recentering(let i): "Recentering (move \(i))…"
         case .searching(let k, let n): "Searching for the star (\(k) of \(n))…"
+        case .slewing(let name): "Going to \(name)…"
         }
     }
 
@@ -241,7 +268,7 @@ struct MountOverlay<S: ControlSurface>: View {
 
     private var isRecentering: Bool {
         switch surface.mount.activity {
-        case .recentering, .searching: return true
+        case .recentering, .searching, .slewing: return true
         default: return false
         }
     }

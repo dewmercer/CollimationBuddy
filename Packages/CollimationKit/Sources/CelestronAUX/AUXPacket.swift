@@ -34,6 +34,7 @@ public enum AUXDevice: UInt8, Sendable, CaseIterable {
 /// Motor-controller commands used by Collimation Buddy.
 public enum AUXCommand: UInt8, Sendable {
     case getPosition = 0x01
+    case gotoFast = 0x02
     case setPositiveGuideRate = 0x06
     case setNegativeGuideRate = 0x07
     case moveSwitchCheck = 0x13 // slew done
@@ -44,6 +45,7 @@ public enum AUXCommand: UInt8, Sendable {
     public var name: String {
         switch self {
         case .getPosition: "GET_POSITION"
+        case .gotoFast: "GOTO_FAST"
         case .setPositiveGuideRate: "SET_POS_GUIDERATE"
         case .setNegativeGuideRate: "SET_NEG_GUIDERATE"
         case .moveSwitchCheck: "SLEW_DONE"

@@ -23,6 +23,7 @@
 		75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = CCDF8B1E3FEA290DABC06253 /* RemoteLink */; };
 		833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 29A776E943F63051A40C5AAB /* CollimationCore */; };
 		87CF91E48B7D570DD855CA0D /* CollimationBuddyMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */; };
+		8D3562F626C3D3D9734BEA6B /* LocalSession+Stars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */; };
 		B7965BA0A26AD1207973E8D0 /* RemoteFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DF0EA8190EA3DDC0588B4E /* RemoteFlowUITests.swift */; };
 		B8B2B81AEB3F4E7503D35E3F /* SidebarLayoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6711B477FC502D1DBEBD1F35 /* SidebarLayoutUITests.swift */; };
 		BA3DB8789F5A3FA210F1F628 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BE784097267B9F1AE57B2B /* ContentView.swift */; };
@@ -52,6 +53,7 @@
 		4A1A916915DA8869AA31BE8F /* AssistsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistsUITests.swift; sourceTree = "<group>"; };
 		4D084872CFDEB7F6A2C70D30 /* CollimationKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CollimationKit; path = Packages/CollimationKit; sourceTree = SOURCE_ROOT; };
 		4D804E0D4E58082BDB20D482 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalSession+Stars.swift"; sourceTree = "<group>"; };
 		6711B477FC502D1DBEBD1F35 /* SidebarLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarLayoutUITests.swift; sourceTree = "<group>"; };
 		91E04E03CF0561B646DBE73E /* MountFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountFlowUITests.swift; sourceTree = "<group>"; };
 		B3BE784097267B9F1AE57B2B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -137,6 +139,7 @@
 			children = (
 				CD6C128E4C2B3CA742BE5EE6 /* FeedbackPlayer.swift */,
 				0E90FE8A907B83134E33D411 /* LocalSession.swift */,
+				666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */,
 				19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */,
 			);
 			path = Session;
@@ -336,6 +339,7 @@
 				43932247E2C7B15CC7EB873C /* CollimationBuddyApp.swift in Sources */,
 				BA3DB8789F5A3FA210F1F628 /* ContentView.swift in Sources */,
 				190F3128E149ABB300D746E6 /* FeedbackPlayer.swift in Sources */,
+				8D3562F626C3D3D9734BEA6B /* LocalSession+Stars.swift in Sources */,
 				36DA3C5186B2A8A7FC3033C8 /* LocalSession.swift in Sources */,
 				68DF899498C5816E91BB9968 /* ScopeCameraView.swift in Sources */,
 			);
@@ -421,9 +425,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect an iPad or Mac to the iPhone at your telescope over Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect a remote (an iPad, a Mac or another iPhone) to the iPhone at your telescope over Bluetooth.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -548,9 +553,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Collimation Buddy";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect an iPad or Mac to the iPhone at your telescope over Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Collimation Buddy can connect a remote (an iPad, a Mac or another iPhone) to the iPhone at your telescope over Bluetooth.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

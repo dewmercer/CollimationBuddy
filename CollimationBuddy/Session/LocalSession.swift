@@ -38,6 +38,11 @@ final class LocalSession: ControlSurface {
     private(set) var recordedFrames: Int?
     private(set) var autoRecenter: Bool
     private(set) var focus: FocusReading?
+    /// Stars to collimate on; see LocalSession+Stars.swift.
+    var starGuide = StarGuideState()
+    @ObservationIgnored var pointing = PointingModel()
+    @ObservationIgnored var locator: Locator?
+    @ObservationIgnored var starTask: Task<Void, Never>?
     /// Frames are turned and mirrored by this before analysis and display (saved; 90° suits an
     /// upright iPhone).
     private(set) var imageOrientation: ImageOrientation
@@ -62,7 +67,7 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var remoteHost: RemoteHost?
     @ObservationIgnored private var remoteTask: Task<Void, Never>?
     // Mount
-    @ObservationIgnored private var coordinator: MountCoordinator!
+    @ObservationIgnored private(set) var coordinator: MountCoordinator!
     /// Frames taken from the source so far; star measurements wait for fresh ones.
     @ObservationIgnored private var framesDequeued = 0
     @ObservationIgnored private var lastStarFix: (frame: Int, fix: StarFix?) = (0, nil)
@@ -143,6 +148,7 @@ final class LocalSession: ControlSurface {
         if let rate = defaults.object(forKey: Keys.jogRate) as? Int { coordinator.setJogRate(rate) }
         coordinator.onChange = { [weak self] in self?.mountChanged() }
         mount = coordinator.state
+        setUpStarGuide()
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
@@ -565,10 +571,12 @@ final class LocalSession: ControlSurface {
         }
         let coordinator = self.coordinator!
         let day = observingMode == .day
+        forgetStarSyncs() // a new connection may be to a mount that was switched off since
         Task { await coordinator.connect(controller, simulated: simulated, stopTracking: day) }
     }
 
     func disconnectMount() {
+        forgetStarSyncs()
         let coordinator = self.coordinator!
         Task { await coordinator.disconnect() }
     }

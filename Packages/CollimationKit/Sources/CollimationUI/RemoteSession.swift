@@ -42,6 +42,7 @@ public final class RemoteSession: ControlSurface {
     public private(set) var recordedFrames: Int?
     public private(set) var autoRecenter = true
     public private(set) var focus: FocusReading?
+    public private(set) var starGuide = StarGuideState()
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
@@ -131,6 +132,7 @@ public final class RemoteSession: ControlSurface {
         recordedFrames = s.recordedFrames
         autoRecenter = s.autoRecenter
         focus = s.focus
+        starGuide = s.starGuide
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -213,6 +215,16 @@ public final class RemoteSession: ControlSurface {
     }
 
     public func resetFocus() { client.send(.resetFocus) }
+
+    public func setStarAltitudes(min: Double, max: Double) {
+        starGuide.minAltitude = min // show the change at once; the scope camera confirms it
+        starGuide.maxAltitude = max
+        client.send(.setStarAltitudes(min: min, max: max))
+    }
+    public func syncOnStar(_ name: String) { client.send(.syncOnStar(name)) }
+    public func slewToStar(_ name: String) { client.send(.slewToStar(name)) }
+    public func clearStarSyncs() { client.send(.clearStarSyncs) }
+    public func updateLocation() { client.send(.updateLocation) }
 }
 
 extension ControlSurface {
@@ -245,6 +257,11 @@ extension ControlSurface {
         case .setRecording(let on): setRecording(on)
         case .setAutoRecenter(let on): setAutoRecenter(on)
         case .resetFocus: resetFocus()
+        case .setStarAltitudes(let lo, let hi): setStarAltitudes(min: lo, max: hi)
+        case .syncOnStar(let name): syncOnStar(name)
+        case .slewToStar(let name): slewToStar(name)
+        case .clearStarSyncs: clearStarSyncs()
+        case .updateLocation: updateLocation()
         }
     }
 
@@ -257,7 +274,7 @@ extension ControlSurface {
             guidance: guidance, soundCues: soundCues, isCapturing: isCapturing, remoteViewers: remoteViewers,
             mount: mount, mountLog: Array(mountLog.suffix(40)),
             tolerance: tolerance, recordedFrames: recordedFrames,
-            autoRecenter: autoRecenter, focus: focus
+            autoRecenter: autoRecenter, focus: focus, starGuide: starGuide
         )
     }
 }

@@ -207,6 +207,7 @@ public struct SessionView<S: ControlSurface>: View {
         case .calibrating: return "Calibrating mount…"
         case .recentering: return "Recentering…"
         case .searching: return "Searching for the star…"
+        case .slewing(let name): return "Going to \(name)…"
         default: break
         }
         return surface.usesSimulatedStar ? "Simulated star" : nil
