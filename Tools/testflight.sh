@@ -2,7 +2,7 @@
 # Archives the iOS app and uploads it to App Store Connect, where it appears in TestFlight
 # after Apple's processing (usually 10-30 minutes).
 #
-# Needs: an App Store Connect app record for com.dewmercer.CollimationBuddy, and Xcode signed in
+# Needs: an App Store Connect app record for org.davemercer.CollimationBuddy, and Xcode signed in
 # (Settings > Accounts) with an account that can upload for team 439DFSB44F.
 #
 # The build number is the date and time (e.g. 20261130.1905), so every upload is newer than the
