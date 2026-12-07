@@ -18,7 +18,7 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 
 The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 
-**How to Collimate** in Settings explains each step in the app.
+**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures.
 
 ### Remote control
 
