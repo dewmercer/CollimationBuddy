@@ -102,6 +102,8 @@ The phone, the diagonal and the eyepiece all rotate and mirror the view. So inst
 4. When it asks, **tighten** the named screw by the amount shown: 1/8 turn in Coarse, 1/16 turn in Fine. Clockwise tightens, as you face the front. Keep your hand out of the light path, then tap **Done**.
 5. Wait while it measures the effect, then do the same for the next screw. Recenter the star if the turn moved it.
 
+**Hands-free:** turn on **Settings › Voice › Say "Done"** on the device you're near (the iPhone, with AirPods, or the remote), then just say **"done"** after each turn instead of tapping. The app listens only while a step is waiting for a turn, says "OK" when it hears you, and ignores its own voice when it reads the step aloud. The first time, allow the microphone and speech recognition. The words are recognized on the device itself.
+
 After screw C, the app knows how each screw moves the pattern. If calibration fails, for example because the star moved out of view or clouds came over, tap **Try Again**.
 
 **Recalibrate** after you rotate the phone on the eyepiece, change the diagonal or lens, or make a large zoom change. Coarse and Fine keep separate calibrations. **Settings › Clear Screw Calibration** forgets the one for the current mode.
@@ -234,7 +236,7 @@ Set it in **Settings › Observing**. Night is the default.
 
 - **Observing:** Night or Day.
 - **Collimation:** **Tolerance** (Strict, Standard or Relaxed), **Calibrate Screws** or **Clear Screw Calibration**, and **Sound When Collimated**.
-- **Voice:** **Speak Instructions**, on this device only. It speaks even when the device is set to silent.
+- **Voice:** **Speak Instructions** and **Say "Done"**, each on this device only. Speech plays even when the device is set to silent.
 - **Recording:** **Record Frames**; see below.
 - **Display:** **Zoomed Star** (the close-up in the corner), plus rotating and flipping the image.
 - **Remote Control:** **Allow Bluetooth Remotes**, **Paired Devices** and **Forget Paired Devices**.

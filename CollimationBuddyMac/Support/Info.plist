@@ -32,5 +32,9 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Collimation Buddy connects to the iPhone at your telescope to show its view and controls.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Collimation Buddy recognizes the word "done" on this Mac, so you can confirm calibration steps without touching the keyboard.</string>
 </dict>
 </plist>

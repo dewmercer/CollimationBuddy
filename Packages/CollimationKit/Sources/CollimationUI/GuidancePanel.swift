@@ -4,6 +4,7 @@ import SwiftUI
 /// Shows the screw calibration wizard, the screw instructions, or the collimated state.
 public struct GuidancePanel<S: ControlSurface>: View {
     let surface: S
+    @AppStorage(VoiceCommandSettings.key) private var listenForDone = false
 
     public init(surface: S) {
         self.surface = surface
@@ -49,8 +50,16 @@ public struct GuidancePanel<S: ControlSurface>: View {
                          ? "Simulated star: Done turns the simulated screw."
                          : "If the star moves away from the center, recenter it, then tap Done.")
                         .font(.caption).foregroundStyle(.secondaryText)
-                    Button("Done") { surface.confirmScrewTurned() }
-                        .prominentButton()
+                    HStack(spacing: 12) {
+                        Button("Done") { surface.confirmScrewTurned() }
+                            .prominentButton()
+                        if listenForDone {
+                            Label("or say \u{201C}done\u{201D}", systemImage: "mic.fill")
+                                .font(.callout)
+                                .foregroundStyle(.secondaryText)
+                                .accessibilityIdentifier("sayDoneHint")
+                        }
+                    }
                 case .measuringResponse(let s):
                     Text("Measuring the effect of screw **\(s.label)**…")
                     ProgressView(value: g.measurementProgress)

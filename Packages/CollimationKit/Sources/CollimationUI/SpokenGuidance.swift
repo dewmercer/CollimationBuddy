@@ -3,7 +3,8 @@ import CollimationCore
 import SwiftUI
 
 extension View {
-    /// Says the screw instructions aloud on this device when Speak Instructions is on.
+    /// Says the screw instructions aloud on this device when Speak Instructions is on, and
+    /// confirms calibration turns on a spoken "done" when Say "Done" is on.
     func speaksGuidance<S: ControlSurface>(of surface: S) -> some View {
         modifier(SpokenGuidance(surface: surface))
     }
@@ -17,11 +18,17 @@ enum SpeechSettings {
 private struct SpokenGuidance<S: ControlSurface>: ViewModifier {
     let surface: S
     @AppStorage(SpeechSettings.key) private var enabled = false
+    @AppStorage(VoiceCommandSettings.key) private var listens = false
     @State private var voice = GuidanceVoice()
 
     func body(content: Content) -> some View {
         content
             .onChange(of: surface.guidance) { _, _ in tick() }
+            .onChange(of: surface.guidance.calibrationPhase, initial: true) { _, _ in listen() }
+            .onChange(of: listens, initial: true) { _, _ in
+                voice.confirmsByVoice = listens
+                listen()
+            }
             .onChange(of: enabled) { _, on in
                 if on {
                     voice.confirmOn()
@@ -37,7 +44,16 @@ private struct SpokenGuidance<S: ControlSurface>: ViewModifier {
                     try? await Task.sleep(for: .milliseconds(500))
                 }
             }
-            .onDisappear { voice.stop() }
+            .onDisappear {
+                voice.stop()
+                voice.stopListening()
+            }
+    }
+
+    private func listen() {
+        voice.listen(phase: listens ? surface.guidance.calibrationPhase : nil) { [surface] in
+            surface.confirmScrewTurned()
+        }
     }
 
     private func tick() {
@@ -53,8 +69,44 @@ private final class GuidanceVoice {
     private var speaker: GuidanceSpeaker?
     /// Silent until then, so the confirmation is not cut short.
     private var quietUntil = 0.0
+    private var gate = VoiceCommandGate()
+    private var listener: DoneListener?
+    private var confirm: () -> Void = {}
 
     private var now: Double { ProcessInfo.processInfo.systemUptime }
+
+    var confirmsByVoice: Bool {
+        get { announcer.confirmsByVoice }
+        set { announcer.confirmsByVoice = newValue }
+    }
+
+    /// Listens for "done" while `phase` waits for a screw turn (nil: not listening).
+    func listen(phase: CalibrationPhase?, confirm: @escaping () -> Void) {
+        self.confirm = confirm
+        gate.update(phase: phase, time: now)
+        if gate.isListening {
+            if listener == nil {
+                let l = DoneListener()
+                l.onRestart = { [weak self] in self?.gate.transcriptRestarted() }
+                l.onTranscript = { [weak self] in self?.heard($0) }
+                listener = l
+            }
+            listener?.start()
+        } else {
+            listener?.stop()
+        }
+    }
+
+    func stopListening() {
+        listener?.stop()
+    }
+
+    private func heard(_ transcript: String) {
+        guard gate.heard(transcript, time: now, speakingUntil: speaker?.speakingUntil ?? -.infinity) else { return }
+        listener?.stop()
+        speak("OK.")
+        confirm()
+    }
 
     func update(_ guidance: GuidanceState, starMissing: Bool?) {
         guard now >= quietUntil, let text = announcer.update(guidance, starMissing: starMissing, time: now) else { return }
@@ -87,6 +139,10 @@ final class GuidanceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     private let voice = GuidanceSpeaker.preferredVoice()
     /// Utterances queued or speaking; the audio session is released when none are left.
     private var pending = 0
+    private var lastEnded = -Double.infinity
+
+    /// `.infinity` while speaking, otherwise when the last utterance ended (system uptime).
+    var speakingUntil: Double { pending > 0 || synthesizer.isSpeaking ? .infinity : lastEnded }
 
     override init() {
         super.init()
@@ -116,20 +172,12 @@ final class GuidanceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
 
     private func utteranceEnded() {
         pending = max(0, pending - 1)
+        lastEnded = ProcessInfo.processInfo.systemUptime
         if pending == 0 { setAudioActive(false) }
     }
 
     private func setAudioActive(_ active: Bool) {
-        #if os(iOS)
-        let session = AVAudioSession.sharedInstance()
-        if active {
-            try? session.setCategory(.playback, mode: .voicePrompt,
-                                     options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
-            try? session.setActive(true)
-        } else {
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
-        }
-        #endif
+        VoiceAudio.speaking = active
     }
 
     /// The phrases are English. Uses an enhanced or premium voice when one is installed.

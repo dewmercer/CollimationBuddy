@@ -23,6 +23,8 @@ public struct GuidanceAnnouncer: Sendable {
     }
 
     public var tuning: Tuning
+    /// The device is listening for a spoken "done", so calibration steps ask for it.
+    public var confirmsByVoice = false
 
     private struct Heard: Sendable {
         var screw: ScrewID
@@ -96,7 +98,7 @@ public struct GuidanceAnnouncer: Sendable {
         case .measuringBaseline?:
             return "Calibrating the screws. Hold steady while the pattern is measured."
         case .awaitingTurn(let s)?:
-            return "Tighten screw \(s.label) by \(ScrewInstruction.spokenTurns(g.calibrationStep)), then tap Done."
+            return "Tighten screw \(s.label) by \(ScrewInstruction.spokenTurns(g.calibrationStep)), then \(confirmsByVoice ? "say" : "tap") Done."
         case .measuringResponse?:
             return nil
         case .failed(let message)?:
