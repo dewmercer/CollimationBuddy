@@ -56,6 +56,8 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: Collimation Buddy uses the camera to look through the eyepiece at a defocused star.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect a remote (an iPad, a Mac or another iPhone) to the iPhone at your telescope over Bluetooth.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Collimation Buddy recognizes the word "done" on this device, so you can confirm calibration steps without touching the screen.
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -100,6 +102,8 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         NSLocalNetworkUsageDescription: Collimation Buddy connects to the iPhone at your telescope to show its view and controls.
         NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect to the iPhone at your telescope over Bluetooth.
+        NSMicrophoneUsageDescription: Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.
+        NSSpeechRecognitionUsageDescription: Collimation Buddy recognizes the word "done" on this Mac, so you can confirm calibration steps without touching the keyboard.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSBonjourServices:
@@ -112,6 +116,7 @@ targets:
         com.apple.security.network.client: true
         com.apple.security.network.server: true
         com.apple.security.device.bluetooth: true
+        com.apple.security.device.audio-input: true
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy

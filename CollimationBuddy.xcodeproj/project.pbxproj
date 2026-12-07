@@ -429,6 +429,8 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Collimation Buddy listens for you to say \"done\" during screw calibration, when you turn on Say \"Done\" in Settings.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Collimation Buddy recognizes the word \"done\" on this device, so you can confirm calibration steps without touching the screen.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -557,6 +559,8 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Collimation Buddy uses the camera to look through the eyepiece at a defocused star.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Collimation Buddy listens for you to say \"done\" during screw calibration, when you turn on Say \"Done\" in Settings.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Collimation Buddy recognizes the word \"done\" on this device, so you can confirm calibration steps without touching the screen.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

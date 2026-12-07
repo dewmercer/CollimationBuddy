@@ -57,6 +57,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Calibrating the Screws", systemImage: "scope", paragraphs: [
             "The phone and the star diagonal rotate and mirror the view, so the app learns how each screw moves the pattern instead of guessing.",
             "During calibration the app measures the pattern, then asks you to tighten each screw by a small amount (1/8 turn in Coarse, 1/16 in Fine). Turn it, keep your hand clear of the light path, tap **Done**, and wait while it measures. Recenter the star if it moved.",
+            "To keep your hands on the screws, turn on **Say \u{201C}Done\u{201D}** in Settings on the device you're near (the iPhone with AirPods, or the remote) and say \u{201C}done\u{201D} instead of tapping Done. It listens only while a step waits for a turn, answers \u{201C}OK\u{201D}, and ignores its own voice. The first time, allow the microphone and speech recognition.",
             "Recalibrate after rotating the phone on the eyepiece, changing the diagonal, the lens, or a large zoom change.",
         ]),
         HelpTopic(title: "Following the Instructions", systemImage: "arrow.triangle.turn.up.right.circle", paragraphs: [

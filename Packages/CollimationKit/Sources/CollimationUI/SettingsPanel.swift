@@ -78,6 +78,8 @@ struct SettingsPanel<S: ControlSurface>: View {
     @AppStorage("showStarInset") private var showStarInset = true
     /// Also a preference of this device: speak on the one the user can hear.
     @AppStorage(SpeechSettings.key) private var speakInstructions = false
+    @AppStorage(VoiceCommandSettings.key) private var listenForDone = false
+    @State private var voicePermissionDenied = false
     @Environment(\.changeRole) private var changeRole
     @Environment(\.remoteHostOptions) private var remoteHost
     @Environment(\.imageOrientation) private var imageOrientation
@@ -131,11 +133,21 @@ struct SettingsPanel<S: ControlSurface>: View {
                 Toggle(isOn: $speakInstructions) {
                     Label("Speak Instructions", systemImage: "speaker.wave.2.bubble")
                 }
+                Toggle(isOn: Binding(get: { listenForDone }, set: { setListenForDone($0) })) {
+                    Label("Say \u{201C}Done\u{201D}", systemImage: "mic")
+                }
             } header: {
                 Text("Voice")
             } footer: {
-                Text("Says each screw instruction aloud on this device, so you can listen from the front of the telescope; AirPods work too. Turn it on only on the device you want to hear. It speaks even when the device is set to silent.")
-                    .foregroundStyle(.secondaryText)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Speak Instructions says each screw instruction aloud on this device, so you can listen from the front of the telescope; AirPods work too. Turn it on only on the device you want to hear. It speaks even when the device is set to silent.")
+                    Text("Say \u{201C}Done\u{201D} listens while a calibration step waits for you to turn a screw, so you can say \u{201C}done\u{201D} instead of tapping Done. Speech is recognized on this device.")
+                    if voicePermissionDenied {
+                        Text("Collimation Buddy needs the microphone and speech recognition. Allow them in Settings › Privacy & Security, then turn this on again.")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .foregroundStyle(.secondaryText)
             }
 
             Section {
@@ -274,6 +286,18 @@ struct SettingsPanel<S: ControlSurface>: View {
 
     private func close() {
         if !isEmbedded { dismiss() }
+    }
+
+    private func setListenForDone(_ on: Bool) {
+        guard on else {
+            listenForDone = false
+            return
+        }
+        Task {
+            let allowed = await VoiceCommandSettings.requestPermission()
+            voicePermissionDenied = !allowed
+            listenForDone = allowed
+        }
     }
 
     private var toleranceText: String {

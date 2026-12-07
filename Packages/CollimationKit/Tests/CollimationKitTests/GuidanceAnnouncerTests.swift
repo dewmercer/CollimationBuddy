@@ -114,6 +114,13 @@ struct GuidanceAnnouncerTests {
         #expect(a.update(g, starMissing: false, time: 2) == "Calibration complete.")
     }
 
+    @Test func listeningAsksToSayDone() {
+        var a = GuidanceAnnouncer()
+        a.confirmsByVoice = true
+        let g = GuidanceState(mode: .fine, isCalibrated: false, calibrationPhase: .awaitingTurn(.b), calibrationStep: 1.0 / 16)
+        #expect(a.update(g, starMissing: false, time: 0) == "Tighten screw B by a sixteenth of a turn, then say Done.")
+    }
+
     @Test func cancellingTheWizardSaysNothing() {
         var a = GuidanceAnnouncer()
         var g = GuidanceState(mode: .fine, isCalibrated: false, calibrationPhase: .awaitingTurn(.b), calibrationStep: 1.0 / 16)

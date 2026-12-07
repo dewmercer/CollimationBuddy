@@ -7,6 +7,23 @@ final class GuidanceFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// With Say "Done" on, the calibration step offers saying it. (The Simulator has no microphone
+    /// permission, so it only shows the hint.)
+    @MainActor
+    func testCalibrationStepOffersSayingDone() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES",
+                               "-listenForDone", "YES"]
+        app.launch()
+
+        let calibrate = app.buttons["Calibrate"]
+        XCTAssertTrue(calibrate.waitForExistence(timeout: 30))
+        calibrate.tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 90), "Wizard should ask to turn screw A")
+        XCTAssertTrue(app.descendants(matching: .any)["sayDoneHint"].exists, "The step should offer saying done")
+        snapshot(app, "say-done-hint")
+    }
+
     /// The simulated star's air is steady, so the seeing badge settles on Good.
     @MainActor
     func testSeeingRatesTheSimulatedStar() throws {
