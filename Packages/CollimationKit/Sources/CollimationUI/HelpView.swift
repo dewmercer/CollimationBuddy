@@ -66,6 +66,12 @@ struct HelpTopic: Identifiable {
             "To go back to a telescope, choose it in **Profile**. Everything you set up for it comes back.",
             "To remove a telescope, choose it in Profile and tap **Delete**. Its calibrations are lost. The last profile can't be deleted.",
         ]),
+        HelpTopic(title: "History", systemImage: "clock.arrow.circlepath", paragraphs: [
+            "Each time you collimate, the app records how far off the telescope was when you started (its first steady reading) and the reading when it reached **Collimated**, with a picture of the star at each.",
+            "Open it in Settings › Telescope › **History**. The chart shows the error on arrival from one session to the next, so you can see how fast the telescope drifts. Compare sessions with similar seeing: poor seeing makes a scope look worse than it is.",
+            "Tap a session to see its before and after pictures. Swipe left to delete one, for example a reading taken on a star too low in the sky.",
+            "Each telescope profile keeps its own history. The simulated star is not recorded.",
+        ]),
         HelpTopic(title: "Following the Instructions", systemImage: "arrow.triangle.turn.up.right.circle", paragraphs: [
             "After calibration the app names one or two screws and how far to turn them, for example \"Screw B: tighten 1/4 turn\". It prefers tightening, as Celestron recommends keeping the screws snug.",
             "Make the first adjustment, recenter the star if needed, and wait for the reading to settle (the steadiness bar). Then follow the next instruction. Turns shrink as you get close.",

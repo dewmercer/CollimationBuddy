@@ -116,4 +116,14 @@ public protocol ControlSurface: AnyObject, Observable {
     /// Adds a fresh profile and switches to it.
     func createProfile(named name: String)
     func deleteProfile(_ id: UUID)
+
+    // MARK: History
+
+    /// Goes up whenever the collimation history changes.
+    var historyRevision: Int { get }
+    /// The telescope's collimation sessions, newest first; nil when a remote got no answer.
+    func history(for profileID: UUID) async -> [SessionLogEntry]?
+    /// JPEG of an entry's before (or after) picture.
+    func historyPicture(_ entryID: UUID, after: Bool) async -> Data?
+    func deleteHistoryEntry(_ id: UUID)
 }

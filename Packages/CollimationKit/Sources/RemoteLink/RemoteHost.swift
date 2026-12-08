@@ -338,6 +338,14 @@ public final class RemoteHost: @unchecked Sendable {
         continuation.yield(.viewersChanged(viewerCount))
     }
 
+    /// Sends a message to every connected remote.
+    public func broadcast(_ message: HostMessage) {
+        guard let data = try? WireCodec.encodeJSON(message) else { return }
+        queue.async { [self] in
+            for p in peers.values where p.greeted { p.send(data) }
+        }
+    }
+
     private func send(_ message: HostMessage, to peer: Peer) {
         if let data = try? WireCodec.encodeJSON(message) { peer.send(data) }
     }

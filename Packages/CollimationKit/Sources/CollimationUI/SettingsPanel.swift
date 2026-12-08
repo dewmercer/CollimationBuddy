@@ -87,6 +87,7 @@ struct SettingsPanel<S: ControlSurface>: View {
     @State private var naming = false
     @State private var newProfileName = ""
     @State private var confirmDeleteProfile = false
+    @State private var showHistory = false
 
     private var activeProfileName: String {
         surface.profiles.first { $0.id == surface.activeProfileID }?.name ?? ""
@@ -97,6 +98,11 @@ struct SettingsPanel<S: ControlSurface>: View {
         return !name.isEmpty && !surface.profiles.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
+    private var historyView: some View {
+        HistoryView(surface: surface, profileID: surface.activeProfileID ?? surface.profiles.first?.id ?? UUID(),
+                    profileName: activeProfileName)
+    }
+
     @ViewBuilder private var profileSection: some View {
         if !surface.profiles.isEmpty {
             Section {
@@ -105,6 +111,19 @@ struct SettingsPanel<S: ControlSurface>: View {
                     ForEach(surface.profiles) { Text($0.name).tag($0.id) }
                 } label: {
                     Label("Profile", systemImage: "binoculars")
+                }
+                if isEmbedded {
+                    Button {
+                        showHistory = true
+                    } label: {
+                        Label("History", systemImage: "clock.arrow.circlepath")
+                    }
+                } else {
+                    NavigationLink {
+                        historyView
+                    } label: {
+                        Label("History", systemImage: "clock.arrow.circlepath")
+                    }
                 }
                 Button {
                     newProfileName = ""
@@ -139,7 +158,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                     if let id = surface.activeProfileID { surface.deleteProfile(id) }
                 }
             } message: {
-                Text("Its calibrations will be lost.")
+                Text("Its calibrations and history will be lost.")
             }
         }
     }
@@ -329,6 +348,19 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showHistory) {
+            NavigationStack {
+                historyView
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Done") { showHistory = false } }
+                    }
+            }
+            .observingTheme(night ? .night : .day)
+            .presentationBackground(.black)
+        }
         .sheet(isPresented: $showHelp) {
             NavigationStack {
                 HelpView()
