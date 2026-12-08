@@ -76,6 +76,26 @@ struct MessageCodingTests {
         }
     }
 
+    @Test func historyMessagesRoundTrip() throws {
+        let entry = SessionLogEntry(profileID: UUID(), started: Date(timeIntervalSince1970: 1000),
+                                    before: LoggedReading(mode: .coarse, error: 0.095, seeing: .fair),
+                                    after: LoggedReading(mode: .fine, error: 0.01, seeing: nil),
+                                    collimatedAt: Date(timeIntervalSince1970: 1600), hasBeforePicture: true)
+        for c: RemoteCommand in [.requestHistory(profileID: entry.profileID),
+                                 .requestHistoryPicture(entryID: entry.id, after: true), .deleteHistoryEntry(entry.id)] {
+            #expect(try JSONDecoder().decode(RemoteCommand.self, from: JSONEncoder().encode(c)) == c)
+        }
+        for m: HostMessage in [.history(profileID: entry.profileID, entries: [entry]),
+                               .historyPicture(entryID: entry.id, after: false, jpeg: Data([1, 2])),
+                               .historyPicture(entryID: entry.id, after: true, jpeg: nil)] {
+            #expect(try JSONDecoder().decode(HostMessage.self, from: JSONEncoder().encode(m)) == m)
+        }
+        var s = Self.state
+        s.historyRevision = 3
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+        #expect(RemoteLink.protocolVersion == 9)
+    }
+
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [
             .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),

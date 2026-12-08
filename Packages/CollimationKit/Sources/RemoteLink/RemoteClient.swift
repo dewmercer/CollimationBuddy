@@ -84,6 +84,8 @@ public final class RemoteClient: @unchecked Sendable {
         case connected(HelloInfo, LinkKind)
         case state(SessionState)
         case frame(LumaImage, FrameHeader)
+        case history(UUID, [SessionLogEntry])
+        case historyPicture(UUID, after: Bool, Data?)
         case disconnected(String?)
     }
 
@@ -206,6 +208,12 @@ public final class RemoteClient: @unchecked Sendable {
                 continuation.yield(.connected(hello, wire.linkKind))
             case .state(let s):
                 continuation.yield(.state(s))
+            case .history(let profileID, let entries):
+                guard sealer != nil else { return }
+                continuation.yield(.history(profileID, entries))
+            case .historyPicture(let id, let after, let jpeg):
+                guard sealer != nil else { return }
+                continuation.yield(.historyPicture(id, after: after, jpeg))
             }
         case .frame(let headerData, let jpeg):
             guard let header = try? JSONDecoder().decode(FrameHeader.self, from: headerData),

@@ -52,6 +52,10 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var profileStore: ProfileStore
     private(set) var profiles: [ProfileSummary] = []
     private(set) var activeProfileID: UUID?
+    /// Collimation sessions per profile, kept on this iPhone.
+    @ObservationIgnored private let history = HistoryStore.standard()
+    @ObservationIgnored private var logger = SessionLogger()
+    private(set) var historyRevision = 0
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -149,10 +153,12 @@ final class LocalSession: ControlSurface {
     func activate() {
         startRemoteHost()
         start()
+        logger.startSession(profileID: profileStore.activeID)
     }
 
     /// Stops the camera and disconnects remotes (screen gone or app in the background).
     func deactivate() {
+        logger.endSession()
         setRecording(false)
         let coordinator = self.coordinator!
         Task { await coordinator.disconnect() } // stops the motors
@@ -227,6 +233,11 @@ final class LocalSession: ControlSurface {
                 case .pairingEnded(let id):
                     self.pairingRequests.removeAll { $0.id == id }
                     self.pairedRemoteCount = PairingStore.pairedRemotes.pairedCount
+                case .command(.requestHistory(let id)):
+                    self.remoteHost?.broadcast(.history(profileID: id, entries: self.history.entries(for: id)))
+                case .command(.requestHistoryPicture(let id, let after)):
+                    self.remoteHost?.broadcast(.historyPicture(entryID: id, after: after,
+                                                               jpeg: self.history.picture(for: id, after: after)))
                 case .command(let command):
                     self.perform(command)
                 case .failed(let message):
@@ -439,15 +450,52 @@ final class LocalSession: ControlSurface {
                 feedback.step()
             }
         }
+        var became = false
         if calibrator == nil {
-            let became = detector.update(
+            became = detector.update(
                 estimate: estimate,
                 threshold: CollimationThresholds.threshold(for: analysisMode, tolerance: tolerance),
                 time: ProcessInfo.processInfo.systemUptime
             )
             if became { feedback.collimated(withSound: soundCues) }
         }
+        logHistory()
         guidance = makeGuidance()
+    }
+
+    // MARK: History
+
+    private func logHistory() {
+        let actions = logger.observe(
+            estimate: estimate, seeing: seeing?.rating, isCollimated: calibrator == nil && detector.isCollimated,
+            canLog: !usesSimulatedStar && calibrator == nil && mount.activity == .idle, now: Date()
+        )
+        for action in actions {
+            let (entry, after) = switch action {
+            case .began(let e): (e, false)
+            case .collimated(let e): (e, true)
+            }
+            history.save(entry)
+            if let image = latestImage, let jpeg = ImageCodec.encodeJPEG(image, quality: 0.7, maxDimension: 480) {
+                history.setPicture(jpeg, for: entry.id, after: after)
+            }
+            historyRevision += 1
+        }
+    }
+
+    func history(for profileID: UUID) async -> [SessionLogEntry]? {
+        history.entries(for: profileID)
+    }
+
+    func historyPicture(_ entryID: UUID, after: Bool) async -> Data? {
+        history.picture(for: entryID, after: after)
+    }
+
+    func deleteHistoryEntry(_ id: UUID) {
+        logger.discard(entryID: id) // deleting the session in progress: don't log it again
+        history.delete(id)
+        historyRevision += 1
+        publishState()
     }
 
     private func makeGuidance() -> GuidanceState {
@@ -498,7 +546,13 @@ final class LocalSession: ControlSurface {
     }
 
     func deleteProfile(_ id: UUID) {
+        let existed = profileStore.profiles.contains { $0.id == id } && profileStore.profiles.count > 1
         changeProfiles { try $0.delete(id) }
+        if existed {
+            history.deleteAll(profileID: id)
+            historyRevision += 1
+            publishState()
+        }
     }
 
     private func changeProfiles(_ change: (inout ProfileStore) throws -> Void) {
@@ -519,6 +573,7 @@ final class LocalSession: ControlSurface {
     /// Puts the active profile's telescope setup in place of the previous one's.
     private func loadActiveProfile() {
         let profile = profileStore.active
+        logger.startSession(profileID: profile.id) // a new telescope: a new history entry
         calibrator = nil
         calibrations = Self.byMode(profile.calibrations)
         imageOrientation = profile.orientation

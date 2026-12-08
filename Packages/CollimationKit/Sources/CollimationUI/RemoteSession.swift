@@ -46,6 +46,15 @@ public final class RemoteSession: ControlSurface {
     public private(set) var starGuide = StarGuideState()
     public private(set) var profiles: [ProfileSummary] = []
     public private(set) var activeProfileID: UUID?
+    public private(set) var historyRevision = 0
+
+    struct PictureKey: Hashable {
+        let entryID: UUID
+        let after: Bool
+    }
+    @ObservationIgnored private let historyReplies = PendingReplies<UUID, [SessionLogEntry]?>()
+    @ObservationIgnored private let pictureReplies = PendingReplies<PictureKey, Data?>()
+    static let replyTimeout = Duration.seconds(5)
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
@@ -106,6 +115,10 @@ public final class RemoteSession: ControlSurface {
         case .frame(let image, let header):
             latestImage = image
             latestResult = header.result
+        case .history(let profileID, let entries):
+            historyReplies.resolve(profileID, with: entries)
+        case .historyPicture(let id, let after, let jpeg):
+            pictureReplies.resolve(PictureKey(entryID: id, after: after), with: jpeg)
         case .disconnected(let reason):
             connection = .disconnected(reason)
             eventTask = nil
@@ -139,6 +152,7 @@ public final class RemoteSession: ControlSurface {
         starGuide = s.starGuide
         profiles = s.profiles
         activeProfileID = s.activeProfileID
+        historyRevision = s.historyRevision
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -238,6 +252,18 @@ public final class RemoteSession: ControlSurface {
     }
     public func createProfile(named name: String) { client.send(.createProfile(name)) }
     public func deleteProfile(_ id: UUID) { client.send(.deleteProfile(id)) }
+
+    public func history(for profileID: UUID) async -> [SessionLogEntry]? {
+        client.send(.requestHistory(profileID: profileID))
+        return await historyReplies.wait(for: profileID, timeout: Self.replyTimeout, default: nil)
+    }
+
+    public func historyPicture(_ entryID: UUID, after: Bool) async -> Data? {
+        client.send(.requestHistoryPicture(entryID: entryID, after: after))
+        return await pictureReplies.wait(for: PictureKey(entryID: entryID, after: after), timeout: Self.replyTimeout, default: nil)
+    }
+
+    public func deleteHistoryEntry(_ id: UUID) { client.send(.deleteHistoryEntry(id)) }
 }
 
 extension ControlSurface {
@@ -278,6 +304,8 @@ extension ControlSurface {
         case .selectProfile(let id): selectProfile(id)
         case .createProfile(let name): createProfile(named: name)
         case .deleteProfile(let id): deleteProfile(id)
+        case .requestHistory, .requestHistoryPicture: break // answered by the scope camera's session
+        case .deleteHistoryEntry(let id): deleteHistoryEntry(id)
         }
     }
 
@@ -291,7 +319,8 @@ extension ControlSurface {
             mount: mount, mountLog: Array(mountLog.suffix(40)),
             tolerance: tolerance, recordedFrames: recordedFrames,
             autoRecenter: autoRecenter, focus: focus, starGuide: starGuide,
-            seeing: seeing, profiles: profiles, activeProfileID: activeProfileID
+            seeing: seeing, profiles: profiles, activeProfileID: activeProfileID,
+            historyRevision: historyRevision
         )
     }
 }

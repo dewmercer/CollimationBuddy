@@ -62,6 +62,8 @@ public struct SessionState: Codable, Sendable, Equatable {
     /// Telescope profiles on the scope camera, and the one in use.
     public var profiles: [ProfileSummary]
     public var activeProfileID: UUID?
+    /// Goes up whenever the collimation history changes, so an open History screen reloads.
+    public var historyRevision: Int
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
@@ -71,8 +73,10 @@ public struct SessionState: Codable, Sendable, Equatable {
         mount: MountState = MountState(), mountLog: [MountLogEntry] = [],
         tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
         autoRecenter: Bool = true, focus: FocusReading? = nil, starGuide: StarGuideState = StarGuideState(),
-        seeing: SeeingReading? = nil, profiles: [ProfileSummary] = [], activeProfileID: UUID? = nil
+        seeing: SeeingReading? = nil, profiles: [ProfileSummary] = [], activeProfileID: UUID? = nil,
+        historyRevision: Int = 0
     ) {
+        self.historyRevision = historyRevision
         self.profiles = profiles
         self.activeProfileID = activeProfileID
         self.seeing = seeing
@@ -108,6 +112,9 @@ public enum HostMessage: Codable, Sendable, Equatable {
     /// paired and must be saved.
     case welcome(token: Data?)
     case state(SessionState)
+    /// Answers to history requests; sent to every remote (each takes only what it asked for).
+    case history(profileID: UUID, entries: [SessionLogEntry])
+    case historyPicture(entryID: UUID, after: Bool, jpeg: Data?)
 }
 
 /// Remote → scope camera. Mirrors the `ControlSurface` actions.
@@ -151,6 +158,9 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case selectProfile(UUID)
     case createProfile(String)
     case deleteProfile(UUID)
+    case requestHistory(profileID: UUID)
+    case requestHistoryPicture(entryID: UUID, after: Bool)
+    case deleteHistoryEntry(UUID)
 }
 
 /// Metadata sent with each JPEG frame.
