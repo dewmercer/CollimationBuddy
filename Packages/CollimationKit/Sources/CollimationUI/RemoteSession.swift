@@ -44,6 +44,8 @@ public final class RemoteSession: ControlSurface {
     public private(set) var focus: FocusReading?
     public private(set) var seeing: SeeingReading?
     public private(set) var starGuide = StarGuideState()
+    public private(set) var profiles: [ProfileSummary] = []
+    public private(set) var activeProfileID: UUID?
 
     /// Called once when the connection ends.
     @ObservationIgnored public var onDisconnected: ((String?) -> Void)?
@@ -135,6 +137,8 @@ public final class RemoteSession: ControlSurface {
         focus = s.focus
         seeing = s.seeing
         starGuide = s.starGuide
+        profiles = s.profiles
+        activeProfileID = s.activeProfileID
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -227,6 +231,13 @@ public final class RemoteSession: ControlSurface {
     public func slewToStar(_ name: String) { client.send(.slewToStar(name)) }
     public func clearStarSyncs() { client.send(.clearStarSyncs) }
     public func updateLocation() { client.send(.updateLocation) }
+
+    public func selectProfile(_ id: UUID) {
+        activeProfileID = id
+        client.send(.selectProfile(id))
+    }
+    public func createProfile(named name: String) { client.send(.createProfile(name)) }
+    public func deleteProfile(_ id: UUID) { client.send(.deleteProfile(id)) }
 }
 
 extension ControlSurface {
@@ -264,6 +275,9 @@ extension ControlSurface {
         case .slewToStar(let name): slewToStar(name)
         case .clearStarSyncs: clearStarSyncs()
         case .updateLocation: updateLocation()
+        case .selectProfile(let id): selectProfile(id)
+        case .createProfile(let name): createProfile(named: name)
+        case .deleteProfile(let id): deleteProfile(id)
         }
     }
 
@@ -277,7 +291,7 @@ extension ControlSurface {
             mount: mount, mountLog: Array(mountLog.suffix(40)),
             tolerance: tolerance, recordedFrames: recordedFrames,
             autoRecenter: autoRecenter, focus: focus, starGuide: starGuide,
-            seeing: seeing
+            seeing: seeing, profiles: profiles, activeProfileID: activeProfileID
         )
     }
 }

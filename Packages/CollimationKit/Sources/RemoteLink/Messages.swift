@@ -59,6 +59,9 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var seeing: SeeingReading?
     /// Stars to collimate on, and going to them.
     public var starGuide: StarGuideState
+    /// Telescope profiles on the scope camera, and the one in use.
+    public var profiles: [ProfileSummary]
+    public var activeProfileID: UUID?
 
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
@@ -68,8 +71,10 @@ public struct SessionState: Codable, Sendable, Equatable {
         mount: MountState = MountState(), mountLog: [MountLogEntry] = [],
         tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
         autoRecenter: Bool = true, focus: FocusReading? = nil, starGuide: StarGuideState = StarGuideState(),
-        seeing: SeeingReading? = nil
+        seeing: SeeingReading? = nil, profiles: [ProfileSummary] = [], activeProfileID: UUID? = nil
     ) {
+        self.profiles = profiles
+        self.activeProfileID = activeProfileID
         self.seeing = seeing
         self.starGuide = starGuide
         self.autoRecenter = autoRecenter
@@ -143,6 +148,9 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case slewToStar(String)
     case clearStarSyncs
     case updateLocation
+    case selectProfile(UUID)
+    case createProfile(String)
+    case deleteProfile(UUID)
 }
 
 /// Metadata sent with each JPEG frame.

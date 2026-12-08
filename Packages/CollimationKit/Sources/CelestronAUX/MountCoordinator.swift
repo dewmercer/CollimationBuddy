@@ -392,6 +392,15 @@ public final class MountCoordinator {
         onChange?()
     }
 
+    /// Another telescope profile was chosen: stop what is running and use its calibration.
+    public func setCalibration(_ calibration: MountCalibration?) {
+        stop()
+        setKeepCentered(false)
+        self.calibration = calibration
+        refreshCalibrationState()
+        onChange?()
+    }
+
     public func clearCalibration() {
         calibration = nil
         refreshCalibrationState()

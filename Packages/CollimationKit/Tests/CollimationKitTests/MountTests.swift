@@ -243,6 +243,26 @@ actor StarField {
         }
     }
 
+    @Test func setCalibrationReplacesAndRefreshes() {
+        let rig = Rig()
+        let c = rig.coordinator
+        var changes = 0
+        c.onChange = { changes += 1 }
+        let cal = MountCalibration(responses: [.azimuth: Point2(-28, -10), .altitude: Point2(-12, 27)],
+                                   rate: 3, zoom: 1, lens: .wide)
+        c.setKeepCentered(true)
+        c.setCalibration(cal)
+        #expect(!c.state.keepCentered, "A new telescope's mount must not start moving by itself")
+        #expect(c.calibration == cal)
+        #expect(c.state.isCalibrated)
+        #expect(changes >= 1)
+        let before = changes
+        c.setCalibration(nil)
+        #expect(c.calibration == nil)
+        #expect(!c.state.isCalibrated)
+        #expect(changes > before)
+    }
+
     @Test func calibratesRecentersAndJogs() async throws {
         let rig = Rig()
         let c = rig.coordinator

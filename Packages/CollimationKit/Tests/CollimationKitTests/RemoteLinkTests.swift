@@ -65,6 +65,17 @@ struct MessageCodingTests {
         #expect(decoded.seeing == nil)
     }
 
+    @Test func profileStateAndCommandsRoundTrip() throws {
+        var s = Self.state
+        let a = UUID(), b = UUID()
+        s.profiles = [ProfileSummary(id: a, name: "My Telescope"), ProfileSummary(id: b, name: "Edge HD")]
+        s.activeProfileID = b
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+        for c: RemoteCommand in [.selectProfile(a), .createProfile("C11"), .deleteProfile(b)] {
+            #expect(try JSONDecoder().decode(RemoteCommand.self, from: JSONEncoder().encode(c)) == c)
+        }
+    }
+
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [
             .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),
