@@ -56,4 +56,4 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
-* `Tools/testflight.sh` archives the iOS app and uploads it to App Store Connect for TestFlight (the build number is the date and time).
+* `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).

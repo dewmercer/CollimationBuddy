@@ -42,7 +42,7 @@ targets:
         # Recordings are visible in the Files app (On My iPhone › Collimation Buddy).
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        # Only the OS's standard networking: no export-compliance questions on each TestFlight build.
+        # Encryption is only CryptoKit (part of the OS): exempt, so no export-compliance questions per build.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
