@@ -47,6 +47,11 @@ final class LocalSession: ControlSurface {
     /// Frames are turned and mirrored by this before analysis and display (saved; 90° suits an
     /// upright iPhone).
     private(set) var imageOrientation: ImageOrientation
+    /// Telescope profiles; the active one holds calibrations, orientation, camera settings and
+    /// the mount calibration.
+    @ObservationIgnored private var profileStore: ProfileStore
+    private(set) var profiles: [ProfileSummary] = []
+    private(set) var activeProfileID: UUID?
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
@@ -84,25 +89,18 @@ final class LocalSession: ControlSurface {
     private static let collimatingRecenterBeyond = 0.06
 
     private enum Keys {
-        static let settings = "cameraSettings"
-        /// The simulated star keeps its own: real-camera settings (say, a short daytime exposure
-        /// on the telephoto lens) can leave it too dim to see, and its changes must not leak back.
+        /// The simulated star keeps its own camera settings, outside profiles: real-camera settings
+        /// (say, a short daytime exposure on the telephoto lens) can leave it too dim to see, and
+        /// its changes must not leak back.
         static let simulatedSettings = "simulatedCameraSettings"
-
-        static func settings(simulated: Bool) -> String { simulated ? simulatedSettings : settings }
         static let autoExposure = "autoExposure"
         static let simulated = "useSimulatedStar"
         static let observingMode = "observingMode"
-        static let calibrations = "screwCalibrations"
         static let bluetoothRemotes = "bluetoothRemotes"
         static let soundCues = "soundCues"
-        static let mountCalibration = "mountCalibration"
         static let jogRate = "mountJogRate"
         static let tolerance = "collimationTolerance"
         static let autoRecenter = "autoRecenter"
-        static let imageRotation = "imageRotation"
-        static let flipHorizontal = "imageFlipHorizontal"
-        static let flipVertical = "imageFlipVertical"
     }
 
     init() {
@@ -115,29 +113,16 @@ final class LocalSession: ControlSurface {
         usesSimulatedStar = simulated
         observingMode = defaults.string(forKey: Keys.observingMode).flatMap(ObservingMode.init) ?? .night
         autoExposure = defaults.object(forKey: Keys.autoExposure) as? Bool ?? true
-        cameraSettings = Self.savedSettings(simulated: simulated)
+        let profileStore = ProfilePersistence.load(from: defaults)
+        self.profileStore = profileStore
+        let profile = profileStore.active
+        cameraSettings = simulated ? Self.savedSimulatedSettings() : profile.cameraSettings
         soundCues = defaults.object(forKey: Keys.soundCues) as? Bool ?? true
         tolerance = defaults.string(forKey: Keys.tolerance).flatMap(CollimationTolerance.init) ?? .standard
         autoRecenter = defaults.object(forKey: Keys.autoRecenter) as? Bool ?? true
-        let saved = defaults.data(forKey: Keys.calibrations)
-            .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
-        calibrations = Dictionary(saved.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
-        var mountCalibration = defaults.data(forKey: Keys.mountCalibration)
-            .flatMap { try? JSONDecoder().decode(MountCalibration.self, from: $0) }
-        if let raw = defaults.object(forKey: Keys.imageRotation) as? Int, let r = ImageRotation(rawValue: raw) {
-            imageOrientation = ImageOrientation(rotation: r, flipHorizontal: defaults.bool(forKey: Keys.flipHorizontal),
-                                                flipVertical: defaults.bool(forKey: Keys.flipVertical))
-        } else {
-            // First launch with rotation: calibrations saved earlier were learned on unrotated
-            // frames, so turn them to match the new default.
-            let rotation = ImageRotation.default
-            imageOrientation = ImageOrientation(rotation: rotation)
-            defaults.set(rotation.rawValue, forKey: Keys.imageRotation)
-            calibrations = calibrations.mapValues { $0.rotated(by: rotation) }
-            mountCalibration = mountCalibration?.rotated(by: rotation)
-            if let data = try? JSONEncoder().encode(Array(calibrations.values)) { defaults.set(data, forKey: Keys.calibrations) }
-            if let m = mountCalibration, let data = try? JSONEncoder().encode(m) { defaults.set(data, forKey: Keys.mountCalibration) }
-        }
+        calibrations = Self.byMode(profile.calibrations)
+        imageOrientation = profile.orientation
+        let mountCalibration = profile.mountCalibration
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
 
@@ -151,6 +136,7 @@ final class LocalSession: ControlSurface {
         coordinator.onChange = { [weak self] in self?.mountChanged() }
         mount = coordinator.state
         setUpStarGuide()
+        publishProfiles()
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
@@ -354,7 +340,7 @@ final class LocalSession: ControlSurface {
         persistSettings() // under the source being left
         usesSimulatedStar = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.simulated)
-        cameraSettings = Self.savedSettings(simulated: enabled)
+        cameraSettings = enabled ? Self.savedSimulatedSettings() : profileStore.active.cameraSettings
         cameraCapabilities = nil
         coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
@@ -483,9 +469,70 @@ final class LocalSession: ControlSurface {
     }
 
     private func persistCalibrations() {
-        if let data = try? JSONEncoder().encode(Array(calibrations.values)) {
-            UserDefaults.standard.set(data, forKey: Keys.calibrations)
+        let values = calibrations.values.sorted { $0.mode.rawValue < $1.mode.rawValue }
+        updateActiveProfile { $0.calibrations = values }
+    }
+
+    private static func byMode(_ list: [ScrewCalibration]) -> [AnalysisMode: ScrewCalibration] {
+        Dictionary(list.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
+    }
+
+    // MARK: Profiles
+
+    private func updateActiveProfile(_ change: (inout SetupProfile) -> Void) {
+        change(&profileStore.active)
+        ProfilePersistence.save(profileStore, to: .standard)
+    }
+
+    private func publishProfiles() {
+        profiles = profileStore.summaries
+        activeProfileID = profileStore.activeID
+    }
+
+    func selectProfile(_ id: UUID) {
+        changeProfiles { $0.select(id) }
+    }
+
+    func createProfile(named name: String) {
+        changeProfiles { try $0.create(name: name) }
+    }
+
+    func deleteProfile(_ id: UUID) {
+        changeProfiles { try $0.delete(id) }
+    }
+
+    private func changeProfiles(_ change: (inout ProfileStore) throws -> Void) {
+        let before = profileStore.activeID
+        do {
+            try change(&profileStore)
+        } catch {
+            statusMessage = error.localizedDescription
+            publishState()
+            return
         }
+        ProfilePersistence.save(profileStore, to: .standard)
+        publishProfiles()
+        if profileStore.activeID != before { loadActiveProfile() }
+        publishState()
+    }
+
+    /// Puts the active profile's telescope setup in place of the previous one's.
+    private func loadActiveProfile() {
+        let profile = profileStore.active
+        calibrator = nil
+        calibrations = Self.byMode(profile.calibrations)
+        imageOrientation = profile.orientation
+        // Camera first: whether the mount calibration is usable depends on the zoom and lens.
+        if !usesSimulatedStar { setCameraSettings(profile.cameraSettings) }
+        lastSavedMountCalibration = profile.mountCalibration
+        coordinator.setCalibration(profile.mountCalibration) // also stops motion and Keep Centered
+        mount = coordinator.state
+        estimator.reset()
+        estimate = nil
+        detector.reset()
+        resetFocus()
+        resetSeeing()
+        guidance = makeGuidance()
     }
 
     // MARK: Tuning
@@ -513,12 +560,9 @@ final class LocalSession: ControlSurface {
         guard orientation != imageOrientation else { return }
         let delta = orientation.change(from: imageOrientation)
         imageOrientation = orientation
-        let defaults = UserDefaults.standard
-        defaults.set(orientation.rotation.rawValue, forKey: Keys.imageRotation)
-        defaults.set(orientation.flipHorizontal, forKey: Keys.flipHorizontal)
-        defaults.set(orientation.flipVertical, forKey: Keys.flipVertical)
         // Calibrations are directions in the image: turn and mirror them with it.
         calibrations = calibrations.mapValues { $0.transformed(by: delta) }
+        updateActiveProfile { $0.orientation = orientation }
         persistCalibrations()
         coordinator.transformCalibration(by: delta)
         // Measurements in the old orientation no longer apply.
@@ -618,13 +662,9 @@ final class LocalSession: ControlSurface {
             estimate = nil
         }
         if coordinator.calibration != lastSavedMountCalibration {
-            lastSavedMountCalibration = coordinator.calibration
-            let defaults = UserDefaults.standard
-            if let cal = coordinator.calibration, let data = try? JSONEncoder().encode(cal) {
-                defaults.set(data, forKey: Keys.mountCalibration)
-            } else {
-                defaults.removeObject(forKey: Keys.mountCalibration)
-            }
+            let calibration = coordinator.calibration
+            lastSavedMountCalibration = calibration
+            updateActiveProfile { $0.mountCalibration = calibration }
         }
         publishState()
     }
@@ -709,13 +749,18 @@ final class LocalSession: ControlSurface {
     }
 
     private func persistSettings() {
-        if let data = try? JSONEncoder().encode(cameraSettings) {
-            UserDefaults.standard.set(data, forKey: Keys.settings(simulated: usesSimulatedStar))
+        if usesSimulatedStar {
+            if let data = try? JSONEncoder().encode(cameraSettings) {
+                UserDefaults.standard.set(data, forKey: Keys.simulatedSettings)
+            }
+        } else {
+            let settings = cameraSettings
+            updateActiveProfile { $0.cameraSettings = settings }
         }
     }
 
-    private static func savedSettings(simulated: Bool) -> CameraSettings {
-        UserDefaults.standard.data(forKey: Keys.settings(simulated: simulated))
+    private static func savedSimulatedSettings() -> CameraSettings {
+        UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
     }
 }

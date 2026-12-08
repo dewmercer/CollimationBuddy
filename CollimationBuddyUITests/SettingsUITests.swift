@@ -25,6 +25,8 @@ final class SettingsUITests: XCTestCase {
 
         // Record a few seconds of frames.
         let record = app.switches["Record Frames"]
+        // Below the Telescope section: the list creates its rows only once scrolled into view.
+        for _ in 0..<4 where !(record.exists && record.isHittable) { app.swipeUp() }
         XCTAssertTrue(record.waitForExistence(timeout: 5))
         record.switches.firstMatch.tap()
         let saved = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved'")).firstMatch
@@ -35,6 +37,7 @@ final class SettingsUITests: XCTestCase {
         sleep(6)
         snapshot(app, "2-recording")
         settings.tap()
+        for _ in 0..<4 where !(record.exists && record.isHittable) { app.swipeUp() }
         record.switches.firstMatch.tap()
 
         // Help.

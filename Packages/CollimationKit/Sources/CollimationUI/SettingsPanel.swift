@@ -84,9 +84,70 @@ struct SettingsPanel<S: ControlSurface>: View {
     @Environment(\.remoteHostOptions) private var remoteHost
     @Environment(\.imageOrientation) private var imageOrientation
     @State private var confirmForget = false
+    @State private var naming = false
+    @State private var newProfileName = ""
+    @State private var confirmDeleteProfile = false
+
+    private var activeProfileName: String {
+        surface.profiles.first { $0.id == surface.activeProfileID }?.name ?? ""
+    }
+
+    private var newProfileNameIsUsable: Bool {
+        let name = newProfileName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !name.isEmpty && !surface.profiles.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    @ViewBuilder private var profileSection: some View {
+        if !surface.profiles.isEmpty {
+            Section {
+                Picker(selection: Binding(get: { surface.activeProfileID ?? surface.profiles[0].id },
+                                          set: { surface.selectProfile($0) })) {
+                    ForEach(surface.profiles) { Text($0.name).tag($0.id) }
+                } label: {
+                    Label("Profile", systemImage: "binoculars")
+                }
+                Button {
+                    newProfileName = ""
+                    naming = true
+                } label: {
+                    Label("New Profile\u{2026}", systemImage: "plus")
+                }
+                if surface.profiles.count > 1 {
+                    Button(role: .destructive) {
+                        confirmDeleteProfile = true
+                    } label: {
+                        Label("Delete \u{201C}\(activeProfileName)\u{201D}\u{2026}", systemImage: "trash")
+                    }
+                }
+            } header: {
+                Text("Telescope")
+            } footer: {
+                Text("Calibrations, image orientation, camera and mount calibration are saved separately for each profile.")
+                    .foregroundStyle(.secondaryText)
+            }
+            .alert("New Profile", isPresented: $naming) {
+                TextField("Name", text: $newProfileName)
+                Button("Cancel", role: .cancel) {}
+                Button("Create") { surface.createProfile(named: newProfileName) }
+                    .disabled(!newProfileNameIsUsable)
+            } message: {
+                Text("Name the telescope. The new profile starts uncalibrated.")
+            }
+            .confirmationDialog("Delete \u{201C}\(activeProfileName)\u{201D}?", isPresented: $confirmDeleteProfile,
+                                titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    if let id = surface.activeProfileID { surface.deleteProfile(id) }
+                }
+            } message: {
+                Text("Its calibrations will be lost.")
+            }
+        }
+    }
 
     var body: some View {
         Form {
+            profileSection
+
             Section {
                 Picker("Observing", selection: Binding(get: { surface.observingMode }, set: { surface.setObservingMode($0) })) {
                     ForEach(ObservingMode.allCases) { mode in

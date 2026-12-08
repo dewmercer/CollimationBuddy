@@ -1,3 +1,4 @@
+import Foundation
 import CollimationCore
 import Observation
 import RemoteLink
@@ -105,4 +106,14 @@ public protocol ControlSurface: AnyObject, Observable {
     func clearStarSyncs()
     /// Asks the scope camera for its location again.
     func updateLocation()
+
+    // MARK: Profiles
+
+    /// Telescope profiles (calibrations, image orientation, camera and mount calibration).
+    var profiles: [ProfileSummary] { get }
+    var activeProfileID: UUID? { get }
+    func selectProfile(_ id: UUID)
+    /// Adds a fresh profile and switches to it.
+    func createProfile(named name: String)
+    func deleteProfile(_ id: UUID)
 }

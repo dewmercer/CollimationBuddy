@@ -60,6 +60,12 @@ struct HelpTopic: Identifiable {
             "To keep your hands on the screws, turn on **Say \u{201C}Done\u{201D}** in Settings on the device you're near (the iPhone with AirPods, or the remote) and say \u{201C}done\u{201D} instead of tapping Done. It listens only while a step waits for a turn, answers \u{201C}OK\u{201D}, and ignores its own voice. The first time, allow the microphone and speech recognition.",
             "Recalibrate after rotating the phone on the eyepiece, changing the diagonal, the lens, or a large zoom change.",
         ]),
+        HelpTopic(title: "Telescope Profiles", systemImage: "binoculars", paragraphs: [
+            "Each telescope keeps its own profile: the screw calibrations, image orientation, camera settings and mount calibration. Your first setup is in **My Telescope**.",
+            "When you start using another telescope, open Settings and tap **New Profile…** under Telescope. Name it, and the app switches to it, uncalibrated. Set the orientation and camera, then calibrate the screws and the mount.",
+            "To go back to a telescope, choose it in **Profile**. Everything you set up for it comes back.",
+            "To remove a telescope, choose it in Profile and tap **Delete**. Its calibrations are lost. The last profile can't be deleted.",
+        ]),
         HelpTopic(title: "Following the Instructions", systemImage: "arrow.triangle.turn.up.right.circle", paragraphs: [
             "After calibration the app names one or two screws and how far to turn them, for example \"Screw B: tighten 1/4 turn\". It prefers tightening, as Celestron recommends keeping the screws snug.",
             "Make the first adjustment, recenter the star if needed, and wait for the reading to settle (the steadiness bar). Then follow the next instruction. Turns shrink as you get close.",
