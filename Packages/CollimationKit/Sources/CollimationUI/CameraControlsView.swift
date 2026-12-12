@@ -19,7 +19,11 @@ public struct CameraControlsView<S: ControlSurface>: View {
                     LabeledContent("Exposure") { Text(Self.formatExposure(surface.cameraSettings.exposureDuration)).monospacedDigit() }
                     Slider(value: logBinding(\.exposureDuration), in: log10(caps.exposureRange.lowerBound)...log10(maxExp))
                         .disabled(surface.autoExposure)
-                    LabeledContent("ISO") { Text("\(Int(surface.cameraSettings.iso.rounded()))").monospacedDigit() }
+                    if caps.sensitivity == .gain {
+                        LabeledContent("Gain") { Text("\(ZWOGain.gain(isoEquivalent: surface.cameraSettings.iso))").monospacedDigit() }
+                    } else {
+                        LabeledContent("ISO") { Text("\(Int(surface.cameraSettings.iso.rounded()))").monospacedDigit() }
+                    }
                     Slider(value: logBinding(\.iso), in: log10(caps.isoRange.lowerBound)...log10(caps.isoRange.upperBound))
                         .disabled(surface.autoExposure)
                 }
@@ -31,8 +35,17 @@ public struct CameraControlsView<S: ControlSurface>: View {
                             ForEach(caps.lenses) { Text($0.title).tag($0) }
                         }
                     }
-                    LabeledContent("Zoom") { Text("\(surface.cameraSettings.zoom, specifier: "%.1f")×").monospacedDigit() }
-                    Slider(value: binding(\.zoom), in: caps.zoomRange)
+                    if caps.sensitivity == .gain {
+                        // A ZWO camera zooms by cropping the sensor: only 1× and 2× keep the star's scale exact.
+                        Picker("Zoom", selection: binding(\.zoom)) {
+                            Text("1×").tag(1.0)
+                            Text("2×").tag(2.0)
+                        }
+                        .pickerStyle(.segmented)
+                    } else {
+                        LabeledContent("Zoom") { Text("\(surface.cameraSettings.zoom, specifier: "%.1f")×").monospacedDigit() }
+                        Slider(value: binding(\.zoom), in: caps.zoomRange)
+                    }
                     if caps.supportsFocusLock {
                         LabeledContent("Camera focus") { Text("\(surface.cameraSettings.lensPosition, specifier: "%.2f")").monospacedDigit() }
                         Slider(value: binding(\.lensPosition), in: 0...1)

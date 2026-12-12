@@ -17,11 +17,14 @@ public enum ProfilePersistence {
         static let all = [calibrations, rotation, flipHorizontal, flipVertical, cameraSettings, mountCalibration]
     }
 
-    public static func load(from defaults: UserDefaults) -> ProfileStore {
+    /// `defaultOrientation` is used when nothing was saved: the iPhone turns its landscape sensor
+    /// upright, while a camera on the Mac needs no turn.
+    public static func load(from defaults: UserDefaults,
+                            defaultOrientation: ImageOrientation = ImageOrientation()) -> ProfileStore {
         if let data = defaults.data(forKey: key), let store = try? JSONDecoder().decode(ProfileStore.self, from: data) {
             return store
         }
-        let store = ProfileStore(first: migrated(from: defaults))
+        let store = ProfileStore(first: migrated(from: defaults, defaultOrientation: defaultOrientation))
         save(store, to: defaults)
         for k in Legacy.all { defaults.removeObject(forKey: k) }
         return store
@@ -31,7 +34,7 @@ public enum ProfilePersistence {
         if let data = try? JSONEncoder().encode(store) { defaults.set(data, forKey: key) }
     }
 
-    private static func migrated(from defaults: UserDefaults) -> SetupProfile {
+    private static func migrated(from defaults: UserDefaults, defaultOrientation: ImageOrientation) -> SetupProfile {
         var calibrations = defaults.data(forKey: Legacy.calibrations)
             .flatMap { try? JSONDecoder().decode([ScrewCalibration].self, from: $0) } ?? []
         var mount = defaults.data(forKey: Legacy.mountCalibration)
@@ -42,10 +45,10 @@ public enum ProfilePersistence {
                                            flipVertical: defaults.bool(forKey: Legacy.flipVertical))
         } else {
             // Saved before image rotation existed: those calibrations were learned on unrotated
-            // frames, so turn them to match the default rotation.
-            orientation = ImageOrientation(rotation: .default)
-            calibrations = calibrations.map { $0.rotated(by: .default) }
-            mount = mount?.rotated(by: .default)
+            // frames, so turn them to match the default orientation.
+            orientation = defaultOrientation
+            calibrations = calibrations.map { $0.transformed(by: orientation.transform) }
+            mount = mount?.transformed(by: orientation.transform)
         }
         let camera = defaults.data(forKey: Legacy.cameraSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default

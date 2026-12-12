@@ -240,7 +240,7 @@ struct SettingsPanel<S: ControlSurface>: View {
             } header: {
                 Text("Recording")
             } footer: {
-                Text("Saves what the camera sees, about 3 frames a second, on the scope-camera iPhone in Files › On My iPhone › Collimation Buddy › Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
+                Text("Saves what the camera sees, about 3 frames a second, on the scope camera: on an iPhone in Files › On My iPhone › Collimation Buddy › Recordings, on a Mac in ~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
                     .foregroundStyle(.secondaryText)
             }
 
@@ -267,7 +267,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                 } header: {
                     Text("Remote Control")
                 } footer: {
-                    Text("Bluetooth lets a remote (an iPad, a Mac or another iPhone) connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. Remotes that have entered this iPhone's PIN connect without one.")
+                    Text(Self.remoteControlFooter)
                         .foregroundStyle(.secondaryText)
                 }
             }
@@ -397,6 +397,15 @@ struct SettingsPanel<S: ControlSurface>: View {
         let th = CollimationThresholds.threshold(for: surface.analysisMode, tolerance: surface.tolerance)
         let what = surface.analysisMode == .coarse ? "shadow offset" : "ring asymmetry"
         return "Collimated when the \(what) stays under \(th.formatted(.percent.precision(.fractionLength(1)))) for 3 seconds. Strict asks for more; Relaxed suits poor seeing."
+    }
+
+    /// Shown only on the scope camera, so "this iPhone" / "this Mac" is the scope camera.
+    static var remoteControlFooter: String {
+        #if os(macOS)
+        "Bluetooth lets a remote (an iPad, an iPhone or another Mac) connect without WiFi, for example while this Mac is on the SkyPortal WiFi; its image is smaller and updates less often. Remotes that have entered this Mac's PIN connect without one."
+        #else
+        "Bluetooth lets a remote (an iPad, a Mac or another iPhone) connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. Remotes that have entered this iPhone's PIN connect without one."
+        #endif
     }
 
     static var version: String {

@@ -1,12 +1,15 @@
 import CollimationUI
 import RemoteLink
 import SwiftUI
-import UIKit
 
 /// The scope-camera role: live analysis of the star seen through the eyepiece.
 struct ScopeCameraView: View {
     @State private var session = LocalSession()
+    /// On the Mac the camera keeps running while the window exists, even hidden or in the
+    /// background, so a remote can keep using it.
+    #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
+    #endif
 
     var body: some View {
         SessionView(surface: session)
@@ -29,17 +32,14 @@ struct ScopeCameraView: View {
                 setAllowsBluetooth: { [session] in session.setAllowsBluetoothRemotes($0) },
                 bluetoothProblem: session.bluetoothProblem
             ))
-            .onAppear {
-                session.activate()
-                UIApplication.shared.isIdleTimerDisabled = true
-            }
-            .onDisappear {
-                session.deactivate()
-                UIApplication.shared.isIdleTimerDisabled = false
-            }
+            .keepsDisplayAwake()
+            .onAppear { session.activate() }
+            .onDisappear { session.deactivate() }
+            #if os(iOS)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { session.activate() } else if phase == .background { session.deactivate() }
             }
+            #endif
     }
 }
 

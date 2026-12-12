@@ -227,7 +227,7 @@ struct PINEntryView: View {
         VStack(spacing: 20) {
             Image(systemName: "lock.iphone").font(.system(size: 48)).foregroundStyle(.secondaryText)
             Text("Pair with \(hostName)").font(.title2.bold())
-            Text("Enter the \(Pairing.pinLength)-digit PIN shown on the scope-camera iPhone. You only need to do this once.")
+            Text("Enter the \(Pairing.pinLength)-digit PIN shown on the scope camera. You only need to do this once.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondaryText)
                 .frame(maxWidth: 360)
@@ -288,7 +288,7 @@ struct HostListView: View {
                         Button("Stop") { connector.cancelReconnecting() }
                     }
                 } footer: {
-                    Text("Keep Collimation Buddy open on the scope-camera iPhone and both devices on the same WiFi or hotspot.")
+                    Text("Keep Collimation Buddy open on the scope camera and both devices on the same WiFi or hotspot.")
                 }
             } else if let error = connector.lastError {
                 Section {
@@ -322,7 +322,7 @@ struct HostListView: View {
             } header: {
                 Text("Scope Cameras")
             } footer: {
-                Text("On the iPhone at your telescope, open Collimation Buddy and choose Scope Camera. If the iPhone is connected to the SkyPortal WiFi, turn on its Personal Hotspot and join this device to it (SkyPortal accepts only one device), or use Bluetooth.")
+                Text("On the iPhone or Mac at your telescope, open Collimation Buddy and choose Scope Camera. If it is connected to the SkyPortal WiFi, use Bluetooth (SkyPortal accepts only one device), or, with an iPhone, turn on its Personal Hotspot and join this device to it.")
             }
             Section {
                 Toggle(isOn: Binding(get: { connector.searchesBluetooth }, set: { connector.setSearchesBluetooth($0) })) {
@@ -332,7 +332,7 @@ struct HostListView: View {
                     Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
             } footer: {
-                Text("Connects without WiFi when the iPhone has Allow Bluetooth Remotes on (Settings › Remote Control). Bluetooth is slower: the image is smaller and updates less often. Stay within about 10 m.")
+                Text("Connects without WiFi when the scope camera has Allow Bluetooth Remotes on (Settings › Remote Control). Bluetooth is slower: the image is smaller and updates less often. Stay within about 10 m.")
             }
         }
         .navigationTitle("Connect to Remote")

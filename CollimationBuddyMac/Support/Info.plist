@@ -25,13 +25,17 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Collimation Buddy can connect to the iPhone at your telescope over Bluetooth.</string>
+	<string>Collimation Buddy can connect this Mac to the scope camera at your telescope, or a remote to this Mac, over Bluetooth.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_collimbuddy._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Collimation Buddy connects to the iPhone at your telescope to show its view and controls.</string>
+	<string>Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

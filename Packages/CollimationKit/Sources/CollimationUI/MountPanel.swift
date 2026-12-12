@@ -18,7 +18,7 @@ struct MountPanel<S: ControlSurface>: View {
             } footer: {
                 Text(mount.isSimulated || surface.usesSimulatedStar
                      ? "The simulated mount moves the simulated star."
-                     : "Join the scope-camera iPhone to the SkyPortal WiFi (Direct mode). SkyPortal accepts one device, so remotes connect through the iPhone.")
+                     : "Join the scope camera (the iPhone or Mac at the telescope) to the SkyPortal WiFi (Direct mode). SkyPortal accepts one device, so remotes connect through the scope camera.")
                     .foregroundStyle(.secondaryText)
             }
 
@@ -81,7 +81,7 @@ struct MountPanel<S: ControlSurface>: View {
                 } header: {
                     Text("Centering")
                 } footer: {
-                    Text("Recenter While Collimating puts the star back in the middle before each screw-calibration measurement and whenever it wanders off center while you adjust the screws (an off-center star shows coma that skews the reading). Calibrating moves each axis briefly and watches the star, so start with the star in view. Recalibrate after changing zoom a lot, the lens, or how the iPhone sits on the eyepiece.")
+                    Text("Recenter While Collimating puts the star back in the middle before each screw-calibration measurement and whenever it wanders off center while you adjust the screws (an off-center star shows coma that skews the reading). Calibrating moves each axis briefly and watches the star, so start with the star in view. Recalibrate after changing zoom a lot, the lens, or how the camera sits on the telescope.")
                         .foregroundStyle(.secondaryText)
                 }
             }
