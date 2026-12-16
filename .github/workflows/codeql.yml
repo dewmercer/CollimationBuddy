@@ -1,0 +1,82 @@
+# .github/workflows/codeql.yml
+#
+# Purpose:
+#   CodeQL code scanning. Analyses the Swift code (by building both apps, so CodeQL sees every
+#   compiled file) and the GitHub Actions workflows. Results appear under Security > Code
+#   scanning. Runs on pushes to main, pull requests and once a week, so new CodeQL queries
+#   are applied to code that has not changed.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays at 06:17 UTC.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+# Read-only by default; the analyse job adds the one write permission it needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze ${{ matrix.language }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      # Upload results to code scanning.
+      security-events: write
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: swift
+            build-mode: manual
+            runner: macos-latest
+          - language: actions
+            build-mode: none
+            runner: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select the newest Xcode
+        if: matrix.language == 'swift'
+        run: .github/scripts/select-xcode.sh
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+
+      - name: Build both apps
+        if: matrix.language == 'swift'
+        run: |
+          for target in "CollimationBuddy|generic/platform=iOS Simulator" "CollimationBuddyMac|platform=macOS"; do
+            xcodebuild build \
+              -project CollimationBuddy.xcodeproj \
+              -scheme "${target%%|*}" \
+              -destination "${target#*|}" \
+              CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+              -quiet
+          done
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"

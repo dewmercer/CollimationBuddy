@@ -1,0 +1,23 @@
+# .github/dependabot.yml
+#
+# Purpose:
+#   Dependabot version updates. The workflows pin each GitHub Action to a commit SHA; this
+#   opens a weekly pull request when a newer release of any of them comes out. The Swift
+#   packages have no remote dependencies, and the vendored ZWO SDK and libusb are updated by
+#   hand with Tools/vendor-zwo-sdk.sh, so GitHub Actions is the only ecosystem listed.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # One pull request for all action updates in a week.
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Update"
