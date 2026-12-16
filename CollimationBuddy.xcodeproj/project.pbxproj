@@ -7,10 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0749D543D4771E406D8AFD33 /* libPlayerOneCamera.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E6C9AF9E17F90560FF7A7D7A /* libPlayerOneCamera.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		0A5C3CE879DD865440F906B9 /* LocalSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E90FE8A907B83134E33D411 /* LocalSession.swift */; };
 		190F3128E149ABB300D746E6 /* FeedbackPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6C128E4C2B3CA742BE5EE6 /* FeedbackPlayer.swift */; };
 		1F87E17200380597801920F1 /* libusb-1.0.0.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		22B8726D6913475635BFBE4A /* GuidanceFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2117495A8D72CBA1892A4F4D /* GuidanceFlowUITests.swift */; };
+		244FA69046A38969B117C681 /* LICENSE-PlayerOne.txt in Resources */ = {isa = PBXBuildFile; fileRef = FDCBEDBA1F7CC72043E1768E /* LICENSE-PlayerOne.txt */; };
 		248C075250D19FB5CE3E898B /* CameraService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63345BE072F07FA65DC64C0 /* CameraService.swift */; };
 		297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D804E0D4E58082BDB20D482 /* Assets.xcassets */; };
 		2B7131B532BEEAD2B3836A6F /* CelestronAUX in Frameworks */ = {isa = PBXBuildFile; productRef = 85E644D0D79B1ADF4399CAF7 /* CelestronAUX */; };
@@ -32,6 +34,7 @@
 		6CACC9097D9BCD399A3F7A63 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BE784097267B9F1AE57B2B /* ContentView.swift */; };
 		74438BD83E22978A41D1302E /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = 347272E20C24EC356DC35C86 /* COPYING */; };
 		75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = CCDF8B1E3FEA290DABC06253 /* RemoteLink */; };
+		77664FED30606EC9E9D45CEA /* PlayerOneCameraDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C0366EC370BF51E09EF1757 /* PlayerOneCameraDriver.swift */; };
 		7D979950869A74AA183E576A /* VideoCaptureSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FDA82099F9803DEE535EB9 /* VideoCaptureSource.swift */; };
 		81640D94DECC7C7B8A7852F4 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 34F9643A829146DE30E160EC /* LICENSE.txt */; };
 		833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 29A776E943F63051A40C5AAB /* CollimationCore */; };
@@ -48,6 +51,7 @@
 		BB82B554C21F013791A4A303 /* ScopeCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */; };
 		C2B8F0E07934525789C817A3 /* SettingsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1542078DCCB8942F8624D73 /* SettingsUITests.swift */; };
 		C8656525B879E21609E79682 /* AppearanceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DA3EF499B4EF58544F4680 /* AppearanceUITests.swift */; };
+		CDBF5E36EF114EF449E2D170 /* libPlayerOneCamera.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = E6C9AF9E17F90560FF7A7D7A /* libPlayerOneCamera.dylib */; };
 		CDFF4AD4BC7854697A1A7B0C /* libusb-1.0.0.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */; };
 		CEF0EC85AD1BF96A0AF8DDE7 /* MountFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E04E03CF0561B646DBE73E /* MountFlowUITests.swift */; };
 		CF25FD62156EFF30CF5CEC43 /* MacCameraSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 650E9ADC95784C3E8635A417 /* MacCameraSource.swift */; };
@@ -74,6 +78,7 @@
 			files = (
 				5796293F3C30DA581F0D8691 /* libASICamera2.dylib in Embed Frameworks */,
 				1F87E17200380597801920F1 /* libusb-1.0.0.dylib in Embed Frameworks */,
+				0749D543D4771E406D8AFD33 /* libPlayerOneCamera.dylib in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -90,6 +95,7 @@
 		1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libusb-1.0.0.dylib"; path = "Vendor/libusb/libusb-1.0.0.dylib"; sourceTree = "<group>"; };
 		2117495A8D72CBA1892A4F4D /* GuidanceFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidanceFlowUITests.swift; sourceTree = "<group>"; };
 		27B613CEA15375DDD82D4D95 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		2C0366EC370BF51E09EF1757 /* PlayerOneCameraDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerOneCameraDriver.swift; sourceTree = "<group>"; };
 		347272E20C24EC356DC35C86 /* COPYING */ = {isa = PBXFileReference; path = COPYING; sourceTree = "<group>"; };
 		34F9643A829146DE30E160EC /* LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 		493258F6C4CB24519C556392 /* CollimationBuddyMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CollimationBuddyMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -116,8 +122,10 @@
 		D63345BE072F07FA65DC64C0 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
 		E1DF0EA8190EA3DDC0588B4E /* RemoteFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFlowUITests.swift; sourceTree = "<group>"; };
 		E3D12B595C71E153CF0C95FA /* UVCDevice.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UVCDevice.h; sourceTree = "<group>"; };
+		E6C9AF9E17F90560FF7A7D7A /* libPlayerOneCamera.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libPlayerOneCamera.dylib; path = Vendor/PlayerOne/lib/libPlayerOneCamera.dylib; sourceTree = "<group>"; };
 		E7DA3EF499B4EF58544F4680 /* AppearanceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceUITests.swift; sourceTree = "<group>"; };
 		EA32DA0789B62C07A2762784 /* HistoryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryUITests.swift; sourceTree = "<group>"; };
+		FDCBEDBA1F7CC72043E1768E /* LICENSE-PlayerOne.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-PlayerOne.txt"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -142,6 +150,7 @@
 				3E9E003BB832C7CCEDD61774 /* CollimationUI in Frameworks */,
 				91F01E50392F7AA563B270BA /* libASICamera2.dylib in Frameworks */,
 				CDFF4AD4BC7854697A1A7B0C /* libusb-1.0.0.dylib in Frameworks */,
+				CDBF5E36EF114EF449E2D170 /* libPlayerOneCamera.dylib in Frameworks */,
 				9A52576569C7517AB6742B81 /* IOKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -218,6 +227,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		995D1C764FA1B73E310AFAFC /* PlayerOne */ = {
+			isa = PBXGroup;
+			children = (
+				FDCBEDBA1F7CC72043E1768E /* LICENSE-PlayerOne.txt */,
+			);
+			path = PlayerOne;
+			sourceTree = "<group>";
+		};
 		BA4D7F3B4C35248C86349B0B /* CollimationBuddyMac */ = {
 			isa = PBXGroup;
 			children = (
@@ -254,6 +271,7 @@
 			isa = PBXGroup;
 			children = (
 				26261982BD4A80E2B2CF6B33 /* libusb */,
+				995D1C764FA1B73E310AFAFC /* PlayerOne */,
 				6F14A75F4185C0F4F784B916 /* ZWO */,
 			);
 			path = Vendor;
@@ -265,6 +283,7 @@
 				972385B2ADC50A53254F041A /* ASICameraDriver.swift */,
 				1772C2DB623B775304AD2595 /* Camera-Bridging-Header.h */,
 				650E9ADC95784C3E8635A417 /* MacCameraSource.swift */,
+				2C0366EC370BF51E09EF1757 /* PlayerOneCameraDriver.swift */,
 				A3E442E22873997EA9E77A21 /* UVCCameraControl.swift */,
 				664EE9E620A18A3393E84F18 /* UVCDevice.c */,
 				E3D12B595C71E153CF0C95FA /* UVCDevice.h */,
@@ -291,6 +310,7 @@
 			children = (
 				129DF6D869302F6607AE20BF /* IOKit.framework */,
 				72EF27CC2C721564F3D2D35C /* libASICamera2.dylib */,
+				E6C9AF9E17F90560FF7A7D7A /* libPlayerOneCamera.dylib */,
 				1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */,
 			);
 			name = Frameworks;
@@ -436,6 +456,7 @@
 			files = (
 				297CF45AA52E8EEF5241175C /* Assets.xcassets in Resources */,
 				74438BD83E22978A41D1302E /* COPYING in Resources */,
+				244FA69046A38969B117C681 /* LICENSE-PlayerOne.txt in Resources */,
 				81640D94DECC7C7B8A7852F4 /* LICENSE.txt in Resources */,
 				4D9993EFB63B813E635385BB /* PrivacyInfo.xcprivacy in Resources */,
 			);
@@ -471,6 +492,7 @@
 				9C8F9126388ADB5C15F131A9 /* LocalSession+Stars.swift in Sources */,
 				0A5C3CE879DD865440F906B9 /* LocalSession.swift in Sources */,
 				CF25FD62156EFF30CF5CEC43 /* MacCameraSource.swift in Sources */,
+				77664FED30606EC9E9D45CEA /* PlayerOneCameraDriver.swift in Sources */,
 				BB82B554C21F013791A4A303 /* ScopeCameraView.swift in Sources */,
 				B86AA1E2165BCFD1C1CA7F48 /* UVCCameraControl.swift in Sources */,
 				8C6C02EA2AF90E6526C38547 /* UVCDevice.c in Sources */,
@@ -740,16 +762,21 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
+					"\"Vendor/PlayerOne/lib\"",
 					"\"Vendor/ZWO/lib\"",
 					"\"Vendor/libusb\"",
 				);
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/ZWO/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Vendor/ZWO/include",
+					"$(SRCROOT)/Vendor/PlayerOne/include",
+				);
 				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(SRCROOT)/Vendor/ZWO/lib",
 					"$(SRCROOT)/Vendor/libusb",
+					"$(SRCROOT)/Vendor/PlayerOne/lib",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
@@ -768,16 +795,21 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
+					"\"Vendor/PlayerOne/lib\"",
 					"\"Vendor/ZWO/lib\"",
 					"\"Vendor/libusb\"",
 				);
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/ZWO/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Vendor/ZWO/include",
+					"$(SRCROOT)/Vendor/PlayerOne/include",
+				);
 				INFOPLIST_FILE = CollimationBuddyMac/Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(SRCROOT)/Vendor/ZWO/lib",
 					"$(SRCROOT)/Vendor/libusb",
+					"$(SRCROOT)/Vendor/PlayerOne/lib",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;

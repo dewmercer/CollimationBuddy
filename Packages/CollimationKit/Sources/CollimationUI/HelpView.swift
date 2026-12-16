@@ -102,8 +102,8 @@ struct HelpTopic: Identifiable {
             "Both devices must run the same version of Collimation Buddy.",
         ]),
         HelpTopic(title: "Using a Camera on a Mac", systemImage: "camera.aperture", paragraphs: [
-            "A ZWO ASI camera, or an ordinary USB camera (one that works as a webcam, such as many planetary and guide cameras), plugged into a Mac can be the scope camera. Take the diagonal off and put the camera in its place at prime focus, then plug it into the Mac by USB.",
-            "In the Mac app, choose **Scope Camera**, and leave **Simulated Star** off. The app uses a ZWO camera if one is plugged in, otherwise the first USB camera. It never uses the Mac's built-in camera or an iPhone's Continuity Camera. If no camera is plugged in it says so and looks again every few seconds; if you unplug the camera, plug it back in and it carries on. If the camera reports any other problem, the app shows it and stops; to try again, turn **Simulated Star** on and off in Settings.",
+            "A ZWO ASI or Player One camera, or an ordinary USB camera (one that works as a webcam, such as many planetary and guide cameras), plugged into a Mac can be the scope camera. Take the diagonal off and put the camera in its place at prime focus, then plug it into the Mac by USB.",
+            "In the Mac app, choose **Scope Camera**, and leave **Simulated Star** off. The app uses a ZWO camera if one is plugged in, then a Player One camera, otherwise the first USB camera. It never uses the Mac's built-in camera or an iPhone's Continuity Camera. If no camera is plugged in it says so and looks again every few seconds; if you unplug the camera, plug it back in and it carries on. If the camera reports any other problem, the app shows it and stops; to try again, turn **Simulated Star** on and off in Settings.",
             "The first time it uses a USB camera, the Mac asks for permission to use the camera. Allow it.",
             "A USB camera works best when its exposure can be set: most planetary cameras allow this. If the Camera panel says **This camera sets its own exposure**, the camera adjusts itself and will usually make the star too bright; use a camera whose exposure can be set if you can.",
             "The camera keeps running while the app's window is open, even when it is hidden or another app is in front, so a remote can keep using it.",
@@ -115,7 +115,8 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Acknowledgements", systemImage: "doc.text", paragraphs: [
             "The Mac app drives ZWO cameras with the **ZWO ASI Camera SDK**, Copyright (c) 2015, ZWO Company, All rights reserved, used under the MIT licence.",
             "It also uses **libusb** (https://libusb.info), licensed under the GNU Lesser General Public License 2.1. libusb is dynamically linked and unmodified, and it is a separate library inside the app that you can replace. Its source code is available at https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2, and we will provide it on request.",
-            "The full licence texts are included in the Mac app, in the files LICENSE.txt (ZWO) and COPYING (libusb) in its Resources folder.",
+            "It drives Player One cameras with the **Player One Camera SDK**, Copyright (C) Player One Astronomy Co., Ltd. All rights reserved, used under its licence.",
+            "The full licence texts are included in the Mac app, in the files LICENSE.txt (ZWO), LICENSE-PlayerOne.txt (Player One) and COPYING (libusb) in its Resources folder.",
         ]),
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
             "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
