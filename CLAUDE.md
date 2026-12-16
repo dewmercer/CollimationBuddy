@@ -17,5 +17,6 @@ Collimation Buddy: an iOS/macOS app that guides SCT collimation from an iPhone a
 - New `SessionState` fields are optional or have defaults. Raise `RemoteLink.protocolVersion` when old and new builds can't talk to each other.
 - Swift 6 traps at run time when a closure written in a `@MainActor` context is called on another queue. Create system callbacks (permission requests, Speech/AVAudio handlers, taps) in `nonisolated` functions and hop back with `Task { @MainActor in … }`.
 - Mount tests run in virtual time (`VirtualMountClock`); don't add real sleeps.
+- When camera support changes (a camera family added or removed, or one tested on real hardware), update the **Supported cameras** table in README.md.
 - When a feature changes what the user sees, update the matching topic in `CollimationUI/HelpView.swift`, in the same plain, instruction-like style.
 - Commits: one feature per commit on a `feature/<slug>` branch, merged into `main` with `--no-ff -m "Merge feature/<slug>"`. Commit subjects are short imperative sentences ("Rate the seeing live").
