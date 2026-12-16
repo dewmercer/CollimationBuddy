@@ -28,6 +28,26 @@ public struct CameraSettings: Codable, Sendable, Equatable {
     public static let `default` = CameraSettings()
 }
 
+/// What the camera's sensitivity control means: ISO, or ZWO gain (0.1 dB units).
+/// The app always works in linear ISO-equivalents internally.
+public enum Sensitivity: String, Codable, Sendable {
+    case iso
+    case gain
+}
+
+/// Converts between ZWO gain (0.1 dB steps) and a linear ISO-equivalent.
+public enum ZWOGain {
+    public static func isoEquivalent(gain: Int) -> Double {
+        100 * pow(10, Double(gain) / 200)
+    }
+
+    /// Gain 0 for an ISO-equivalent that isn't a positive finite number.
+    public static func gain(isoEquivalent: Double) -> Int {
+        guard isoEquivalent > 0, isoEquivalent.isFinite else { return 0 }
+        return Int((200 * log10(isoEquivalent / 100)).rounded())
+    }
+}
+
 /// What the active camera supports.
 public struct CameraCapabilities: Codable, Sendable, Equatable {
     public var lenses: [CameraLens]
@@ -35,19 +55,36 @@ public struct CameraCapabilities: Codable, Sendable, Equatable {
     public var isoRange: ClosedRange<Double>
     public var zoomRange: ClosedRange<Double>
     public var supportsFocusLock: Bool
+    public var sensitivity: Sensitivity
 
     public init(
         lenses: [CameraLens],
         exposureRange: ClosedRange<Double>,
         isoRange: ClosedRange<Double>,
         zoomRange: ClosedRange<Double>,
-        supportsFocusLock: Bool
+        supportsFocusLock: Bool,
+        sensitivity: Sensitivity = .iso
     ) {
         self.lenses = lenses
         self.exposureRange = exposureRange
         self.isoRange = isoRange
         self.zoomRange = zoomRange
         self.supportsFocusLock = supportsFocusLock
+        self.sensitivity = sensitivity
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case lenses, exposureRange, isoRange, zoomRange, supportsFocusLock, sensitivity
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lenses = try c.decode([CameraLens].self, forKey: .lenses)
+        exposureRange = try c.decode(ClosedRange<Double>.self, forKey: .exposureRange)
+        isoRange = try c.decode(ClosedRange<Double>.self, forKey: .isoRange)
+        zoomRange = try c.decode(ClosedRange<Double>.self, forKey: .zoomRange)
+        supportsFocusLock = try c.decode(Bool.self, forKey: .supportsFocusLock)
+        sensitivity = try c.decodeIfPresent(Sensitivity.self, forKey: .sensitivity) ?? .iso
     }
 
     public func clamped(_ s: CameraSettings) -> CameraSettings {

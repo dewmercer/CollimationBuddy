@@ -87,21 +87,40 @@ targets:
         excludes:
           - Support/Info.plist
           - Support/CollimationBuddyMac.entitlements
+      # The scope-camera role (role picker and session), shared with the iPhone app.
+      - CollimationBuddy/ContentView.swift
+      - CollimationBuddy/Session
+      # Licence texts shown in Help › Acknowledgements.
+      - path: Vendor/ZWO/LICENSE.txt
+        buildPhase: resources
+      - path: Vendor/libusb/COPYING
+        buildPhase: resources
     dependencies:
       - package: CollimationKit
         product: CollimationCore
       - package: CollimationKit
+        product: CelestronAUX
+      - package: CollimationKit
         product: RemoteLink
       - package: CollimationKit
         product: CollimationUI
+      # ZWO's ASI camera SDK and the libusb it loads (Tools/vendor-zwo-sdk.sh), both universal.
+      - framework: Vendor/ZWO/lib/libASICamera2.dylib
+        embed: true
+        codeSign: true
+      - framework: Vendor/libusb/libusb-1.0.0.dylib
+        embed: true
+        codeSign: true
     info:
       path: CollimationBuddyMac/Support/Info.plist
       properties:
         CFBundleName: Collimation Buddy
         CFBundleDisplayName: Collimation Buddy
         LSApplicationCategoryType: public.app-category.utilities
-        NSLocalNetworkUsageDescription: Collimation Buddy connects to the iPhone at your telescope to show its view and controls.
-        NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect to the iPhone at your telescope over Bluetooth.
+        NSLocalNetworkUsageDescription: Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.
+        NSBluetoothAlwaysUsageDescription: Collimation Buddy can connect this Mac to the scope camera at your telescope, or a remote to this Mac, over Bluetooth.
+        NSLocationUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
+        NSLocationWhenInUseUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         NSMicrophoneUsageDescription: Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.
         NSSpeechRecognitionUsageDescription: Collimation Buddy recognizes the word "done" on this Mac, so you can confirm calibration steps without touching the keyboard.
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -117,6 +136,8 @@ targets:
         com.apple.security.network.server: true
         com.apple.security.device.bluetooth: true
         com.apple.security.device.audio-input: true
+        com.apple.security.personal-information.location: true
+        com.apple.security.device.usb: true
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy
@@ -126,3 +147,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_OBJC_BRIDGING_HEADER: CollimationBuddyMac/Camera/ZWO-Bridging-Header.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor/ZWO/include
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/ZWO/lib
+          - $(SRCROOT)/Vendor/libusb
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"

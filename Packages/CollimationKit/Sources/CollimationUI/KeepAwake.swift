@@ -6,7 +6,7 @@ import UIKit
 
 extension View {
     /// Keeps the display from sleeping while this view is shown and the app is in the foreground.
-    func keepsDisplayAwake() -> some View {
+    public func keepsDisplayAwake() -> some View {
         modifier(KeepDisplayAwake())
     }
 }

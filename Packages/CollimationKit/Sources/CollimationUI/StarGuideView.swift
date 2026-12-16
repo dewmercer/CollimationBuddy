@@ -71,7 +71,7 @@ struct StarGuideView<S: ControlSurface>: View {
 
             Section {
                 if guide.location == nil {
-                    Text(guide.locationProblem ?? "Finding the scope-camera iPhone's location…")
+                    Text(guide.locationProblem ?? "Finding the scope camera's location…")
                         .foregroundStyle(.secondaryText)
                 } else if guide.suggestions.isEmpty {
                     Text("No bright stars between \(Int(guide.minAltitude))° and \(Int(guide.maxAltitude))° right now. Widen the altitude range.")
@@ -96,7 +96,7 @@ struct StarGuideView<S: ControlSurface>: View {
                     Text(problem).font(.caption).foregroundStyle(.secondaryText)
                 }
             } footer: {
-                Text("Star positions come from the scope-camera iPhone's location and the time.")
+                Text("Star positions come from the scope camera's location and the time.")
                     .foregroundStyle(.secondaryText)
             }
         }

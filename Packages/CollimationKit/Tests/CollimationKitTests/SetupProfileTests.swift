@@ -22,6 +22,19 @@ struct SetupProfileTests {
         #expect(store.profiles.count == 2)
     }
 
+    /// The Mac passes its default (unrotated) orientation, the same one `ProfilePersistence`
+    /// gives its first profile, so a new profile doesn't start turned 90°.
+    @Test func createUsesGivenDefaultOrientation() throws {
+        var store = Self.store()
+        let unrotated = ImageOrientation(rotation: .none)
+        let created = try store.create(name: "ZWO", orientation: unrotated)
+        #expect(created.orientation == unrotated)
+        #expect(store.active.orientation == unrotated)
+        let defaults = UserDefaults(suiteName: "createUsesGivenDefaultOrientation")!
+        defaults.removePersistentDomain(forName: "createUsesGivenDefaultOrientation")
+        #expect(ProfilePersistence.load(from: defaults, defaultOrientation: unrotated).active.orientation == unrotated)
+    }
+
     @Test func rejectsEmptyAndDuplicateNames() {
         var store = Self.store()
         #expect(throws: ProfileError.emptyName) { try store.create(name: "   ") }

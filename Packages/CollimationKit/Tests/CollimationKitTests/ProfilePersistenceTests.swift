@@ -55,6 +55,14 @@ struct ProfilePersistenceTests {
         #expect(p.cameraSettings == .default)
     }
 
+    @Test func freshInstallUsesGivenDefaultOrientation() {
+        let d = Self.defaults()
+        let p = ProfilePersistence.load(from: d, defaultOrientation: ImageOrientation(rotation: .none)).active
+        #expect(p.orientation == ImageOrientation(rotation: .none))
+        // Saved, so a later load without the argument keeps it.
+        #expect(ProfilePersistence.load(from: d).active.orientation == ImageOrientation(rotation: .none))
+    }
+
     @Test func loadsSavedStoreUnchanged() throws {
         let d = Self.defaults()
         var store = ProfileStore(first: SetupProfile(name: "A"))

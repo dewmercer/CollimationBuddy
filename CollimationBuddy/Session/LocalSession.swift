@@ -4,7 +4,11 @@ import CollimationUI
 import Foundation
 import Observation
 import RemoteLink
+#if os(iOS)
 import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 /// The scope-camera session: frames → analysis → smoothing → auto exposure → guidance,
 /// shared with remotes (iPads, Macs, other iPhones) over the network.
@@ -59,6 +63,12 @@ final class LocalSession: ControlSurface {
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
+    /// On the Mac, the next attempt to start a ZWO camera that was missing or unplugged.
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    /// On the Mac, `statusMessage` says why the ZWO camera isn't running; the first frame clears it.
+    @ObservationIgnored private var statusIsCameraProblem = false
+    /// The source's last stop; the next run waits for it, so stop and start reach the source in order.
+    @ObservationIgnored private var stopTask: Task<Void, Never>?
     @ObservationIgnored private var applyTask: Task<Void, Never>?
     @ObservationIgnored private var pendingSettings: CameraSettings?
     @ObservationIgnored private var estimator = RollingEstimator()
@@ -117,7 +127,7 @@ final class LocalSession: ControlSurface {
         usesSimulatedStar = simulated
         observingMode = defaults.string(forKey: Keys.observingMode).flatMap(ObservingMode.init) ?? .night
         autoExposure = defaults.object(forKey: Keys.autoExposure) as? Bool ?? true
-        let profileStore = ProfilePersistence.load(from: defaults)
+        let profileStore = ProfilePersistence.load(from: defaults, defaultOrientation: Self.defaultOrientation)
         self.profileStore = profileStore
         let profile = profileStore.active
         cameraSettings = simulated ? Self.savedSimulatedSettings() : profile.cameraSettings
@@ -144,7 +154,38 @@ final class LocalSession: ControlSurface {
     }
 
     private static func makeSource(simulated: Bool) -> any FrameSource {
+        #if os(iOS)
         simulated ? SyntheticFrameSource() : CameraService()
+        #else
+        simulated ? SyntheticFrameSource() : ZWOFrameSource(driver: ASICameraDriver())
+        #endif
+    }
+
+    /// The iPhone's landscape sensor is turned upright; a camera on the Mac is shown as it is.
+    private static var defaultOrientation: ImageOrientation {
+        #if os(iOS)
+        ImageOrientation()
+        #else
+        ImageOrientation(rotation: .none)
+        #endif
+    }
+
+    /// Shown to remotes, e.g. "Dave's iPhone".
+    static var deviceName: String {
+        #if os(iOS)
+        UIDevice.current.name
+        #else
+        Host.current().localizedName ?? "Mac"
+        #endif
+    }
+
+    /// Saved in recordings, e.g. "iPhone".
+    static var deviceModel: String {
+        #if os(iOS)
+        UIDevice.current.model
+        #else
+        "Mac"
+        #endif
     }
 
     // MARK: Lifecycle
@@ -168,11 +209,17 @@ final class LocalSession: ControlSurface {
 
     func start() {
         guard runTask == nil else { return }
-        statusMessage = nil
+        retryTask?.cancel()
+        retryTask = nil
+        // A retry keeps showing why the camera isn't running until frames arrive.
+        if !statusIsCameraProblem { statusMessage = nil }
         let source = self.source
         let settings = cameraSettings
         let gen = generation
+        let pendingStop = stopTask
         runTask = Task { [weak self] in
+            await pendingStop?.value
+            guard !Task.isCancelled else { return } // stopped again while waiting
             do {
                 let started = try await source.start(settings: settings)
                 guard let self, gen == self.generation else { return }
@@ -180,13 +227,58 @@ final class LocalSession: ControlSurface {
                 self.cameraCapabilities = started.capabilities
                 for await frame in started.frames {
                     guard gen == self.generation else { break }
+                    if self.statusIsCameraProblem {
+                        self.statusIsCameraProblem = false
+                        self.statusMessage = nil
+                    }
                     await self.process(frame, generation: gen)
+                }
+                guard gen == self.generation else { return }
+                if let error = (source as? ZWOFrameSource)?.lastError {
+                    self.cameraFailed(error, generation: gen)
+                } else {
+                    self.cameraFailed("The camera stopped sending frames.", retry: false, generation: gen)
                 }
             } catch {
                 guard let self, gen == self.generation else { return }
-                self.statusMessage = error.localizedDescription
+                self.cameraFailed(error, generation: gen)
             }
         }
+    }
+
+    private func cameraFailed(_ error: any Error, generation gen: Int) {
+        let missing = (error as? ZWOCameraError)?.isCameraMissing ?? false
+        cameraFailed(error.localizedDescription, retry: missing, generation: gen)
+    }
+
+    /// Shows why the camera stopped. On the Mac, a ZWO camera that is missing or unplugged
+    /// (`retry`) is retried every few seconds, so plugging it in (or back in) starts it. After
+    /// any other error the message stays until the camera is started again by hand.
+    private func cameraFailed(_ message: String, retry: Bool, generation gen: Int) {
+        statusMessage = message
+        #if os(macOS)
+        guard !usesSimulatedStar else { return }
+        statusIsCameraProblem = true
+        // Don't leave a frozen frame and a stale rate under the message.
+        latestImage = nil
+        latestResult = nil
+        framesPerSecond = 0
+        lastFrameTime = nil
+        guard retry else {
+            statusMessage = message + " To try again, turn Simulated Star on and off in Settings."
+            publishState()
+            return // runTask stays set, so nothing restarts the camera until it is stopped
+        }
+        runTask = nil
+        publishState()
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let self, gen == self.generation, !self.usesSimulatedStar else { return }
+            self.retryTask = nil
+            self.start()
+        }
+        #endif
     }
 
     /// Stops the source and clears everything it put on screen.
@@ -194,6 +286,9 @@ final class LocalSession: ControlSurface {
         generation += 1
         runTask?.cancel()
         runTask = nil
+        retryTask?.cancel()
+        retryTask = nil
+        statusIsCameraProblem = false // the next start clears the message
         latestImage = nil
         latestResult = nil
         estimator.reset()
@@ -206,14 +301,18 @@ final class LocalSession: ControlSurface {
         guidance = makeGuidance()
         publishState()
         let source = self.source
-        Task { await source.stop() }
+        let previousStop = stopTask
+        stopTask = Task {
+            await previousStop?.value
+            await source.stop()
+        }
     }
 
     // MARK: Remote control
 
     private func startRemoteHost() {
         guard remoteHost == nil else { return }
-        let host = RemoteHost(deviceName: UIDevice.current.name)
+        let host = RemoteHost(deviceName: Self.deviceName)
         remoteHost = host
         let events = host.events
         host.setBluetoothEnabled(allowsBluetoothRemotes)
@@ -346,7 +445,7 @@ final class LocalSession: ControlSurface {
             let coordinator = self.coordinator!
             Task { await coordinator.disconnect() }
         }
-        let wasRunning = runTask != nil
+        let wasRunning = runTask != nil || retryTask != nil
         stop()
         persistSettings() // under the source being left
         usesSimulatedStar = enabled
@@ -542,7 +641,7 @@ final class LocalSession: ControlSurface {
     }
 
     func createProfile(named name: String) {
-        changeProfiles { try $0.create(name: name) }
+        changeProfiles { try $0.create(name: name, orientation: Self.defaultOrientation) }
     }
 
     func deleteProfile(_ id: UUID) {
@@ -645,7 +744,7 @@ final class LocalSession: ControlSurface {
                 let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
                 recorder = try FrameRecorder(
                     parent: docs.appendingPathComponent("Recordings", isDirectory: true),
-                    info: RecordingInfo(appVersion: version, device: UIDevice.current.model,
+                    info: RecordingInfo(appVersion: version, device: Self.deviceModel,
                                         observingMode: observingMode, usesSimulatedStar: usesSimulatedStar)
                 )
                 recordedFrames = 0

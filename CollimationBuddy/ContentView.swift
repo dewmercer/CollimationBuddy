@@ -18,10 +18,17 @@ enum AppRole: String, CaseIterable, Identifiable {
     }
 
     var summary: String {
+        #if os(macOS)
+        switch self {
+        case .scopeCamera: "Connect a ZWO camera to this Mac. It analyzes the star and drives the telescope."
+        case .remote: "View and control the scope camera at the eyepiece from this Mac."
+        }
+        #else
         switch self {
         case .scopeCamera: "Mount this device on the eyepiece. It analyzes the star and drives the telescope."
         case .remote: "View and control the iPhone on the eyepiece from this device."
         }
+        #endif
     }
 
     var systemImage: String {
@@ -31,9 +38,13 @@ enum AppRole: String, CaseIterable, Identifiable {
         }
     }
 
-    /// iPhone defaults to the camera role, iPad to remote.
+    /// iPhone defaults to the camera role, iPad and Mac to remote.
     @MainActor static var deviceDefault: AppRole {
+        #if os(macOS)
+        .remote
+        #else
         UIDevice.current.userInterfaceIdiom == .phone ? .scopeCamera : .remote
+        #endif
     }
 }
 
@@ -55,12 +66,22 @@ struct ContentView: View {
             .toolbar {
                 // Shown until a session starts; the session screen has it in Settings.
                 if role != nil {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: Self.changeRolePlacement) {
                         Button("Change Role", systemImage: "arrow.left.arrow.right") { storedRole = "" }
                     }
                 }
             }
         }
+    }
+}
+
+extension ContentView {
+    fileprivate static var changeRolePlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .navigation
+        #else
+        .topBarLeading
+        #endif
     }
 }
 

@@ -67,15 +67,16 @@ public struct ProfileStore: Codable, Sendable, Equatable {
 
     public var summaries: [ProfileSummary] { profiles.map { ProfileSummary(id: $0.id, name: $0.name) } }
 
-    /// Adds a fresh (uncalibrated) profile and makes it active.
+    /// Adds a fresh (uncalibrated) profile and makes it active. `orientation` is the platform's
+    /// default (the Mac shows its camera unrotated), as in `ProfilePersistence.load`.
     @discardableResult
-    public mutating func create(name: String) throws -> SetupProfile {
+    public mutating func create(name: String, orientation: ImageOrientation = ImageOrientation()) throws -> SetupProfile {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw ProfileError.emptyName }
         guard !profiles.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
             throw ProfileError.duplicateName
         }
-        let profile = SetupProfile(name: name)
+        let profile = SetupProfile(name: name, orientation: orientation)
         profiles.append(profile)
         activeID = profile.id
         return profile

@@ -22,11 +22,15 @@ The zoomed view of the star in the corner of the image helps judge the rings by 
 
 ### Remote control
 
-Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. If the connection drops, the remote keeps trying to reconnect to the same scope camera until it is back or you tap **Stop**. SkyPortal accepts only one device, so at the telescope turn on the iPhone's Personal Hotspot and join the iPad or Mac to it.
+Choose **Remote Control** on an iPad (or run the Mac app) to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. If the connection drops, the remote keeps trying to reconnect to the same scope camera until it is back or you tap **Stop**. SkyPortal accepts only one device, the scope camera, so at the telescope either turn on the scope-camera iPhone's Personal Hotspot and join the remote to it, or use Bluetooth (**Allow Bluetooth Remotes** on the scope camera, **Search over Bluetooth** on the remote). A Mac scope camera on SkyPortal's WiFi can only take remotes over Bluetooth.
+
+### ZWO camera on a Mac
+
+A ZWO ASI USB camera can replace the iPhone as the scope camera. Put the camera in place of the diagonal at prime focus, plug it into the Mac, run the Mac app and choose **Scope Camera** (with **Simulated Star** off). Gain replaces ISO. Zoom is 1× (the whole sensor, downscaled 4×) or 2× (the centre half, downscaled 2×), so frames stay a quarter of the sensor's size (960×540 for a 3840×2160 sensor) and the image scale doubles at 2×. Join the Mac to the SkyPortal WiFi to move the scope; an iPad or iPhone can be the remote over Bluetooth. The camera keeps running while the window is open, even in the background. Recordings go to `~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings`. The camera needs hardware to test, so RAW16 alignment and USB bandwidth defaults are still unverified.
 
 ### SkyPortal
 
-With SkyPortal in Direct mode and the scope-camera iPhone on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. **Recenter While Collimating** (on by default) recenters before each screw-calibration measurement and whenever the star wanders off center while you adjust the screws, since an off-center star shows coma that skews the reading. If the SkyPortal connection drops (or the mount stops answering), the app reconnects by itself and turns tracking off and Keep Centered back on as before. The Mount panel's protocol log shows every command sent and received.
+With SkyPortal in Direct mode and the scope camera (iPhone or Mac) on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. **Recenter While Collimating** (on by default) recenters before each screw-calibration measurement and whenever the star wanders off center while you adjust the screws, since an off-center star shows coma that skews the reading. If the SkyPortal connection drops (or the mount stops answering), the app reconnects by itself and turns tracking off and Keep Centered back on as before. The Mount panel's protocol log shows every command sent and received.
 
 ### Night and Day
 
@@ -34,7 +38,7 @@ With SkyPortal in Direct mode and the scope-camera iPhone on its WiFi, the arrow
 
 ## Tuning with recordings
 
-The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the iPhone in *Files › On My iPhone › Collimation Buddy › Recordings*. Copy a recording to a Mac and run:
+The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the scope camera: an iPhone keeps them in *Files › On My iPhone › Collimation Buddy › Recordings* (copy a recording to a Mac), a Mac in `~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings`. Then run:
 
 ```sh
 cd Packages/CollimationKit
@@ -55,5 +59,6 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
+* `Vendor/ZWO` (ZWO ASI camera SDK, MIT) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified) are vendored for the Mac app's ZWO camera support; `Tools/vendor-zwo-sdk.sh` rebuilds them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
 * `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).
