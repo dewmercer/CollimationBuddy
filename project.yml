@@ -156,6 +156,14 @@ targets:
         com.apple.security.personal-information.location: true
         com.apple.security.device.usb: true
         com.apple.security.device.camera: true
+        # ToupTek's and QHYCCD's SDKs are not shipped (no licence to redistribute them); the app
+        # loads them from where the user installed them (Camera/InstalledLibrary.swift). That
+        # needs read access to those folders and permission to load libraries signed by others.
+        com.apple.security.cs.disable-library-validation: true
+        com.apple.security.temporary-exception.files.absolute-path.read-only:
+          - /usr/local/lib/
+          - /opt/homebrew/lib/
+          - /opt/homebrew/Cellar/
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy
