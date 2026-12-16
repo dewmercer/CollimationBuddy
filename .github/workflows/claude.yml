@@ -7,6 +7,9 @@
 #   a run; anyone else's @claude is ignored and cannot spend the token.
 #   Needs the Claude GitHub App installed on the repository and the CLAUDE_CODE_OAUTH_TOKEN
 #   secret (made with `claude setup-token`).
+#   It runs on Linux, where runners are always free; GitHub's macOS runners can queue for
+#   longer than the job's limit. Claude cannot build the apps there, but CI builds and tests
+#   every pull request it opens.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -34,7 +37,7 @@ jobs:
       (github.event_name == 'pull_request_review_comment' && github.event.comment.author_association == 'OWNER' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && github.event.review.author_association == 'OWNER' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && github.event.issue.author_association == 'OWNER' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: write
@@ -48,13 +51,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
-      - name: Select the newest Xcode
-        run: .github/scripts/select-xcode.sh
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
             actions: read
-          # Builds and package tests, so Claude can check its own changes (CLAUDE.md has the commands).
+          # Git and the GitHub CLI for branches, pull requests and issues.
           claude_args: >-
-            --allowedTools "Bash(swift test:*),Bash(swift build:*),Bash(xcodebuild:*),Bash(git:*),Bash(gh pr:*),Bash(gh issue:*)"
+            --allowedTools "Bash(git:*),Bash(gh pr:*),Bash(gh issue:*),Bash(gh run:*)"
