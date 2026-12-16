@@ -88,6 +88,8 @@ targets:
   CollimationBuddyMac:
     type: application
     platform: macOS
+    # A shared scheme, so `xcodebuild -scheme CollimationBuddyMac` works without opening Xcode.
+    scheme: {}
     sources:
       - path: CollimationBuddyMac
         excludes:
@@ -147,7 +149,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy
-        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.CollimationBuddyMac
+        # Same ID as the iPhone app: one App Store record for both (universal purchase).
+        PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.CollimationBuddy
         # Not generated: Xcode would override CFBundleName with PRODUCT_NAME.
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -120,7 +120,7 @@ struct HelpTopic: Identifiable {
             "**Night** mode tints everything deep red to protect your dark adaptation. Turn the screen brightness down as well.",
         ]),
         HelpTopic(title: "Recording Frames", systemImage: "record.circle", paragraphs: [
-            "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope camera. On an iPhone they are in **Files › On My iPhone › Collimation Buddy › Recordings**. On a Mac they are in **~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings** (in Finder, choose Go › Go to Folder and paste that path).",
+            "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope camera. On an iPhone they are in **Files › On My iPhone › Collimation Buddy › Recordings**. On a Mac they are in **~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings** (in Finder, choose Go › Go to Folder and paste that path).",
             "Recordings are used to tune when the app says Collimated. A minute of a real star in Coarse and in Fine mode, before and after collimating, is ideal.",
         ]),
     ]

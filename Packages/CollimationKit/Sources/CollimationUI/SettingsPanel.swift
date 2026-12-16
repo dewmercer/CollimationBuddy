@@ -240,7 +240,7 @@ struct SettingsPanel<S: ControlSurface>: View {
             } header: {
                 Text("Recording")
             } footer: {
-                Text("Saves what the camera sees, about 3 frames a second, on the scope camera: on an iPhone in Files › On My iPhone › Collimation Buddy › Recordings, on a Mac in ~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
+                Text("Saves what the camera sees, about 3 frames a second, on the scope camera: on an iPhone in Files › On My iPhone › Collimation Buddy › Recordings, on a Mac in ~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings. A minute of a real star in Coarse and in Fine mode helps tune when the app says \"Collimated\".")
                     .foregroundStyle(.secondaryText)
             }
 
