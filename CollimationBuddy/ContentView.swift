@@ -46,12 +46,36 @@ enum AppRole: String, CaseIterable, Identifiable {
         UIDevice.current.userInterfaceIdiom == .phone ? .scopeCamera : .remote
         #endif
     }
+
+    /// The roles this device may take. Only an iPhone or a Mac can be the scope camera; an iPad
+    /// is always a remote. UI tests (launched with `-uiTestReset`) may still run an iPad as a
+    /// simulated scope camera, to check the iPad layouts of the session screen.
+    /// - Returns: at least one role, the device default first.
+    @MainActor static var available: [AppRole] {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom != .phone,
+           !ProcessInfo.processInfo.arguments.contains("-uiTestReset") {
+            return [.remote]
+        }
+        #endif
+        let first = deviceDefault
+        return [first] + allCases.filter { $0 != first }
+    }
 }
 
 struct ContentView: View {
     @AppStorage("appRole") private var storedRole: String = ""
 
-    private var role: AppRole? { AppRole(rawValue: storedRole) }
+    /// The saved role if this device may take it; else the only role it may take, or nil to
+    /// ask (an iPad saved as a scope camera by an older version becomes a remote).
+    private var role: AppRole? {
+        let available = AppRole.available
+        if let saved = AppRole(rawValue: storedRole), available.contains(saved) { return saved }
+        return available.count == 1 ? available[0] : nil
+    }
+
+    /// Whether the user can switch roles (not on an iPad, which is always a remote).
+    private var canChangeRole: Bool { AppRole.available.count > 1 }
 
     var body: some View {
         NavigationStack {
@@ -62,10 +86,10 @@ struct ContentView: View {
                 case nil: RoleSelectionView { storedRole = $0.rawValue }
                 }
             }
-            .environment(\.changeRole, ChangeRoleAction { storedRole = "" })
+            .environment(\.changeRole, canChangeRole ? ChangeRoleAction { storedRole = "" } : nil)
             .toolbar {
                 // Shown until a session starts; the session screen has it in Settings.
-                if role != nil {
+                if role != nil && canChangeRole {
                     ToolbarItem(placement: Self.changeRolePlacement) {
                         Button("Change Role", systemImage: "arrow.left.arrow.right") { storedRole = "" }
                     }
@@ -112,11 +136,8 @@ struct RoleSelectionView: View {
         .navigationTitle("Collimation Buddy")
     }
 
-    /// The device's default role is listed first.
-    private var orderedRoles: [AppRole] {
-        let first = AppRole.deviceDefault
-        return [first] + AppRole.allCases.filter { $0 != first }
-    }
+    /// The roles this device may take, its default first.
+    private var orderedRoles: [AppRole] { AppRole.available }
 }
 
 #Preview("Role selection") {
