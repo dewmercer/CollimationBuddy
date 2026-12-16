@@ -1,9 +1,10 @@
 // CollimationBuddyMac/Camera/MacCameraSource.swift
 //
 // Purpose:
-//   The Mac's scope camera: a ZWO ASI camera when one is plugged in, otherwise the first
-//   external USB (UVC) camera. The choice is made on every start, so plugging in either kind
-//   while the app waits for a camera picks it up on the next retry.
+//   The Mac's scope camera: a ZWO ASI camera when one is plugged in, then a Player One
+//   camera, otherwise the first external USB (UVC) camera. The choice is made on every
+//   start, so plugging in any of them while the app waits for a camera picks it up on the
+//   next retry.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -12,10 +13,11 @@ import CollimationCore
 import Foundation
 import Synchronization
 
-/// Chooses between the ZWO and USB camera sources on each start and forwards to the one
-/// running. `LocalSession` never overlaps `start`, `apply` and `stop` calls on a source.
+/// Chooses between the ZWO, Player One and USB camera sources on each start and forwards
+/// to the one running. `LocalSession` never overlaps `start`, `apply` and `stop` calls on a source.
 final class MacCameraSource: FrameSource, CameraErrorReporting, @unchecked Sendable {
     private let zwo = ZWOFrameSource(driver: ASICameraDriver())
+    private let playerOne = ZWOFrameSource(driver: PlayerOneCameraDriver())
     private let video = VideoCaptureSource()
     /// The source started last, or nil before any start.
     private let active = Mutex<(any FrameSource & CameraErrorReporting)?>(nil)
@@ -25,6 +27,8 @@ final class MacCameraSource: FrameSource, CameraErrorReporting, @unchecked Senda
         let source: any FrameSource & CameraErrorReporting
         if ASIGetNumOfConnectedCameras() > 0 {
             source = zwo
+        } else if PlayerOneCameraDriver.connectedCount > 0 {
+            source = playerOne
         } else if VideoCaptureSource.firstExternalDevice() != nil {
             source = video
         } else {

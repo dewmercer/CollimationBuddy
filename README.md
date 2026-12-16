@@ -17,16 +17,17 @@ The scope camera is an iPhone, or a Mac with a camera plugged in. An iPad is onl
 |---|---|---|---|---|
 | iPhone back camera (wide; telephoto where the iPhone has one) | iPhone, iOS 18 or later | AVFoundation | Manual exposure and ISO, locked focus, zoom | Tested on a Celestron 8SE |
 | ZWO ASI cameras (any model ZWO's ASI Camera SDK 1.42 supports) | Mac, macOS 15 or later | ZWO ASI SDK (`Vendor/ZWO`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
+| Player One Astronomy cameras (any model Player One's Camera SDK 3.11.0 supports: Mars, Neptune, Saturn, Apollo, Uranus, Xena, Ares, Poseidon) | Mac, macOS 15 or later | Player One Camera SDK (`Vendor/PlayerOne`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
 | USB video (UVC) cameras: webcam-style planetary and guide cameras, modified webcams, capture devices | Mac, macOS 15 or later | AVFoundation for video, UVC requests through IOKit for exposure and gain | Manual exposure and gain when the camera offers UVC exposure-time and gain controls; otherwise the camera's own auto exposure | Untested with a camera |
 
 Not supported:
 
 - The Mac's built-in camera and Continuity Camera (an iPhone used as a Mac webcam). To use an iPhone, run Collimation Buddy on it as the scope camera instead.
-- Cameras that need their maker's own SDK and are not UVC devices: Player One, QHYCCD, ToupTek and its rebrands (Altair, Omegon, Risingcam, Bresser, Meade), and SVBony models that are not UVC.
+- Cameras that need their maker's own SDK and are not UVC devices: QHYCCD, ToupTek and its rebrands (Altair, Omegon, Risingcam, Bresser, Meade), and SVBony models that are not UVC.
 - ASCOM Alpaca and INDI network cameras.
 - DSLRs and mirrorless cameras, except through their maker's webcam utility, which makes them a UVC camera.
 
-If several cameras are plugged into a Mac, it uses a ZWO camera first, then the first USB camera.
+If several cameras are plugged into a Mac, it uses a ZWO camera first, then a Player One camera, then the first USB camera.
 
 ## Using it
 
@@ -80,7 +81,7 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
-* `Vendor/ZWO` (ZWO ASI camera SDK, MIT) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified) are vendored for the Mac app's ZWO camera support; `Tools/vendor-zwo-sdk.sh` rebuilds them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
+* `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
 * `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).
 * Git hooks live in `.githooks`; enable them once per clone with `git config core.hooksPath .githooks`. `pre-commit` stops commits that contain signing material or secrets, large files outside `Vendor/`, or conflict markers. `pre-push` runs the package tests before a push to `main` (skip them with `SKIP_TESTS=1 git push`).

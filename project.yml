@@ -103,6 +103,8 @@ targets:
         buildPhase: resources
       - path: Vendor/libusb/COPYING
         buildPhase: resources
+      - path: Vendor/PlayerOne/LICENSE-PlayerOne.txt
+        buildPhase: resources
     dependencies:
       - package: CollimationKit
         product: CollimationCore
@@ -117,6 +119,10 @@ targets:
         embed: true
         codeSign: true
       - framework: Vendor/libusb/libusb-1.0.0.dylib
+        embed: true
+        codeSign: true
+      # Player One Astronomy's camera SDK (Tools/vendor-playerone-sdk.sh), universal.
+      - framework: Vendor/PlayerOne/lib/libPlayerOneCamera.dylib
         embed: true
         codeSign: true
       # UVC exposure and gain requests to USB cameras (Camera/UVCDevice.c).
@@ -161,8 +167,11 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_HARDENED_RUNTIME: YES
         SWIFT_OBJC_BRIDGING_HEADER: CollimationBuddyMac/Camera/Camera-Bridging-Header.h
-        HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor/ZWO/include
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/ZWO/include
+          - $(SRCROOT)/Vendor/PlayerOne/include
         LIBRARY_SEARCH_PATHS:
           - $(SRCROOT)/Vendor/ZWO/lib
           - $(SRCROOT)/Vendor/libusb
+          - $(SRCROOT)/Vendor/PlayerOne/lib
         LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
