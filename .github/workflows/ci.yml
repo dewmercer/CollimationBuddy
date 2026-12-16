@@ -1,0 +1,97 @@
+# .github/workflows/ci.yml
+#
+# Purpose:
+#   Continuous integration: runs the CollimationKit package tests, checks that the committed
+#   Xcode project matches project.yml, and builds both apps (iOS and macOS) without signing.
+#   UI tests are not run here: they need booted simulators and take too long for every push.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# The workflow only reads the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The XcodeGen release used to check the project; keep it in step with the one used locally.
+  XCODEGEN_VERSION: "2.49.1"
+
+jobs:
+  package-tests:
+    name: Package tests
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: .github/scripts/select-xcode.sh
+      - name: Run swift test
+        working-directory: Packages/CollimationKit
+        run: swift test
+
+  project-in-sync:
+    name: Xcode project matches project.yml
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Regenerate and compare
+        run: |
+          xcodegen generate
+          if ! git diff --exit-code -- CollimationBuddy.xcodeproj; then
+            echo "::error::CollimationBuddy.xcodeproj is out of date. Run 'xcodegen generate' and commit the result."
+            exit 1
+          fi
+
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iOS
+            scheme: CollimationBuddy
+            destination: generic/platform=iOS Simulator
+          - name: macOS
+            scheme: CollimationBuddyMac
+            destination: platform=macOS
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: .github/scripts/select-xcode.sh
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project CollimationBuddy.xcodeproj \
+            -scheme "${{ matrix.scheme }}" \
+            -destination "${{ matrix.destination }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"

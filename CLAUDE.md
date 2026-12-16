@@ -8,6 +8,7 @@ Collimation Buddy: an iOS/macOS app that guides SCT collimation from an iPhone a
 - Apps: schemes `CollimationBuddy` (iOS) and `CollimationBuddyMac`. Build with `xcodebuild -project CollimationBuddy.xcodeproj -scheme <scheme> -destination 'generic/platform=iOS Simulator'` (or `'platform=macOS'`).
 - UI tests: `xcodebuild test -scheme CollimationBuddy -destination 'platform=iOS Simulator,name=iPhone 17'`. They use a simulated star and mount (launch args `-uiTestReset -appRole scopeCamera -useSimulatedStar YES`). RemoteFlow and SidebarLayout skip themselves on iPhone; run the iPad Pro 11" simulator for those.
 - `project.yml` is the source of truth: run `xcodegen generate` after changing it, never edit the `.xcodeproj` by hand. New files inside `Packages/CollimationKit` need no regeneration.
+- Git hooks: `git config core.hooksPath .githooks` (`pre-push` runs the package tests before pushing `main`). CI (`.github/workflows`) also fails when the committed `.xcodeproj` differs from what `xcodegen generate` produces.
 - SourceKit often shows stale "no such module" or "no member" errors; trust the compiler output.
 
 ## Conventions

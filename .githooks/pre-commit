@@ -1,0 +1,70 @@
+#!/bin/bash
+# .githooks/pre-commit
+#
+# Purpose:
+#   Checks the staged changes before each commit and stops the commit when it finds:
+#     - signing material or secrets (private keys, App Store Connect API keys, certificates,
+#       provisioning profiles, tokens);
+#     - a file larger than MAX_BYTES, apart from the vendored dylibs under Vendor/;
+#     - leftover merge-conflict markers or whitespace errors (git diff --check).
+#   It also reminds you to run xcodegen when project.yml changed but the Xcode project did not.
+#   Enable once per clone with: git config core.hooksPath .githooks
+#   Bypass in an emergency with: git commit --no-verify
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+
+# Largest file, in bytes, that may be committed outside Vendor/. Valid range: any positive integer.
+MAX_BYTES=$((2 * 1024 * 1024))
+
+failed=0
+
+# Staged files that were added, copied, modified or renamed (deleted files need no checks).
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+# 1. Files that should never be in the repository, by name.
+secret_names='(\.p8|\.p12|\.pfx|\.cer|\.mobileprovision|\.provisionprofile|\.keychain(-db)?|(^|/)\.env(\..*)?|(^|/)id_(rsa|ed25519|ecdsa))$'
+if bad=$(echo "$staged" | grep -Ei "$secret_names"); then
+    echo "pre-commit: refusing to commit signing material or secrets:" >&2
+    echo "$bad" | sed 's/^/    /' >&2
+    failed=1
+fi
+
+# 2. Secrets inside added lines: private keys, GitHub tokens, AWS keys, Slack tokens.
+secret_text='-----BEGIN ([A-Z]+ )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}'
+if hits=$(git diff --cached -U0 --diff-filter=ACMR -- . ':(exclude).githooks/pre-commit' \
+          | grep -E '^\+' | grep -Eo -e "$secret_text" | sort -u); then
+    echo "pre-commit: the staged changes look like they contain a secret:" >&2
+    echo "$hits" | sed -E 's/^(.{12}).*/    \1…/' >&2
+    failed=1
+fi
+
+# 3. Large files, apart from the vendored libraries.
+while IFS= read -r file; do
+    case "$file" in Vendor/*) continue ;; esac
+    size=$(git cat-file -s ":$file" 2>/dev/null || echo 0)
+    if [ "$size" -gt "$MAX_BYTES" ]; then
+        echo "pre-commit: $file is $((size / 1024)) KB, over the $((MAX_BYTES / 1024)) KB limit." >&2
+        failed=1
+    fi
+done <<< "$staged"
+
+# 4. Conflict markers and whitespace errors in the added lines.
+if ! git diff --cached --check >&2; then
+    echo "pre-commit: fix the conflict markers or whitespace errors above." >&2
+    failed=1
+fi
+
+# 5. Reminder only: project.yml is the source of truth for the Xcode project.
+if echo "$staged" | grep -qx 'project.yml' \
+   && ! echo "$staged" | grep -q '^CollimationBuddy.xcodeproj/'; then
+    echo "pre-commit: note: project.yml changed but CollimationBuddy.xcodeproj did not." >&2
+    echo "            Run 'xcodegen generate' if the change affects the project (CI checks this)." >&2
+fi
+
+if [ "$failed" -ne 0 ]; then
+    echo "pre-commit: commit stopped. Use 'git commit --no-verify' only if you are sure." >&2
+    exit 1
+fi
