@@ -6,8 +6,8 @@
 #   Tools/testflight.sh mac      # macOS app
 #   Tools/testflight.sh all      # both
 #
-# Needs: App Store Connect app records for org.davemercer.CollimationBuddy (iOS) and
-# org.davemercer.CollimationBuddyMac (macOS), and Xcode signed in (Settings > Accounts) with an
+# Needs: the App Store Connect app record for org.davemercer.CollimationBuddy with both the iOS
+# and macOS platforms (the apps share the bundle ID), and Xcode signed in (Settings > Accounts) with an
 # account that can upload for team 439DFSB44F.
 #
 # The build number is the date and time (e.g. 20261130.1905), so every upload is newer than the

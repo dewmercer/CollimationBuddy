@@ -729,7 +729,7 @@
 					"$(SRCROOT)/Vendor/ZWO/lib",
 					"$(SRCROOT)/Vendor/libusb",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyMac;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/ZWO-Bridging-Header.h";
@@ -757,7 +757,7 @@
 					"$(SRCROOT)/Vendor/ZWO/lib",
 					"$(SRCROOT)/Vendor/libusb",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyMac;
+				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/ZWO-Bridging-Header.h";

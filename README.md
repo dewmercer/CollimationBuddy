@@ -26,7 +26,7 @@ Open the app on an iPad (always a remote; only an iPhone or a Mac can be the sco
 
 ### ZWO camera on a Mac
 
-A ZWO ASI USB camera can replace the iPhone as the scope camera. Put the camera in place of the diagonal at prime focus, plug it into the Mac, run the Mac app and choose **Scope Camera** (with **Simulated Star** off). Gain replaces ISO. Zoom is 1× (the whole sensor, downscaled 4×) or 2× (the centre half, downscaled 2×), so frames stay a quarter of the sensor's size (960×540 for a 3840×2160 sensor) and the image scale doubles at 2×. Join the Mac to the SkyPortal WiFi to move the scope; an iPad or iPhone can be the remote over Bluetooth. The camera keeps running while the window is open, even in the background. Recordings go to `~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings`. The camera needs hardware to test, so RAW16 alignment and USB bandwidth defaults are still unverified.
+A ZWO ASI USB camera can replace the iPhone as the scope camera. Put the camera in place of the diagonal at prime focus, plug it into the Mac, run the Mac app and choose **Scope Camera** (with **Simulated Star** off). Gain replaces ISO. Zoom is 1× (the whole sensor, downscaled 4×) or 2× (the centre half, downscaled 2×), so frames stay a quarter of the sensor's size (960×540 for a 3840×2160 sensor) and the image scale doubles at 2×. Join the Mac to the SkyPortal WiFi to move the scope; an iPad or iPhone can be the remote over Bluetooth. The camera keeps running while the window is open, even in the background. Recordings go to `~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings`. The camera needs hardware to test, so RAW16 alignment and USB bandwidth defaults are still unverified.
 
 ### SkyPortal
 
@@ -38,7 +38,7 @@ With SkyPortal in Direct mode and the scope camera (iPhone or Mac) on its WiFi, 
 
 ## Tuning with recordings
 
-The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the scope camera: an iPhone keeps them in *Files › On My iPhone › Collimation Buddy › Recordings* (copy a recording to a Mac), a Mac in `~/Library/Containers/org.davemercer.CollimationBuddyMac/Data/Documents/Recordings`. Then run:
+The thresholds for "Collimated" are first estimates. **Settings › Record Frames** saves what the camera sees (about 3 frames a second, PNG plus the app's measurements) on the scope camera: an iPhone keeps them in *Files › On My iPhone › Collimation Buddy › Recordings* (copy a recording to a Mac), a Mac in `~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings`. Then run:
 
 ```sh
 cd Packages/CollimationKit
