@@ -266,7 +266,7 @@ struct ZWOFrameSourceTests {
         await #expect(throws: ZWOCameraError.self) {
             _ = try await source.start(settings: CameraSettings())
         }
-        #expect(ZWOCameraError.noCamera.errorDescription == "No ZWO camera found. Plug it into this Mac and try again.")
+        #expect(ZWOCameraError.noCamera.errorDescription == "No camera found. Plug a ZWO or USB camera into this Mac and try again.")
     }
 
     @Test func startReportsGainCapabilities() async throws {

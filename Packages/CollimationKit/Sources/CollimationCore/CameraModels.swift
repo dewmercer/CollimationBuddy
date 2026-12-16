@@ -56,6 +56,9 @@ public struct CameraCapabilities: Codable, Sendable, Equatable {
     public var zoomRange: ClosedRange<Double>
     public var supportsFocusLock: Bool
     public var sensitivity: Sensitivity
+    /// False when the camera sets its own exposure (a USB camera without UVC exposure
+    /// control): exposure and ISO are then fixed and the controls are hidden.
+    public var manualExposure: Bool
 
     public init(
         lenses: [CameraLens],
@@ -63,7 +66,8 @@ public struct CameraCapabilities: Codable, Sendable, Equatable {
         isoRange: ClosedRange<Double>,
         zoomRange: ClosedRange<Double>,
         supportsFocusLock: Bool,
-        sensitivity: Sensitivity = .iso
+        sensitivity: Sensitivity = .iso,
+        manualExposure: Bool = true
     ) {
         self.lenses = lenses
         self.exposureRange = exposureRange
@@ -71,10 +75,11 @@ public struct CameraCapabilities: Codable, Sendable, Equatable {
         self.zoomRange = zoomRange
         self.supportsFocusLock = supportsFocusLock
         self.sensitivity = sensitivity
+        self.manualExposure = manualExposure
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lenses, exposureRange, isoRange, zoomRange, supportsFocusLock, sensitivity
+        case lenses, exposureRange, isoRange, zoomRange, supportsFocusLock, sensitivity, manualExposure
     }
 
     public init(from decoder: Decoder) throws {
@@ -85,6 +90,7 @@ public struct CameraCapabilities: Codable, Sendable, Equatable {
         zoomRange = try c.decode(ClosedRange<Double>.self, forKey: .zoomRange)
         supportsFocusLock = try c.decode(Bool.self, forKey: .supportsFocusLock)
         sensitivity = try c.decodeIfPresent(Sensitivity.self, forKey: .sensitivity) ?? .iso
+        manualExposure = try c.decodeIfPresent(Bool.self, forKey: .manualExposure) ?? true
     }
 
     public func clamped(_ s: CameraSettings) -> CameraSettings {

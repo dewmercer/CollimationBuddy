@@ -13,19 +13,30 @@ public struct CameraControlsView<S: ControlSurface>: View {
     public var body: some View {
         Form {
             Section("Exposure") {
-                Toggle("Auto exposure", isOn: Binding(get: { surface.autoExposure }, set: { surface.setAutoExposure($0) }))
-                if let caps = surface.cameraCapabilities {
+                if let caps = surface.cameraCapabilities, !caps.manualExposure {
+                    Text("This camera sets its own exposure. For a camera whose exposure can be set, see Help.")
+                        .font(.caption)
+                        .foregroundStyle(.secondaryText)
+                } else {
+                    Toggle("Auto exposure", isOn: Binding(get: { surface.autoExposure }, set: { surface.setAutoExposure($0) }))
+                }
+                if let caps = surface.cameraCapabilities, caps.manualExposure {
                     let maxExp = min(caps.exposureRange.upperBound, 1)
                     LabeledContent("Exposure") { Text(Self.formatExposure(surface.cameraSettings.exposureDuration)).monospacedDigit() }
-                    Slider(value: logBinding(\.exposureDuration), in: log10(caps.exposureRange.lowerBound)...log10(maxExp))
-                        .disabled(surface.autoExposure)
+                    if caps.exposureRange.lowerBound < maxExp {
+                        Slider(value: logBinding(\.exposureDuration), in: log10(caps.exposureRange.lowerBound)...log10(maxExp))
+                            .disabled(surface.autoExposure)
+                    }
                     if caps.sensitivity == .gain {
                         LabeledContent("Gain") { Text("\(ZWOGain.gain(isoEquivalent: surface.cameraSettings.iso))").monospacedDigit() }
                     } else {
                         LabeledContent("ISO") { Text("\(Int(surface.cameraSettings.iso.rounded()))").monospacedDigit() }
                     }
-                    Slider(value: logBinding(\.iso), in: log10(caps.isoRange.lowerBound)...log10(caps.isoRange.upperBound))
-                        .disabled(surface.autoExposure)
+                    // A USB camera without gain control has a single ISO-equivalent.
+                    if caps.isoRange.lowerBound < caps.isoRange.upperBound {
+                        Slider(value: logBinding(\.iso), in: log10(caps.isoRange.lowerBound)...log10(caps.isoRange.upperBound))
+                            .disabled(surface.autoExposure)
+                    }
                 }
             }
             if let caps = surface.cameraCapabilities {
@@ -36,12 +47,15 @@ public struct CameraControlsView<S: ControlSurface>: View {
                         }
                     }
                     if caps.sensitivity == .gain {
-                        // A ZWO camera zooms by cropping the sensor: only 1× and 2× keep the star's scale exact.
-                        Picker("Zoom", selection: binding(\.zoom)) {
-                            Text("1×").tag(1.0)
-                            Text("2×").tag(2.0)
+                        // A ZWO or USB camera zooms by cropping the sensor: only 1× and 2× keep the
+                        // star's scale exact. Narrow USB cameras offer only 1×.
+                        if caps.zoomRange.upperBound >= 2 {
+                            Picker("Zoom", selection: binding(\.zoom)) {
+                                Text("1×").tag(1.0)
+                                Text("2×").tag(2.0)
+                            }
+                            .pickerStyle(.segmented)
                         }
-                        .pickerStyle(.segmented)
                     } else {
                         LabeledContent("Zoom") { Text("\(surface.cameraSettings.zoom, specifier: "%.1f")×").monospacedDigit() }
                         Slider(value: binding(\.zoom), in: caps.zoomRange)

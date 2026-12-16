@@ -20,7 +20,7 @@ enum AppRole: String, CaseIterable, Identifiable {
     var summary: String {
         #if os(macOS)
         switch self {
-        case .scopeCamera: "Connect a ZWO camera to this Mac. It analyzes the star and drives the telescope."
+        case .scopeCamera: "Connect a ZWO or USB camera to this Mac. It analyzes the star and drives the telescope."
         case .remote: "View and control the scope camera at the eyepiece from this Mac."
         }
         #else

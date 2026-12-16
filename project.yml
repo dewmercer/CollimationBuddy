@@ -119,6 +119,8 @@ targets:
       - framework: Vendor/libusb/libusb-1.0.0.dylib
         embed: true
         codeSign: true
+      # UVC exposure and gain requests to USB cameras (Camera/UVCDevice.c).
+      - sdk: IOKit.framework
     info:
       path: CollimationBuddyMac/Support/Info.plist
       properties:
@@ -130,6 +132,7 @@ targets:
         NSLocationUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         NSLocationWhenInUseUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         NSMicrophoneUsageDescription: Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.
+        NSCameraUsageDescription: Collimation Buddy uses the USB camera at your telescope to see the star while you collimate.
         NSSpeechRecognitionUsageDescription: Collimation Buddy recognizes the word "done" on this Mac, so you can confirm calibration steps without touching the keyboard.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -146,6 +149,7 @@ targets:
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true
         com.apple.security.device.usb: true
+        com.apple.security.device.camera: true
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy
@@ -156,7 +160,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_HARDENED_RUNTIME: YES
-        SWIFT_OBJC_BRIDGING_HEADER: CollimationBuddyMac/Camera/ZWO-Bridging-Header.h
+        SWIFT_OBJC_BRIDGING_HEADER: CollimationBuddyMac/Camera/Camera-Bridging-Header.h
         HEADER_SEARCH_PATHS: $(SRCROOT)/Vendor/ZWO/include
         LIBRARY_SEARCH_PATHS:
           - $(SRCROOT)/Vendor/ZWO/lib

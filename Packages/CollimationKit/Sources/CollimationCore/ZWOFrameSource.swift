@@ -20,6 +20,7 @@ public struct ZWOCameraInfo: Sendable, Equatable {
     }
 }
 
+/// Errors from the Mac's cameras (ZWO or USB). `noCamera` and `unplugged` are retried.
 public enum ZWOCameraError: LocalizedError, Equatable {
     case noCamera
     /// The camera went away while running.
@@ -28,7 +29,7 @@ public enum ZWOCameraError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .noCamera: "No ZWO camera found. Plug it into this Mac and try again."
+        case .noCamera: "No camera found. Plug a ZWO or USB camera into this Mac and try again."
         case .unplugged: "The camera was unplugged."
         case .sdk(let message): message
         }
@@ -71,7 +72,7 @@ public protocol ZWOCameraDriver: AnyObject, Sendable {
 /// Ordering: whichever of `start`/`stop` reaches the lock last wins, so a `stop` scheduled
 /// after a `start` stops the new run. Callers that restart must await `stop()` before
 /// calling `start` if they need the stop to land first.
-public final class ZWOFrameSource: FrameSource, @unchecked Sendable {
+public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked Sendable {
     private struct State {
         var info: ZWOCameraInfo?
         var capabilities: CameraCapabilities?

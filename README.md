@@ -9,6 +9,25 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 * If the telescope is fitted with a SkyPortal WiFi Module the app will allow you to move the scope to recenter the star in the image.
 * The app will provide an indication of which way the secondary mirror needs to be moved as well as when collimation has been achieved.
 
+## Supported cameras
+
+The scope camera is an iPhone, or a Mac with a camera plugged in. An iPad is only ever a remote.
+
+| Camera | Device | How it is driven | Exposure and gain | Status |
+|---|---|---|---|---|
+| iPhone back camera (wide; telephoto where the iPhone has one) | iPhone, iOS 18 or later | AVFoundation | Manual exposure and ISO, locked focus, zoom | Tested on a Celestron 8SE |
+| ZWO ASI cameras (any model ZWO's ASI Camera SDK 1.42 supports) | Mac, macOS 15 or later | ZWO ASI SDK (`Vendor/ZWO`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
+| USB video (UVC) cameras: webcam-style planetary and guide cameras, modified webcams, capture devices | Mac, macOS 15 or later | AVFoundation for video, UVC requests through IOKit for exposure and gain | Manual exposure and gain when the camera offers UVC exposure-time and gain controls; otherwise the camera's own auto exposure | Untested with a camera |
+
+Not supported:
+
+- The Mac's built-in camera and Continuity Camera (an iPhone used as a Mac webcam). To use an iPhone, run Collimation Buddy on it as the scope camera instead.
+- Cameras that need their maker's own SDK and are not UVC devices: Player One, QHYCCD, ToupTek and its rebrands (Altair, Omegon, Risingcam, Bresser, Meade), and SVBony models that are not UVC.
+- ASCOM Alpaca and INDI network cameras.
+- DSLRs and mirrorless cameras, except through their maker's webcam utility, which makes them a UVC camera.
+
+If several cameras are plugged into a Mac, it uses a ZWO camera first, then the first USB camera.
+
 ## Using it
 
 1. Attach the iPhone to a medium-power eyepiece, open Collimation Buddy and choose **Scope Camera**.
@@ -24,9 +43,11 @@ The zoomed view of the star in the corner of the image helps judge the rings by 
 
 Open the app on an iPad (always a remote; only an iPhone or a Mac can be the scope camera), or choose **Remote Control** on a Mac or a second iPhone, to see the image and use every control. On a wide screen (iPad in landscape, a wide Mac window) the mount, camera and settings panels sit in a sidebar beside the image instead of in sheets. If the connection drops, the remote keeps trying to reconnect to the same scope camera until it is back or you tap **Stop**. SkyPortal accepts only one device, the scope camera, so at the telescope either turn on the scope-camera iPhone's Personal Hotspot and join the remote to it, or use Bluetooth (**Allow Bluetooth Remotes** on the scope camera, **Search over Bluetooth** on the remote). A Mac scope camera on SkyPortal's WiFi can only take remotes over Bluetooth.
 
-### ZWO camera on a Mac
+### ZWO or USB camera on a Mac
 
 A ZWO ASI USB camera can replace the iPhone as the scope camera. Put the camera in place of the diagonal at prime focus, plug it into the Mac, run the Mac app and choose **Scope Camera** (with **Simulated Star** off). Gain replaces ISO. Zoom is 1× (the whole sensor, downscaled 4×) or 2× (the centre half, downscaled 2×), so frames stay a quarter of the sensor's size (960×540 for a 3840×2160 sensor) and the image scale doubles at 2×. Join the Mac to the SkyPortal WiFi to move the scope; an iPad or iPhone can be the remote over Bluetooth. The camera keeps running while the window is open, even in the background. Recordings go to `~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings`. The camera needs hardware to test, so RAW16 alignment and USB bandwidth defaults are still unverified.
+
+Without a ZWO camera, the Mac uses the first external USB (UVC) camera: a webcam-style planetary or guide camera, a modified webcam or a capture device (never the built-in or a Continuity Camera). AVFoundation streams the video. AVFoundation can't set exposure on macOS, so the app sends UVC exposure-time and gain requests to the camera itself through IOKit (`CollimationBuddyMac/Camera/UVCDevice.c`, `UVCCameraControl.swift`). A camera without those controls keeps its own auto exposure, and the exposure controls are hidden. Frames are cropped for zoom and downscaled to about 960 pixels wide (`UVCConversions.crop`). This path is also untested with real cameras.
 
 ### SkyPortal
 

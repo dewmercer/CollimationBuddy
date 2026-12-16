@@ -32,13 +32,17 @@
 		6CACC9097D9BCD399A3F7A63 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BE784097267B9F1AE57B2B /* ContentView.swift */; };
 		74438BD83E22978A41D1302E /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = 347272E20C24EC356DC35C86 /* COPYING */; };
 		75D9FD9E1776F49CAD33EF31 /* RemoteLink in Frameworks */ = {isa = PBXBuildFile; productRef = CCDF8B1E3FEA290DABC06253 /* RemoteLink */; };
+		7D979950869A74AA183E576A /* VideoCaptureSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FDA82099F9803DEE535EB9 /* VideoCaptureSource.swift */; };
 		81640D94DECC7C7B8A7852F4 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 34F9643A829146DE30E160EC /* LICENSE.txt */; };
 		833FF4CBDD9C28BE8356D129 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 29A776E943F63051A40C5AAB /* CollimationCore */; };
 		87CF91E48B7D570DD855CA0D /* CollimationBuddyMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */; };
+		8C6C02EA2AF90E6526C38547 /* UVCDevice.c in Sources */ = {isa = PBXBuildFile; fileRef = 664EE9E620A18A3393E84F18 /* UVCDevice.c */; };
 		8D3562F626C3D3D9734BEA6B /* LocalSession+Stars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */; };
 		91F01E50392F7AA563B270BA /* libASICamera2.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72EF27CC2C721564F3D2D35C /* libASICamera2.dylib */; };
+		9A52576569C7517AB6742B81 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 129DF6D869302F6607AE20BF /* IOKit.framework */; };
 		9C8F9126388ADB5C15F131A9 /* LocalSession+Stars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */; };
 		B7965BA0A26AD1207973E8D0 /* RemoteFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1DF0EA8190EA3DDC0588B4E /* RemoteFlowUITests.swift */; };
+		B86AA1E2165BCFD1C1CA7F48 /* UVCCameraControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E442E22873997EA9E77A21 /* UVCCameraControl.swift */; };
 		B8B2B81AEB3F4E7503D35E3F /* SidebarLayoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6711B477FC502D1DBEBD1F35 /* SidebarLayoutUITests.swift */; };
 		BA3DB8789F5A3FA210F1F628 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BE784097267B9F1AE57B2B /* ContentView.swift */; };
 		BB82B554C21F013791A4A303 /* ScopeCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */; };
@@ -46,6 +50,7 @@
 		C8656525B879E21609E79682 /* AppearanceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DA3EF499B4EF58544F4680 /* AppearanceUITests.swift */; };
 		CDFF4AD4BC7854697A1A7B0C /* libusb-1.0.0.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */; };
 		CEF0EC85AD1BF96A0AF8DDE7 /* MountFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E04E03CF0561B646DBE73E /* MountFlowUITests.swift */; };
+		CF25FD62156EFF30CF5CEC43 /* MacCameraSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 650E9ADC95784C3E8635A417 /* MacCameraSource.swift */; };
 		DD34658C06265BB60E1E9055 /* CollimationCore in Frameworks */ = {isa = PBXBuildFile; productRef = 43F534B0F48E0BD4C8F58B20 /* CollimationCore */; };
 		EF69C4AE97404BFB5EAFF1BC /* FeedbackPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6C128E4C2B3CA742BE5EE6 /* FeedbackPlayer.swift */; };
 /* End PBXBuildFile section */
@@ -78,6 +83,8 @@
 /* Begin PBXFileReference section */
 		0AEECF4893D75FE9752B5E7F /* CollimationBuddy.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CollimationBuddy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0E90FE8A907B83134E33D411 /* LocalSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSession.swift; sourceTree = "<group>"; };
+		129DF6D869302F6607AE20BF /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		1772C2DB623B775304AD2595 /* Camera-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Camera-Bridging-Header.h"; sourceTree = "<group>"; };
 		19DA174893B5F4FD89808C2E /* ScopeCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScopeCameraView.swift; sourceTree = "<group>"; };
 		1C6D3D740B0E08526FBA1D60 /* CollimationBuddyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyApp.swift; sourceTree = "<group>"; };
 		1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = "libusb-1.0.0.dylib"; path = "Vendor/libusb/libusb-1.0.0.dylib"; sourceTree = "<group>"; };
@@ -89,11 +96,15 @@
 		4A1A916915DA8869AA31BE8F /* AssistsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistsUITests.swift; sourceTree = "<group>"; };
 		4D084872CFDEB7F6A2C70D30 /* CollimationKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CollimationKit; path = Packages/CollimationKit; sourceTree = SOURCE_ROOT; };
 		4D804E0D4E58082BDB20D482 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		650E9ADC95784C3E8635A417 /* MacCameraSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCameraSource.swift; sourceTree = "<group>"; };
+		664EE9E620A18A3393E84F18 /* UVCDevice.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = UVCDevice.c; sourceTree = "<group>"; };
 		666B900E6ACA0B47758120A3 /* LocalSession+Stars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalSession+Stars.swift"; sourceTree = "<group>"; };
 		6711B477FC502D1DBEBD1F35 /* SidebarLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarLayoutUITests.swift; sourceTree = "<group>"; };
 		72EF27CC2C721564F3D2D35C /* libASICamera2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libASICamera2.dylib; path = Vendor/ZWO/lib/libASICamera2.dylib; sourceTree = "<group>"; };
 		91E04E03CF0561B646DBE73E /* MountFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MountFlowUITests.swift; sourceTree = "<group>"; };
 		972385B2ADC50A53254F041A /* ASICameraDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASICameraDriver.swift; sourceTree = "<group>"; };
+		A1FDA82099F9803DEE535EB9 /* VideoCaptureSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoCaptureSource.swift; sourceTree = "<group>"; };
+		A3E442E22873997EA9E77A21 /* UVCCameraControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UVCCameraControl.swift; sourceTree = "<group>"; };
 		B3BE784097267B9F1AE57B2B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B802164AF6040296E4249AFA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B8FB2DC0EB31BE1F311019FE /* ProfilesUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesUITests.swift; sourceTree = "<group>"; };
@@ -103,8 +114,8 @@
 		CF2B482E255C65F2EB25BE67 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CFE517FECB5826B0C473C347 /* CollimationBuddyMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollimationBuddyMacApp.swift; sourceTree = "<group>"; };
 		D63345BE072F07FA65DC64C0 /* CameraService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraService.swift; sourceTree = "<group>"; };
-		DDD4180D50631EDB04DF9D53 /* ZWO-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ZWO-Bridging-Header.h"; sourceTree = "<group>"; };
 		E1DF0EA8190EA3DDC0588B4E /* RemoteFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFlowUITests.swift; sourceTree = "<group>"; };
+		E3D12B595C71E153CF0C95FA /* UVCDevice.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UVCDevice.h; sourceTree = "<group>"; };
 		E7DA3EF499B4EF58544F4680 /* AppearanceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceUITests.swift; sourceTree = "<group>"; };
 		EA32DA0789B62C07A2762784 /* HistoryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -131,6 +142,7 @@
 				3E9E003BB832C7CCEDD61774 /* CollimationUI in Frameworks */,
 				91F01E50392F7AA563B270BA /* libASICamera2.dylib in Frameworks */,
 				CDFF4AD4BC7854697A1A7B0C /* libusb-1.0.0.dylib in Frameworks */,
+				9A52576569C7517AB6742B81 /* IOKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,7 +263,12 @@
 			isa = PBXGroup;
 			children = (
 				972385B2ADC50A53254F041A /* ASICameraDriver.swift */,
-				DDD4180D50631EDB04DF9D53 /* ZWO-Bridging-Header.h */,
+				1772C2DB623B775304AD2595 /* Camera-Bridging-Header.h */,
+				650E9ADC95784C3E8635A417 /* MacCameraSource.swift */,
+				A3E442E22873997EA9E77A21 /* UVCCameraControl.swift */,
+				664EE9E620A18A3393E84F18 /* UVCDevice.c */,
+				E3D12B595C71E153CF0C95FA /* UVCDevice.h */,
+				A1FDA82099F9803DEE535EB9 /* VideoCaptureSource.swift */,
 			);
 			path = Camera;
 			sourceTree = "<group>";
@@ -272,6 +289,7 @@
 		F8EF8624B4D8F963C8F8CB24 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				129DF6D869302F6607AE20BF /* IOKit.framework */,
 				72EF27CC2C721564F3D2D35C /* libASICamera2.dylib */,
 				1E9B7479EB60112705DF4418 /* libusb-1.0.0.dylib */,
 			);
@@ -452,7 +470,11 @@
 				EF69C4AE97404BFB5EAFF1BC /* FeedbackPlayer.swift in Sources */,
 				9C8F9126388ADB5C15F131A9 /* LocalSession+Stars.swift in Sources */,
 				0A5C3CE879DD865440F906B9 /* LocalSession.swift in Sources */,
+				CF25FD62156EFF30CF5CEC43 /* MacCameraSource.swift in Sources */,
 				BB82B554C21F013791A4A303 /* ScopeCameraView.swift in Sources */,
+				B86AA1E2165BCFD1C1CA7F48 /* UVCCameraControl.swift in Sources */,
+				8C6C02EA2AF90E6526C38547 /* UVCDevice.c in Sources */,
+				7D979950869A74AA183E576A /* VideoCaptureSource.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -732,7 +754,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
-				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/ZWO-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/Camera-Bridging-Header.h";
 			};
 			name = Release;
 		};
@@ -760,7 +782,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
 				SDKROOT = macosx;
-				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/ZWO-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/Camera-Bridging-Header.h";
 			};
 			name = Debug;
 		};

@@ -34,3 +34,10 @@ public protocol FrameSource: AnyObject, Sendable {
     func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities)
     func stop() async
 }
+
+/// A frame source that can say why its frame stream ended.
+public protocol CameraErrorReporting: AnyObject {
+    /// Why the current stream ended (the camera failed, was unplugged or refused a setting),
+    /// or nil while it runs, after `stop`, or before any `start`. Read it once the stream ends.
+    var lastError: (any Error)? { get }
+}

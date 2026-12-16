@@ -63,9 +63,9 @@ final class LocalSession: ControlSurface {
 
     @ObservationIgnored private var source: any FrameSource
     @ObservationIgnored private var runTask: Task<Void, Never>?
-    /// On the Mac, the next attempt to start a ZWO camera that was missing or unplugged.
+    /// On the Mac, the next attempt to start a camera that was missing or unplugged.
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    /// On the Mac, `statusMessage` says why the ZWO camera isn't running; the first frame clears it.
+    /// On the Mac, `statusMessage` says why the camera isn't running; the first frame clears it.
     @ObservationIgnored private var statusIsCameraProblem = false
     /// The source's last stop; the next run waits for it, so stop and start reach the source in order.
     @ObservationIgnored private var stopTask: Task<Void, Never>?
@@ -157,7 +157,7 @@ final class LocalSession: ControlSurface {
         #if os(iOS)
         simulated ? SyntheticFrameSource() : CameraService()
         #else
-        simulated ? SyntheticFrameSource() : ZWOFrameSource(driver: ASICameraDriver())
+        simulated ? SyntheticFrameSource() : MacCameraSource()
         #endif
     }
 
@@ -234,7 +234,7 @@ final class LocalSession: ControlSurface {
                     await self.process(frame, generation: gen)
                 }
                 guard gen == self.generation else { return }
-                if let error = (source as? ZWOFrameSource)?.lastError {
+                if let error = (source as? any CameraErrorReporting)?.lastError {
                     self.cameraFailed(error, generation: gen)
                 } else {
                     self.cameraFailed("The camera stopped sending frames.", retry: false, generation: gen)
@@ -251,7 +251,7 @@ final class LocalSession: ControlSurface {
         cameraFailed(error.localizedDescription, retry: missing, generation: gen)
     }
 
-    /// Shows why the camera stopped. On the Mac, a ZWO camera that is missing or unplugged
+    /// Shows why the camera stopped. On the Mac, a camera that is missing or unplugged
     /// (`retry`) is retried every few seconds, so plugging it in (or back in) starts it. After
     /// any other error the message stays until the camera is started again by hand.
     private func cameraFailed(_ message: String, retry: Bool, generation gen: Int) {
@@ -895,7 +895,7 @@ final class LocalSession: ControlSurface {
         // Fine mode deliberately overexposes the core to show the rings; leave it manual.
         guard autoExposure, analysisMode == .coarse, applyTask == nil,
               now.timeIntervalSince(lastExposureChange) > 0.7,
-              let caps = cameraCapabilities,
+              let caps = cameraCapabilities, caps.manualExposure,
               let next = ExposureAssistant.suggest(current: cameraSettings, capabilities: caps, result: result)
         else { return }
         lastExposureChange = now
