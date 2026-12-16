@@ -566,6 +566,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -582,6 +584,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyUITests;
 				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CollimationBuddy;
 			};
@@ -666,6 +670,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddyUITests;
 				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = CollimationBuddy;
 			};
@@ -696,6 +702,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				SDKROOT = iphoneos;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
