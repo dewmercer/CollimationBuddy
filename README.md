@@ -18,16 +18,21 @@ The scope camera is an iPhone, or a Mac with a camera plugged in. An iPad is onl
 | iPhone back camera (wide; telephoto where the iPhone has one) | iPhone, iOS 18 or later | AVFoundation | Manual exposure and ISO, locked focus, zoom | Tested on a Celestron 8SE |
 | ZWO ASI cameras (any model ZWO's ASI Camera SDK 1.42 supports) | Mac, macOS 15 or later | ZWO ASI SDK (`Vendor/ZWO`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
 | Player One Astronomy cameras (any model Player One's Camera SDK 3.11.0 supports: Mars, Neptune, Saturn, Apollo, Uranus, Xena, Ares, Poseidon) | Mac, macOS 15 or later | Player One Camera SDK (`Vendor/PlayerOne`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
+| ToupTek-family cameras (ToupTek, and brands built on it: Altair, Omegon, Risingcam, Bresser, Meade) | Mac, macOS 15 or later | ToupTek's SDK, **not shipped**: loaded from `libtoupcam.dylib` in `/usr/local/lib` or `/opt/homebrew/lib` if the user installed it | Manual exposure and gain (percent gain mapped to 0.1 dB steps), zoom 1× or 2× | Untested with a camera |
+| QHYCCD cameras | Mac, macOS 15 or later | QHY's SDK, **not shipped**: loaded from `libqhyccd.dylib` in `/usr/local/lib` (where QHY's macOS SDK installer puts it) or `/opt/homebrew/lib` | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
 | USB video (UVC) cameras: webcam-style planetary and guide cameras, modified webcams, capture devices | Mac, macOS 15 or later | AVFoundation for video, UVC requests through IOKit for exposure and gain | Manual exposure and gain when the camera offers UVC exposure-time and gain controls; otherwise the camera's own auto exposure | Untested with a camera |
 
 Not supported:
 
 - The Mac's built-in camera and Continuity Camera (an iPhone used as a Mac webcam). To use an iPhone, run Collimation Buddy on it as the scope camera instead.
-- Cameras that need their maker's own SDK and are not UVC devices: QHYCCD, ToupTek and its rebrands (Altair, Omegon, Risingcam, Bresser, Meade), and SVBony models that are not UVC.
+- ToupTek and QHYCCD cameras when their maker's SDK is not installed on the Mac.
+- Other cameras that need their maker's own SDK and are not UVC devices, such as SVBony models that are not UVC.
 - ASCOM Alpaca and INDI network cameras.
 - DSLRs and mirrorless cameras, except through their maker's webcam utility, which makes them a UVC camera.
 
-If several cameras are plugged into a Mac, it uses a ZWO camera first, then a Player One camera, then the first USB camera.
+If several cameras are plugged into a Mac, it uses a ZWO camera first, then Player One, ToupTek and QHYCCD cameras, then the first USB camera.
+
+ToupTek's and QHYCCD's SDKs come without a licence that allows redistributing them, so the app does not include them. `CollimationBuddyMac/Camera/InstalledLibrary.swift` loads them with `dlopen` at run time and checks that every function the driver calls is there; if a library is missing or incomplete, that camera family is skipped. The few functions used are declared in the drivers from the makers' documented C APIs, without copying their headers. To try a library somewhere else, pass its full path as a launch argument: `-toupcamLibraryPath <path>` or `-qhyccdLibraryPath <path>`. Loading them needs the `com.apple.security.cs.disable-library-validation` entitlement and sandbox read-only exceptions for `/usr/local/lib/`, `/opt/homebrew/lib/` and `/opt/homebrew/Cellar/`.
 
 ## Using it
 
