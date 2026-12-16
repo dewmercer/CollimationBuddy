@@ -6,7 +6,7 @@
 #     - signing material or secrets (private keys, App Store Connect API keys, certificates,
 #       provisioning profiles, tokens);
 #     - a file larger than MAX_BYTES, apart from the vendored dylibs under Vendor/;
-#     - leftover merge-conflict markers or whitespace errors (git diff --check).
+#     - leftover merge-conflict markers or whitespace errors (git diff --check), outside Vendor/.
 #   It also reminds you to run xcodegen when project.yml changed but the Xcode project did not.
 #   Enable once per clone with: git config core.hooksPath .githooks
 #   Bypass in an emergency with: git commit --no-verify
@@ -51,8 +51,9 @@ while IFS= read -r file; do
     fi
 done <<< "$staged"
 
-# 4. Conflict markers and whitespace errors in the added lines.
-if ! git diff --cached --check >&2; then
+# 4. Conflict markers and whitespace errors in the added lines. Vendored files are kept exactly
+#    as their makers ship them (some use CRLF line endings), so they are not checked.
+if ! git diff --cached --check -- . ':(exclude)Vendor' >&2; then
     echo "pre-commit: fix the conflict markers or whitespace errors above." >&2
     failed=1
 fi
