@@ -2,7 +2,7 @@
 //
 // Purpose:
 //   The Mac's scope camera: a ZWO ASI camera when one is plugged in, then a Player One,
-//   ToupTek-family or QHYCCD camera (the last two only when the user installed the maker's
+//   ToupTek or QHYCCD camera (the last two only when the user installed the maker's
 //   SDK), otherwise the first external USB (UVC) camera. The choice is made on every
 //   start, so plugging in any of them while the app waits for a camera picks it up on the
 //   next retry.
