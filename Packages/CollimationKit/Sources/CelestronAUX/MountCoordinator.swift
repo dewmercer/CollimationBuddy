@@ -87,7 +87,10 @@ public final class MountCoordinator {
     private var lostTask: Task<Void, Never>?
     private var heartbeatTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
-    /// Day mode asked for tracking off: redone after a reconnect.
+    /// Counts connection drops; a reconnect task acts only while its drop is the latest.
+    private var reconnectGeneration = 0
+    /// Day mode asked for tracking off: redone after a reconnect. Follows the current observing
+    /// mode through `setTracking(enabled:)`, even while disconnected or reconnecting.
     private var wantsTrackingOff = false
     private var activity: Task<Void, Never>?
     private var activityID = 0
@@ -216,6 +219,8 @@ public final class MountCoordinator {
         heartbeatTask = nil
         state.connection = .reconnecting(reason)
         append(MountLogEntry(id: 0, kind: .error, text: "Connection lost: \(reason) Reconnecting…"))
+        reconnectGeneration += 1
+        let generation = reconnectGeneration
         reconnectTask = Task { [weak self, clock] in
             let start = clock.now
             var attempt = 0
@@ -233,8 +238,12 @@ public final class MountCoordinator {
                     guard self.controller === controller, !Task.isCancelled else { return }
                     self.state.connection = .connected(description)
                     self.append(MountLogEntry(id: 0, kind: .info, text: "Reconnected after \(attempt) attempt\(attempt == 1 ? "" : "s")"))
+                    // The link can drop again during these awaits; a newer drop then owns the
+                    // state and its own reconnect task, so this one stops.
                     await controller.stopAll() // nothing should be moving after a drop
+                    guard self.isCurrent(generation, controller) else { return }
                     if self.wantsTrackingOff { await self.setTracking(enabled: false) }
+                    guard self.isCurrent(generation, controller) else { return }
                     self.state.keepCentered = keepCentered && self.state.isCalibrated
                     self.state.message = "Reconnected to the mount."
                     self.reconnectTask = nil
@@ -254,9 +263,23 @@ public final class MountCoordinator {
         }
     }
 
-    /// Day mode (fixed artificial star): turn off the mount's tracking.
+    /// Whether a reconnect task started for drop `generation` may still change the state.
+    /// - Parameters:
+    ///   - generation: The drop the task is handling.
+    ///   - controller: The controller it reconnected.
+    /// - Returns: True while that drop is the latest, the controller current and the link up.
+    private func isCurrent(_ generation: Int, _ controller: any MountController) -> Bool {
+        generation == reconnectGeneration && self.controller === controller
+            && state.connection.isConnected && !Task.isCancelled
+    }
+
+    /// Follows the observing mode: day mode (fixed artificial star) turns the mount's tracking
+    /// off; night mode stops asking for that. The wish is kept and redone after a reconnect.
+    /// Tracking cannot be turned back on from here (night mode leaves it as the mount has it).
+    /// - Parameter enabled: False for day mode, true for night mode.
     public func setTracking(enabled: Bool) async {
-        guard let controller, !enabled else { return }
+        wantsTrackingOff = !enabled
+        guard let controller, !enabled, state.connection.isConnected else { return }
         do {
             try await controller.stopTracking()
             state.message = "Tracking off for the artificial star. If the scope still drifts, turn tracking off on the hand control."
@@ -473,12 +496,17 @@ public final class MountCoordinator {
             return
         }
         endJog()
-        activity?.cancel()
+        let previous = activity
+        previous?.cancel()
         activityID += 1
         let id = activityID
         state.message = nil
         activity = Task { [weak self] in
+            // Let the cancelled activity send its last stop first: otherwise that stop can
+            // reach the mount after this activity's first move and cut it short.
+            await previous?.value
             do {
+                try Task.checkCancellation()
                 try await body()
             } catch is CancellationError {
                 // stopped by the user
