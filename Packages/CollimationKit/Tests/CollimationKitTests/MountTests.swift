@@ -341,10 +341,12 @@ actor StarField {
 
         await rig.mount.failNextConnects(2)
         await rig.mount.simulateConnectionLoss()
-        // Virtual time makes the retries instant, so follow it in the log.
-        // The log line comes before tracking-off and keep-centered are restored, so wait for the
-        // message that is set last.
-        try await rig.wait("reconnection") { c.state.message == "Reconnected to the mount." }
+        // Virtual time makes the retries instant, so follow it in the log. The message is set
+        // last, but mount log lines reach `c.log` later through the mount's log stream, so wait
+        // for the second "Tracking off" as well.
+        try await rig.wait("reconnection") {
+            c.state.message == "Reconnected to the mount." && c.log.filter { $0.text == "Tracking off" }.count == 2
+        }
         #expect(c.log.contains { $0.text.hasPrefix("Connection lost") })
         #expect(c.state.connection.isConnected)
         #expect(c.state.keepCentered, "Keep centered is restored")
@@ -353,6 +355,26 @@ actor StarField {
         #expect(c.log.contains { $0.text.hasPrefix("Reconnected after 3 attempts") })
         await c.disconnect()
         #expect(c.state.connection == .disconnected)
+    }
+
+    @Test func aReconnectFollowsTheCurrentObservingMode() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        let trackingOff = { c.log.filter { $0.text == "Tracking off" }.count }
+        let reconnects = { c.log.filter { $0.text.hasPrefix("Reconnected after") }.count }
+        // Connected in day mode, then switched to night: a reconnect must leave tracking alone.
+        await c.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.wait("tracking off at connect") { trackingOff() == 1 }
+        await c.setTracking(enabled: true)
+        await rig.mount.simulateConnectionLoss()
+        try await rig.wait("the first reconnect") { reconnects() == 1 && c.state.connection.isConnected }
+        // Back to day mode: tracking goes off now and again after the next reconnect.
+        await c.setTracking(enabled: false)
+        await rig.mount.simulateConnectionLoss()
+        try await rig.wait("the second reconnect") { reconnects() == 2 && trackingOff() >= 3 }
+        try await Task.sleep(for: .milliseconds(50)) // let any stray mount log lines arrive
+        #expect(trackingOff() == 3, "at connect, on switching to day and after the second reconnect only")
+        await c.disconnect()
     }
 
     @Test func givesUpReconnectingEventually() async throws {

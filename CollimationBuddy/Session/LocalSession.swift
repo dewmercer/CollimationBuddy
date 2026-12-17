@@ -395,10 +395,10 @@ final class LocalSession: ControlSurface {
     func setObservingMode(_ mode: ObservingMode) {
         observingMode = mode
         UserDefaults.standard.set(mode.rawValue, forKey: Keys.observingMode)
-        if mode == .day, mount.connection.isConnected {
-            let coordinator = self.coordinator!
-            Task { await coordinator.setTracking(enabled: false) }
-        }
+        // The coordinator keeps the wish, so a reconnect follows the current mode; it sends
+        // the command only while connected.
+        let coordinator = self.coordinator!
+        Task { await coordinator.setTracking(enabled: mode != .day) }
     }
 
     func setCameraSettings(_ settings: CameraSettings) {

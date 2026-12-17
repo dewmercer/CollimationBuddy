@@ -32,6 +32,10 @@ public actor AUXMount: MountController {
     /// One request on the bus at a time.
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    /// The source and command of a request that timed out: its reply may still come, and the
+    /// protocol has no request IDs, so the next such reply is dropped rather than taken as the
+    /// answer to a newer request. At worst that newer request times out too.
+    private var staleReply: (from: UInt8, command: UInt8)?
     private let requireWiFi: Bool
 
     /// - Parameter requireWiFi: SkyPortal has no internet, so never fall back to cellular.
@@ -53,11 +57,13 @@ public actor AUXMount: MountController {
         if requireWiFi { params.requiredInterfaceType = .wifi }
         let conn = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: params)
         connection = conn
+        parser = AUXParser() // no half packet from the last connection
+        staleReply = nil
 
         // Bytes arrive on the network queue; an AsyncStream keeps them in order for the actor.
         let (bytes, bytesContinuation) = AsyncStream.makeStream(of: Data.self)
         Task { [weak self] in
-            for await chunk in bytes { await self?.ingest(chunk) }
+            for await chunk in bytes { await self?.ingest(chunk, from: conn) }
             await self?.connectionEnded(conn)
         }
 
@@ -224,6 +230,7 @@ public actor AUXMount: MountController {
     private func expire(_ id: Int, _ what: String) {
         guard let p = pending, p.id == id else { return }
         pending = nil
+        staleReply = (p.from, p.command)
         note(.error, "Timeout: \(what)")
         p.continuation.resume(throwing: MountError.timeout(what))
     }
@@ -234,13 +241,22 @@ public actor AUXMount: MountController {
         p.continuation.resume(throwing: error)
     }
 
-    private func ingest(_ data: Data) {
+    /// Parses bytes from the mount and answers the pending request with its reply.
+    /// - Parameters:
+    ///   - data: Bytes as received.
+    ///   - conn: The connection they came from; bytes from an older connection are ignored.
+    private func ingest(_ data: Data, from conn: NWConnection) {
+        guard connection === conn else { return }
         for packet in parser.feed(data) {
             if packet.source == AUXDevice.app.rawValue {
                 note(.echo, packet.summary)
                 continue
             }
             note(.received, packet.summary)
+            if let stale = staleReply, packet.source == stale.from, packet.command == stale.command {
+                staleReply = nil // the late reply to a request that already timed out
+                continue
+            }
             if let p = pending, packet.source == p.from, packet.command == p.command,
                packet.destination == AUXDevice.app.rawValue {
                 pending = nil
