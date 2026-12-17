@@ -23,8 +23,11 @@
 	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
 	<array>
 		<string>/usr/local/lib/</string>
+		<string>/usr/local/Cellar/</string>
+		<string>/usr/local/opt/</string>
 		<string>/opt/homebrew/lib/</string>
 		<string>/opt/homebrew/Cellar/</string>
+		<string>/opt/homebrew/opt/</string>
 	</array>
 </dict>
 </plist>

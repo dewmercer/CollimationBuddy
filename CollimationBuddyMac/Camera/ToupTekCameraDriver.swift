@@ -1,12 +1,13 @@
 // CollimationBuddyMac/Camera/ToupTekCameraDriver.swift
 //
 // Purpose:
-//   A ToupTek-family camera (ToupTek, and brands built on it such as Altair, Omegon,
-//   Risingcam, Bresser and Meade) driven by ZWOFrameSource like a ZWO camera: the first camera
+//   A ToupTek-branded camera driven by ZWOFrameSource like a ZWO camera: the first camera
 //   found, raw video at bin 1, manual exposure and gain. The app does not ship ToupTek's SDK:
 //   it loads libtoupcam.dylib if the user installed it (see `ToupTekSDK`), and otherwise
 //   offers no ToupTek cameras. The few functions used are declared here from ToupTek's
-//   documented C API; no part of their header is copied.
+//   documented C API; no part of their header is copied. Brands built on ToupTek's hardware
+//   (Altair, Omegon, Risingcam, Bresser, Meade) ship their own renamed copies of the SDK
+//   that only see their own cameras, so they are not found through libtoupcam.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -40,7 +41,7 @@ struct ToupTekSDK: @unchecked Sendable {
     /// Where ToupTek's library may be installed. Their SDK has no installer, so these are
     /// the usual places to copy libtoupcam.dylib to.
     static let directories = ["/usr/local/lib", "/opt/homebrew/lib"]
-    /// UserDefaults key (or launch argument) with a full path to try first.
+    /// UserDefaults key (or launch argument) with a full path to try first; debug builds only.
     static let overrideKey = "toupcamLibraryPath"
 
     /// The installed SDK, or nil when it is not installed or too old (no Toupcam_WaitImageV3).
@@ -118,12 +119,31 @@ struct ToupTekSDK: @unchecked Sendable {
     }
 }
 
+/// Memory the SDK writes each frame into, sized for a whole-sensor frame. Frames queued
+/// before a region change still arrive at the old size, so they are never written straight
+/// into the caller's region-sized buffer. Only the capture thread uses it after `open`.
+private final class FrameScratch: @unchecked Sendable {
+    private(set) var pointer: UnsafeMutableRawPointer?
+    private(set) var capacity = 0
+
+    /// Makes room for at least `bytes`, keeping the current memory if it is large enough.
+    /// - Parameter bytes: Bytes needed, 0 or more.
+    func reserve(_ bytes: Int) {
+        guard bytes > capacity else { return }
+        pointer?.deallocate()
+        pointer = UnsafeMutableRawPointer.allocate(byteCount: bytes, alignment: 16)
+        capacity = bytes
+    }
+
+    deinit { pointer?.deallocate() }
+}
+
 /// Whether the camera reported that it went away; written by the SDK's event thread.
 private final class ToupTekEvents: Sendable {
     let lost = Atomic<Bool>(false)
 }
 
-/// The first ToupTek-family camera. `ZWOFrameSource` never calls it from two threads at
+/// The first ToupTek camera. `ZWOFrameSource` never calls it from two threads at
 /// once; the lock only keeps the camera's state consistent if that ever changes.
 final class ToupTekCameraDriver: ZWOCameraDriver {
     private struct State {
@@ -140,6 +160,7 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
 
     private let state = Mutex(State())
     private let events = ToupTekEvents()
+    private let scratch = FrameScratch()
 
     /// Timeouts in a row that count as the camera being gone.
     private static let maxConsecutiveTimeouts = 3
@@ -179,6 +200,8 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
                 s.handle = h
                 s.sensorWidth = Int(w)
                 s.sensorHeight = Int(hgt)
+                // A whole-sensor frame at the camera's sample size (1 or 2 bytes per pixel).
+                scratch.reserve(Int(w) * Int(hgt) * (s.bitDepth > 8 ? 2 : 1))
                 s.exposureMicros = max(1, tMin)...max(max(1, tMin), tMax)
                 s.gainPercent = Int(gMin)...max(Int(gMin), Int(gMax))
                 let minExposure = Double(s.exposureMicros.lowerBound) / 1_000_000
@@ -240,17 +263,14 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         guard let base = buffer.baseAddress, buffer.count >= pixels else {
             throw ZWOCameraError.sdk("The frame buffer does not match the camera region.")
         }
+        guard let scratchBase = scratch.pointer else { throw ZWOCameraError.sdk("The camera is not open.") }
         if events.lost.load(ordering: .relaxed) { throw ZWOCameraError.unplugged }
 
         let waitMs = UInt32(min(max(timeout * 1000, 1), Double(UInt32.max)))
         let info = UnsafeMutableRawPointer.allocate(byteCount: ToupTekSDK.frameInfoBytes, alignment: 16)
         defer { info.deallocate() }
         info.initializeMemory(as: UInt8.self, repeating: 0, count: ToupTekSDK.frameInfoBytes)
-        // 8-bit cameras deliver one byte per pixel, expanded into the 16-bit frame below.
-        var bytes = bitDepth > 8 ? [] : [UInt8](repeating: 0, count: pixels)
-        let result = bitDepth > 8
-            ? sdk.waitImage(h, waitMs, base, 0, 0, 0, info)
-            : bytes.withUnsafeMutableBytes { sdk.waitImage(h, waitMs, $0.baseAddress!, 0, 0, 0, info) }
+        let result = sdk.waitImage(h, waitMs, scratchBase, 0, 0, 0, info)
 
         let lost = events.lost.load(ordering: .relaxed)
         if result == ToupTekSDK.timeout || result == ToupTekSDK.pending {
@@ -267,12 +287,21 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
             throw Self.error(result, "frame")
         }
         state.withLock { $0.consecutiveTimeouts = 0 }
+
+        // The frame info starts with the frame's width and height (both versions 3 and 4).
+        let frameWidth = Int(info.load(fromByteOffset: 0, as: UInt32.self))
+        let frameHeight = Int(info.load(fromByteOffset: 4, as: UInt32.self))
+        guard frameWidth == region.width, frameHeight == region.height else {
+            return false // queued before the region changed
+        }
         let frame = UnsafeMutableBufferPointer(start: base, count: pixels)
         if bitDepth > 8 {
+            frame.baseAddress!.update(from: scratchBase.assumingMemoryBound(to: UInt16.self), count: pixels)
             // ToupTek's raw 16-bit data uses the low bits; ZWOFrameSource expects 16-bit scale.
             SDKCameraConversions.leftAlign(frame, significantBits: bitDepth)
         } else {
-            bytes.withUnsafeBufferPointer { SDKCameraConversions.expand8($0, into: frame) }
+            SDKCameraConversions.expand8(UnsafeBufferPointer(start: scratchBase.assumingMemoryBound(to: UInt8.self),
+                                                             count: pixels), into: frame)
         }
         return true
     }

@@ -42,7 +42,7 @@ struct QHYSDK: @unchecked Sendable {
 
     /// Where QHY's library may be installed: its macOS installer uses /usr/local/lib.
     static let directories = ["/usr/local/lib", "/opt/homebrew/lib"]
-    /// UserDefaults key (or launch argument) with a full path to try first.
+    /// UserDefaults key (or launch argument) with a full path to try first; debug builds only.
     static let overrideKey = "qhyccdLibraryPath"
 
     // Constants from QHY's documented API.
@@ -144,7 +144,10 @@ final class QHYCameraDriver: ZWOCameraDriver {
                 try Self.check(sdk.getParamMinMaxStep(h, QHYSDK.controlGain, &gMin, &gMax, &gStep), "gain range")
 
                 s.handle = h
-                s.scratch = [UInt8](repeating: 0, count: Int(sdk.getMemLength(h)))
+                // Room for a whole 16-bit sensor frame even if the SDK reports less (or 0).
+                let wholeFrame = Int(width) * Int(height) * 2
+                guard wholeFrame > 0 else { throw ZWOCameraError.sdk("QHY camera: the sensor size is 0.") }
+                s.scratch = [UInt8](repeating: 0, count: max(Int(sdk.getMemLength(h)), wholeFrame))
                 // QHY gain has no fixed unit; it is passed through like ZWO gain.
                 let gainLow = Int(gMin.rounded()), gainHigh = max(gainLow, Int(gMax.rounded()))
                 let minExposure = max(eMin, 1) / 1_000_000
@@ -223,7 +226,8 @@ final class QHYCameraDriver: ZWOCameraDriver {
                 return false
             }
             s.consecutiveTimeouts = 0
-            guard Int(w) == region.width, Int(hgt) == region.height, channels == 1 else {
+            guard Int(w) == region.width, Int(hgt) == region.height, channels == 1,
+                  Int(w) * Int(hgt) * (bpp > 8 ? 2 : 1) <= s.scratch.count else {
                 return false // a frame from before the region changed
             }
             let pixels = region.width * region.height

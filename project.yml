@@ -160,10 +160,15 @@ targets:
         # loads them from where the user installed them (Camera/InstalledLibrary.swift). That
         # needs read access to those folders and permission to load libraries signed by others.
         com.apple.security.cs.disable-library-validation: true
+        # Homebrew's lib folders hold symlinks into Cellar and opt (/usr/local on Intel Macs,
+        # /opt/homebrew on Apple silicon), so those are readable too.
         com.apple.security.temporary-exception.files.absolute-path.read-only:
           - /usr/local/lib/
+          - /usr/local/Cellar/
+          - /usr/local/opt/
           - /opt/homebrew/lib/
           - /opt/homebrew/Cellar/
+          - /opt/homebrew/opt/
     settings:
       base:
         PRODUCT_NAME: CollimationBuddy

@@ -32,15 +32,20 @@ final class InstalledLibrary: @unchecked Sendable {
     ///   - name: The library's file name, e.g. "libtoupcam.dylib", tried in each directory.
     ///   - overrideKey: A UserDefaults key (also settable as a launch argument, e.g.
     ///     `-toupcamLibraryPath /path/to/libtoupcam.dylib`) naming a full path to try first.
+    ///     Debug builds only; the sandbox still limits it to the folders the app may read.
     ///   - directories: Directories to look in, in order.
     ///   - requiredSymbols: Functions that must all be present.
     /// - Returns: The library, or nil when no candidate loads with all required symbols.
     static func load(name: String, overrideKey: String, directories: [String],
                      requiredSymbols: [String]) -> InstalledLibrary? {
         var candidates = directories.map { ($0 as NSString).appendingPathComponent(name) }
+        #if DEBUG
+        // Debug builds only: in a release build, anything able to write the app's defaults
+        // could otherwise make it load a library of its choosing.
         if let custom = UserDefaults.standard.string(forKey: overrideKey), !custom.isEmpty {
             candidates.insert(custom, at: 0)
         }
+        #endif
         for path in candidates where FileManager.default.fileExists(atPath: path) {
             guard let handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
                 let reason = dlerror().map { String(cString: $0) } ?? "unknown error"
