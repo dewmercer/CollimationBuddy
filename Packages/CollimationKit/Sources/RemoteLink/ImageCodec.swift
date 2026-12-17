@@ -47,6 +47,8 @@ public enum ImageCodec {
 
     /// Largest frame a remote will accept (guards memory against a bad header).
     static let maxDecodedPixels = 8192 * 8192
+    /// Largest width or height a remote will accept, in pixels.
+    static let maxDecodedSide = 65_535
 
     /// - Parameters: width, height: scale the decoded image to this size (a frame sent smaller
     ///   over Bluetooth is restored to the camera's size so overlays line up).
@@ -55,7 +57,9 @@ public enum ImageCodec {
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil)
         else { return nil }
         let w = width ?? cg.width, h = height ?? cg.height
-        guard w > 0, h > 0, w * h <= maxDecodedPixels else { return nil }
+        // Each side is bounded before multiplying: sizes come from the peer, and an
+        // overflowing product would trap.
+        guard w > 0, h > 0, w <= maxDecodedSide, h <= maxDecodedSide, w * h <= maxDecodedPixels else { return nil }
         var pixels = [UInt8](repeating: 0, count: w * h)
         let ok = pixels.withUnsafeMutableBytes { buf -> Bool in
             guard let ctx = CGContext(

@@ -193,9 +193,10 @@ public final class RemoteClient: @unchecked Sendable {
                 let reply = HelloInfo(deviceName: deviceName, deviceID: pairing.localID, proof: proof, keyShare: myKey)
                 if let data = try? WireCodec.encodeJSON(RemoteCommand.hello(reply)) { wire.send(data) }
             case .pinRequired(let attemptsLeft):
-                // Any token we had was not accepted (e.g. the scope camera forgot us).
+                // Any token we had was not accepted (e.g. the scope camera forgot us). The token
+                // is kept: this message is unauthenticated, and erasing it would let anyone in
+                // the middle force PIN pairing. A successful pairing's welcome replaces it.
                 guard sealer == nil else { return }
-                if let hostID = hostHello?.deviceID { pairing.setToken(nil, for: hostID) }
                 if attemptsLeft > 0 {
                     continuation.yield(.pinRequired(attemptsLeft: attemptsLeft))
                 } else {
@@ -207,6 +208,7 @@ public final class RemoteClient: @unchecked Sendable {
                 if let token { pairing.setToken(token, for: hostID) }
                 continuation.yield(.connected(hello, wire.linkKind))
             case .state(let s):
+                guard sealer != nil else { return } // only believed when encrypted
                 continuation.yield(.state(s))
             case .history(let profileID, let entries):
                 guard sealer != nil else { return }
@@ -216,7 +218,8 @@ public final class RemoteClient: @unchecked Sendable {
                 continuation.yield(.historyPicture(id, after: after, jpeg))
             }
         case .frame(let headerData, let jpeg):
-            guard let header = try? JSONDecoder().decode(FrameHeader.self, from: headerData),
+            // Only from a scope camera that has proved itself (frames arrive sealed).
+            guard sealer != nil, let header = try? JSONDecoder().decode(FrameHeader.self, from: headerData),
                   // Bluetooth frames arrive smaller; restore the camera's size so overlays line up.
                   let image = ImageCodec.decodeJPEG(jpeg, width: header.width, height: header.height) else { return }
             continuation.yield(.frame(image, header))

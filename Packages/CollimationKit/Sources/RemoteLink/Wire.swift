@@ -57,17 +57,24 @@ public struct WireReader: Sendable {
 
     public init() {}
 
+    /// Adds bytes from the stream and returns every message they complete.
+    /// - Parameter chunk: The next bytes, of any length.
+    /// - Returns: The completed messages, in order; leftover bytes wait for the next chunk.
+    /// - Throws: `WireError` when a length is out of range or a message is malformed.
     public mutating func append(_ chunk: Data) throws -> [WireMessage] {
         buffer.append(chunk)
         var messages: [WireMessage] = []
-        while buffer.count >= 4 {
-            let length = Int(buffer.readUInt32(at: 0))
+        // Reads advance an offset; the buffer is compacted once at the end. Copying the rest
+        // after every message would cost quadratic time for a chunk of many tiny messages.
+        var offset = buffer.startIndex
+        defer { buffer = offset == buffer.startIndex ? buffer : Data(buffer[offset...]) }
+        while buffer.endIndex - offset >= 4 {
+            let length = Int(buffer.readUInt32(at: offset - buffer.startIndex))
             guard length >= 1, length <= WireCodec.maxMessageSize else { throw WireError.tooLarge(length) }
-            guard buffer.count >= 4 + length else { break }
-            let base = buffer.startIndex
-            let kind = buffer[base + 4]
-            let payload = buffer.subdata(in: (base + 5)..<(base + 4 + length))
-            buffer = buffer.subdata(in: (base + 4 + length)..<buffer.endIndex)
+            guard buffer.endIndex - offset >= 4 + length else { break }
+            let kind = buffer[offset + 4]
+            let payload = buffer.subdata(in: (offset + 5)..<(offset + 4 + length))
+            offset += 4 + length
             switch kind {
             case 0:
                 messages.append(.json(payload))
