@@ -303,7 +303,10 @@ public final class RemoteHost: @unchecked Sendable {
     }
 
     private func checkPIN(_ peer: Peer, _ proof: Data) {
-        guard !peer.greeted, let pin = peer.pin, let remoteID = peer.remoteID, let transcript = peer.transcript else { return }
+        // No PIN (never asked, already paired, or out of attempts): ignore the guess. Guesses
+        // already received in the same read arrive here after the last attempt is used up.
+        guard !peer.greeted, peer.pinAttemptsLeft > 0, let pin = peer.pin, let remoteID = peer.remoteID,
+              let transcript = peer.transcript else { return }
         if LinkSecurity.verify(proof, secret: Data(pin.utf8), transcript: transcript) {
             peer.pin = nil
             continuation.yield(.pairingEnded(id: peer.id))
@@ -316,7 +319,10 @@ public final class RemoteHost: @unchecked Sendable {
             if peer.pinAttemptsLeft > 0 {
                 peer.wire.send(data)
             } else {
-                // Tell the remote why before hanging up.
+                // Out of attempts: forget the PIN at once, so no later guess on this connection
+                // is checked, then tell the remote why before hanging up.
+                peer.pin = nil
+                continuation.yield(.pairingEnded(id: peer.id))
                 peer.wire.send(data) { [weak peer] in peer?.wire.close("Wrong PIN") }
             }
         }

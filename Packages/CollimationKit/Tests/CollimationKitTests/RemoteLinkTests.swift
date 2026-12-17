@@ -390,6 +390,8 @@ struct LowBandwidthFrameTests {
         let jpeg = ImageCodec.encodeJPEG(LumaImage(width: 8, height: 8, pixels: [UInt8](repeating: 0, count: 64)))!
         #expect(ImageCodec.decodeJPEG(jpeg, width: 100_000, height: 100_000) == nil)
         #expect(ImageCodec.decodeJPEG(jpeg, width: 0, height: 10) == nil)
+        // Sizes whose product overflows Int must be refused, not trap.
+        #expect(ImageCodec.decodeJPEG(jpeg, width: Int.max / 2, height: 4) == nil)
     }
 }
 

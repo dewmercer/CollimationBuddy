@@ -124,6 +124,9 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     private var manager: CBPeripheralManager?
     private var toRemote: CBMutableCharacteristic?
     private var links: [UUID: BLEServerLink] = [:]
+    /// L2CAP links opened by remotes, held weakly (each link lives as long as its connection),
+    /// so turning Bluetooth remotes off can close them as well as the GATT links.
+    private var l2capLinks: [WeakL2CAPLink] = []
     /// Published L2CAP channel, nil until published (remotes use GATT meanwhile).
     private var psm: CBL2CAPPSM?
 
@@ -140,6 +143,7 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     func stop() {
         for link in links.values { link.peerGone(nil) }
         links.removeAll()
+        closeL2CAPLinks("Bluetooth remotes were turned off")
         if let psm { manager?.unpublishL2CAPChannel(psm) }
         psm = nil
         manager?.stopAdvertising()
@@ -164,6 +168,7 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         guard peripheral.state == .poweredOn else {
             for link in links.values { link.peerGone(BLE.problem(peripheral.state) ?? "Bluetooth unavailable") }
             links.removeAll()
+            closeL2CAPLinks(BLE.problem(peripheral.state) ?? "Bluetooth unavailable")
             toRemote = nil
             psm = nil
             return
@@ -243,8 +248,24 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
             peripheral.setDesiredConnectionLatency(.low, for: central)
         }
         let stream = L2CAPStream(input: input, output: output, owner: channel, queue: queue)
-        onLink?(L2CAPLink(stream: stream, queue: queue))
+        let link = L2CAPLink(stream: stream, queue: queue)
+        l2capLinks.removeAll { $0.link == nil }
+        l2capLinks.append(WeakL2CAPLink(link: link))
+        onLink?(link)
     }
+
+    /// Closes every L2CAP link still open.
+    /// - Parameter reason: Why, as shown to the remote's user.
+    private func closeL2CAPLinks(_ reason: String) {
+        let open = l2capLinks.compactMap(\.link)
+        l2capLinks.removeAll()
+        for link in open { link.close(reason) }
+    }
+}
+
+/// A weak reference to an L2CAP link, for `BLEAdvertiser.l2capLinks`.
+private struct WeakL2CAPLink {
+    weak var link: L2CAPLink?
 }
 
 /// The scope camera's end of one remote's Bluetooth link.
