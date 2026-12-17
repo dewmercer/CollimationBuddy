@@ -136,12 +136,24 @@ final class CameraService: NSObject, FrameSource, AVCaptureVideoDataOutputSample
             ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
         else { throw CameraError.noCamera }
 
+        // Made before the session changes, so a failure here leaves the current camera running.
+        let newInput = try AVCaptureDeviceInput(device: dev)
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         if session.canSetSessionPreset(.hd1920x1080) { session.sessionPreset = .hd1920x1080 }
+        // Two camera inputs rarely fit at once, so the old one goes before the check.
         if let input { session.removeInput(input) }
-        let newInput = try AVCaptureDeviceInput(device: dev)
-        guard session.canAddInput(newInput) else { throw CameraError.cannotAddInput }
+        guard session.canAddInput(newInput) else {
+            if let input, session.canAddInput(input) {
+                session.addInput(input) // keep the camera we had
+            } else {
+                // No input at all: forget the old camera so the next configure selects one.
+                input = nil
+                device = nil
+                self.lens = nil
+            }
+            throw CameraError.cannotAddInput
+        }
         session.addInput(newInput)
         if !session.outputs.contains(output) {
             output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
