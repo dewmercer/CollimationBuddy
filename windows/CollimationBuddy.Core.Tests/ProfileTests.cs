@@ -8,6 +8,7 @@
 
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CollimationBuddy.Core;
 
 namespace CollimationBuddy.Core.Tests;
@@ -319,5 +320,102 @@ public class ProfileTests
         store.Create("Second");
         ProfilePersistence.Save(store, new FileKeyValueStore(dir));
         Assert.Equal(store, ProfilePersistence.Load(new FileKeyValueStore(dir)));
+    }
+
+    /// <summary>Profile store JSON with one field of the first profile set to JSON null.</summary>
+    /// <param name="field">The profile field.</param>
+    /// <returns>The JSON text.</returns>
+    private static string StoreJsonWithNull(string field)
+    {
+        var store = MakeStore();
+        var node = JsonNode.Parse(JsonSerializer.Serialize(store, SwiftJson.Options))!;
+        node["profiles"]![0]![field] = null;
+        return node.ToJsonString();
+    }
+
+    /// <summary>A JSON null in a required, non-optional profile field is rejected, as Swift rejects it.</summary>
+    /// <param name="field">The field set to null.</param>
+    [Theory]
+    [InlineData("orientation")]
+    [InlineData("name")]
+    [InlineData("cameraSettings")]
+    [InlineData("calibrations")]
+    public void Json_NullRequiredField_IsRejected(string field)
+    {
+        var json = StoreJsonWithNull(field);
+        Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<ProfileStore>(json, SwiftJson.Options));
+        Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<SetupProfile>(
+            JsonNode.Parse(json)!["profiles"]![0]!.ToJsonString(), SwiftJson.Options));
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", Encoding.UTF8.GetBytes(json));
+        var loaded = ProfilePersistence.Load(kv);
+        Assert.Equal("My Telescope", loaded.Active.Name);
+        Assert.Equal(Encoding.UTF8.GetBytes(json), kv.Get("setupProfiles.unreadable"));
+    }
+
+    /// <summary>A null element in the calibrations array is rejected.</summary>
+    [Fact]
+    public void Json_NullCalibrationElement_IsRejected()
+    {
+        var node = JsonNode.Parse(JsonSerializer.Serialize(MakeStore(), SwiftJson.Options))!;
+        node["profiles"]![0]!["calibrations"]!.AsArray().Add(null);
+        Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<ProfileStore>(node.ToJsonString(), SwiftJson.Options));
+    }
+
+    /// <summary>Corrupt bytes are kept under the backup key before the default replaces them.</summary>
+    [Fact]
+    public void Load_CorruptBytes_AreBackedUp()
+    {
+        var kv = new MemoryKeyValueStore();
+        var junk = Encoding.UTF8.GetBytes("{\"profiles\":[{\"id\":");
+        kv.Set("setupProfiles", junk);
+        ProfilePersistence.Load(kv);
+        Assert.Equal(junk, kv.Get("setupProfiles.unreadable"));
+        Assert.NotEqual(junk, kv.Get("setupProfiles"));
+    }
+
+    /// <summary>A valid store is not backed up.</summary>
+    [Fact]
+    public void Load_ValidStore_IsNotBackedUp()
+    {
+        var kv = new MemoryKeyValueStore();
+        ProfilePersistence.Save(MakeStore(), kv);
+        ProfilePersistence.Load(kv);
+        Assert.Null(kv.Get("setupProfiles.unreadable"));
+    }
+
+    /// <summary>A real file that cannot be read right now (locked) is not mistaken for a fresh install: Load returns an unsaved default and leaves the file alone.</summary>
+    [Fact]
+    public void Load_LockedFile_ReturnsDefaultWithoutSaving()
+    {
+        var dir = TempDir();
+        var kv = new FileKeyValueStore(dir);
+        var real = MakeStore();
+        real.Create("Second");
+        ProfilePersistence.Save(real, kv);
+        var file = Directory.GetFiles(dir).Single();
+        var before = File.ReadAllBytes(file);
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var loaded = ProfilePersistence.Load(kv);
+            Assert.Equal("My Telescope", loaded.Active.Name);
+            Assert.Single(loaded.Profiles);
+        }
+        Assert.Equal(before, File.ReadAllBytes(file));
+        Assert.Single(Directory.GetFiles(dir));
+        Assert.Equal(real, ProfilePersistence.Load(kv));
+    }
+
+    /// <summary>Only a missing file reads as null; other read errors surface.</summary>
+    [Fact]
+    public void FileKeyValueStore_LockedFile_Get_Throws()
+    {
+        var dir = TempDir();
+        var kv = new FileKeyValueStore(dir);
+        kv.Set("k", new byte[] { 1 });
+        using var hold = new FileStream(Directory.GetFiles(dir).Single(), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => kv.Get("k"));
+        Assert.Null(kv.Get("other"));
+        Assert.Null(new FileKeyValueStore(Path.Combine(dir, "gone", "deeper")).Get("k"));
     }
 }

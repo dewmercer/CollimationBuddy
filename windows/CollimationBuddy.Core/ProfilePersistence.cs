@@ -15,8 +15,10 @@ public interface IKeyValueStore
 {
     /// <summary>Reads a value.</summary>
     /// <param name="key">The key; not empty.</param>
-    /// <returns>The saved bytes, or null when nothing was saved (or it cannot be read).</returns>
+    /// <returns>The saved bytes, or null when nothing was ever saved.</returns>
     /// <exception cref="ArgumentException">When <paramref name="key"/> is empty.</exception>
+    /// <exception cref="IOException">When a value exists but cannot be read now (for example it is locked).</exception>
+    /// <exception cref="UnauthorizedAccessException">When a value exists but access is denied.</exception>
     byte[]? Get(string key);
 
     /// <summary>Saves a value, replacing any earlier one.</summary>
@@ -52,14 +54,16 @@ public sealed class FileKeyValueStore : IKeyValueStore
 
     /// <summary>Reads a value.</summary>
     /// <param name="key">The key; not empty.</param>
-    /// <returns>The bytes, or null when the file is missing or cannot be read.</returns>
+    /// <returns>The bytes, or null only when the file (or its directory) does not exist.</returns>
     /// <exception cref="ArgumentException">When <paramref name="key"/> is empty.</exception>
+    /// <exception cref="IOException">When the file exists but cannot be read now (for example a sharing violation).</exception>
+    /// <exception cref="UnauthorizedAccessException">When access is denied.</exception>
     public byte[]? Get(string key)
     {
         var path = PathFor(key);
         try { return File.ReadAllBytes(path); }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
     }
 
     /// <summary>Saves a value atomically.</summary>
@@ -106,12 +110,17 @@ public static class ProfilePersistence
     /// <summary>The key the store is saved under (the same as Swift's <c>UserDefaults</c> key).</summary>
     internal const string Key = "setupProfiles";
 
+    /// <summary>The key where bytes that could not be read as a profile store are kept before a fresh store replaces them.</summary>
+    internal const string UnreadableKey = Key + ".unreadable";
+
     /// <summary>The name of the first profile.</summary>
     public const string FirstProfileName = "My Telescope";
 
     /// <summary>
     /// Loads the saved store. When nothing valid is saved (never saved, empty, corrupt, truncated, or not a
-    /// profile store) it builds one profile, saves it (replacing a corrupt value) and returns it; it never throws for bad data.
+    /// profile store) it builds one profile, saves it and returns it; it never throws for bad data. A corrupt or newer-version
+    /// value is first copied to the key <c>setupProfiles.unreadable</c>, so it is not lost. When a saved value exists but cannot be
+    /// read right now (locked, access denied) it returns a default store WITHOUT saving, so the real data is left alone.
     /// </summary>
     /// <param name="store">Where the profiles are kept.</param>
     /// <param name="defaultOrientation">
@@ -123,10 +132,23 @@ public static class ProfilePersistence
     public static ProfileStore Load(IKeyValueStore store, ImageOrientation? defaultOrientation = null)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var data = store.Get(Key);
+        byte[]? data;
+        bool readable = true;
+        try { data = store.Get(Key); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            data = null;
+            readable = false;
+        }
         if (data is not null && TryDecode(data) is { } saved) return saved;
         var fresh = new ProfileStore(new SetupProfile(FirstProfileName, orientation: defaultOrientation ?? new ImageOrientation(),
             cameraSettings: CameraSettings.Default));
+        if (!readable) return fresh;
+        if (data is { Length: > 0 })
+        {
+            try { store.Set(UnreadableKey, data); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return fresh; }
+        }
         Save(fresh, store);
         return fresh;
     }

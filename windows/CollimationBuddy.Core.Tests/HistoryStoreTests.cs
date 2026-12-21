@@ -187,22 +187,98 @@ public class HistoryStoreTests
         Assert.Equal(new[] { good2, good1 }, new HistoryStore(dir).Entries(A));
     }
 
-    /// <summary>A history.json that is not JSON at all loads as empty, and the store keeps working and saving.</summary>
+    /// <summary>A history.json that is not JSON at all loads as empty, keeps working, and is copied aside before the first write.</summary>
+    /// <param name="content">The file content.</param>
     [Theory]
     [InlineData("")]
     [InlineData("garbage")]
     [InlineData("{\"not\":\"an array\"}")]
     [InlineData("[{\"id\":")]
-    public void HistoryStore_CorruptFile_LoadsEmptyAndRecovers(string content)
+    public void HistoryStore_CorruptFile_LoadsEmptyAndIsPreservedOnWrite(string content)
     {
         var dir = Dir();
         Directory.CreateDirectory(dir);
-        File.WriteAllBytes(Path.Combine(dir, "history.json"), Encoding.UTF8.GetBytes(content));
+        var bytes = Encoding.UTF8.GetBytes(content);
+        File.WriteAllBytes(Path.Combine(dir, "history.json"), bytes);
         var store = new HistoryStore(dir);
         Assert.Empty(store.Entries(A));
+        Assert.Empty(Directory.GetFiles(dir, "history.json.corrupt-*"));
         var e = Entry(A, 5);
         store.Save(e);
-        Assert.Equal(new[] { e }, new HistoryStore(dir).Entries(A));
+        store.Save(Entry(A, 6));
+        Assert.Equal(2, new HistoryStore(dir).Entries(A).Count);
+        var kept = Assert.Single(Directory.GetFiles(dir, "history.json.corrupt-*"));
+        Assert.Equal(bytes, File.ReadAllBytes(kept));
+    }
+
+    /// <summary>A truncated file stays on disk (copied aside) after a Delete too.</summary>
+    [Fact]
+    public void HistoryStore_TruncatedFile_PreservedAfterDelete()
+    {
+        var dir = Dir();
+        var seed = new HistoryStore(dir);
+        seed.Save(Entry(A, 1));
+        seed.Save(Entry(A, 2));
+        var path = Path.Combine(dir, "history.json");
+        var whole = File.ReadAllBytes(path);
+        var truncated = whole.Take(whole.Length - 20).ToArray();
+        File.WriteAllBytes(path, truncated);
+        new HistoryStore(dir).Delete(Guid.NewGuid());
+        Assert.Equal(truncated, File.ReadAllBytes(Assert.Single(Directory.GetFiles(dir, "history.json.corrupt-*"))));
+    }
+
+    /// <summary>An entry this build cannot read (an unknown mode, as a newer build might write) survives later writes and is not returned.</summary>
+    [Fact]
+    public void HistoryStore_UnreadableEntry_SurvivesSave()
+    {
+        var dir = Dir();
+        var good = Entry(A, 1000);
+        var seed = new HistoryStore(dir);
+        seed.Save(good);
+        var path = Path.Combine(dir, "history.json");
+        var future = "{\"id\":\"BBBBBBBB-2222-3333-4444-555555555555\",\"profileID\":\"" + A.ToString().ToUpperInvariant()
+            + "\",\"started\":5,\"before\":{\"mode\":\"ultraFine\",\"error\":0.1},\"hasBeforePicture\":false,\"hasAfterPicture\":false,\"extra\":[1,2]}";
+        File.WriteAllText(path, File.ReadAllText(path).TrimEnd().TrimEnd(']') + "," + future + "]");
+        var store = new HistoryStore(dir);
+        Assert.Equal(new[] { good }, store.Entries(A));
+        var added = Entry(A, 2000);
+        store.Save(added);
+        store.Delete(good.Id);
+        Assert.Equal(new[] { added }, new HistoryStore(dir).Entries(A));
+        var text = File.ReadAllText(path);
+        Assert.Contains("ultraFine", text);
+        Assert.Contains("\"extra\":[1,2]", text);
+        Assert.Empty(Directory.GetFiles(dir, "history.json.corrupt-*"));
+        // A third generation still carries it.
+        new HistoryStore(dir).Save(Entry(A, 3000));
+        Assert.Contains("ultraFine", File.ReadAllText(path));
+    }
+
+    /// <summary>A null in a required field makes the entry unreadable (kept, not returned), as Swift would reject it.</summary>
+    [Fact]
+    public void HistoryStore_NullBefore_IsUnreadableAndKept()
+    {
+        var dir = Dir();
+        var seed = new HistoryStore(dir);
+        var e = Entry(A, 1000);
+        seed.Save(e);
+        var path = Path.Combine(dir, "history.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsArray();
+        node[0]!["before"] = null;
+        File.WriteAllText(path, node.ToJsonString());
+        var store = new HistoryStore(dir);
+        Assert.Empty(store.Entries(A));
+        store.Save(Entry(A, 2000));
+        Assert.Contains("\"before\":null", File.ReadAllText(path));
+    }
+
+    /// <summary>A null in a required entry field is rejected by the reader.</summary>
+    [Fact]
+    public void SessionLogEntry_NullBefore_IsRejected()
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(Entry(A, 1), SwiftJson.Options))!;
+        node["before"] = null;
+        Assert.ThrowsAny<Exception>(() => System.Text.Json.JsonSerializer.Deserialize<SessionLogEntry>(node.ToJsonString(), SwiftJson.Options));
     }
 
     /// <summary>A picture file that is missing for an entry flagged with one reads as null.</summary>

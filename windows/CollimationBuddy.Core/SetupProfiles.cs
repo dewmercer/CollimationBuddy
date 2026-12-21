@@ -19,6 +19,15 @@ public sealed record SetupProfile
     /// <summary>Backing store of <see cref="Calibrations"/>: a private copy.</summary>
     private IReadOnlyList<ScrewCalibration> calibrations = Array.Empty<ScrewCalibration>();
 
+    /// <summary>Backing store of <see cref="Name"/>; never null.</summary>
+    private string name = "";
+
+    /// <summary>Backing store of <see cref="Orientation"/>; never null.</summary>
+    private ImageOrientation orientation = new();
+
+    /// <summary>Backing store of <see cref="CameraSettings"/>; never null.</summary>
+    private CameraSettings cameraSettings = CameraSettings.Default;
+
     /// <summary>
     /// Creates a profile. The parameter order differs from Swift (the id is last, because C# optional
     /// parameters cannot precede the required name).
@@ -34,7 +43,7 @@ public sealed record SetupProfile
         CameraSettings? cameraSettings = null, MountCalibration? mountCalibration = null, Guid? id = null)
     {
         Id = id ?? Guid.NewGuid();
-        Name = name ?? throw new ArgumentNullException(nameof(name));
+        Name = name;
         Calibrations = calibrations?.ToList() ?? new List<ScrewCalibration>();
         Orientation = orientation ?? new ImageOrientation();
         CameraSettings = cameraSettings ?? CameraSettings.Default;
@@ -50,24 +59,44 @@ public sealed record SetupProfile
     public Guid Id { get; init; }
 
     /// <summary>The profile name.</summary>
+    /// <exception cref="ArgumentNullException">When set to null (also when JSON has a null name).</exception>
     [JsonRequired]
-    public string Name { get; init; } = "";
+    public string Name
+    {
+        get => name;
+        init => name = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Screw calibrations, one per analysis mode. Copied on set; read-only.</summary>
     [JsonRequired]
     public IReadOnlyList<ScrewCalibration> Calibrations
     {
         get => calibrations;
-        init => calibrations = (value ?? throw new ArgumentNullException(nameof(value))).ToList().AsReadOnly();
+        init
+        {
+            var copy = (value ?? throw new ArgumentNullException(nameof(value))).ToList();
+            if (copy.Any(c => c is null)) throw new ArgumentException("A calibration is null.", nameof(value));
+            calibrations = copy.AsReadOnly();
+        }
     }
 
     /// <summary>How frames are turned and mirrored.</summary>
+    /// <exception cref="ArgumentNullException">When set to null (also when JSON has a null orientation).</exception>
     [JsonRequired]
-    public ImageOrientation Orientation { get; init; } = new();
+    public ImageOrientation Orientation
+    {
+        get => orientation;
+        init => orientation = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Real-camera settings (the simulated star keeps its own, outside profiles).</summary>
+    /// <exception cref="ArgumentNullException">When set to null (also when JSON has null camera settings).</exception>
     [JsonRequired]
-    public CameraSettings CameraSettings { get; init; } = CameraSettings.Default;
+    public CameraSettings CameraSettings
+    {
+        get => cameraSettings;
+        init => cameraSettings = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>The mount calibration, or null.</summary>
     public MountCalibration? MountCalibration { get; init; }

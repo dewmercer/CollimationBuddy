@@ -61,7 +61,7 @@ public sealed record SessionLogEntry
         Id = id;
         ProfileID = profileID;
         Started = started;
-        Before = before ?? throw new ArgumentNullException(nameof(before));
+        Before = before;
         After = after;
         CollimatedAt = collimatedAt;
         HasBeforePicture = hasBeforePicture;
@@ -85,9 +85,17 @@ public sealed record SessionLogEntry
     [JsonRequired]
     public DateTimeOffset Started { get; init; }
 
+    /// <summary>Backing store of <see cref="Before"/>; never null.</summary>
+    private LoggedReading before = new(AnalysisMode.Coarse, 0, null);
+
     /// <summary>The reading on arrival.</summary>
+    /// <exception cref="ArgumentNullException">When set to null (also when JSON has a null "before").</exception>
     [JsonRequired]
-    public LoggedReading Before { get; init; } = new(AnalysisMode.Coarse, 0, null);
+    public LoggedReading Before
+    {
+        get => before;
+        init => before = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>The reading when the scope became collimated; null if it never did.</summary>
     public LoggedReading? After { get; init; }

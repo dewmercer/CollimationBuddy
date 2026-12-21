@@ -12,9 +12,11 @@ namespace CollimationBuddy.Core;
 /// <summary>
 /// The history store: <c>history.json</c> (a JSON array of <see cref="SessionLogEntry"/>) and
 /// <c>&lt;UPPERCASE-ID&gt;-before.jpg</c> / <c>-after.jpg</c> pictures in one folder. Thread-safe (every operation
-/// holds a lock); every write is atomic. Input problems never throw: a missing folder or file loads as empty, and
-/// an entry that cannot be read is skipped without losing the others (Swift would drop the whole file; note that
-/// the next write then leaves the unreadable entry out). Disk write failures are ignored, as Swift's <c>try?</c> does.
+/// holds a lock); every write is atomic. Input problems never throw: a missing folder or file loads as empty.
+/// Nothing readable is ever destroyed: an entry that cannot be read (damaged, or written by a newer build) is not
+/// returned but is written back unchanged with the others, and a history.json that cannot be parsed at all is copied to
+/// <c>history.json.corrupt-&lt;UTC time&gt;</c> before the first write replaces it. (Swift would drop either silently.)
+/// Disk write failures are ignored, as Swift's <c>try?</c> does.
 /// </summary>
 public sealed class HistoryStore
 {
@@ -27,8 +29,14 @@ public sealed class HistoryStore
     /// <summary>Guards <see cref="all"/> and the files.</summary>
     private readonly object gate = new();
 
-    /// <summary>Every entry, in file order.</summary>
+    /// <summary>Every readable entry, in file order.</summary>
     private List<SessionLogEntry> all;
+
+    /// <summary>Entries of history.json that could not be read, kept as they were and written back with the others.</summary>
+    private readonly List<JsonElement> unreadable = new();
+
+    /// <summary>True while history.json exists but could not be parsed and has not been copied aside yet.</summary>
+    private bool corruptFilePending;
 
     /// <summary>Opens the store, creating the folder when missing and loading the entries.</summary>
     /// <param name="directory">The folder path.</param>
@@ -160,9 +168,24 @@ public sealed class HistoryStore
     /// <summary>Writes history.json atomically; failures are ignored.</summary>
     private void Write()
     {
+        var path = Path.Combine(directory, EntriesFileName);
         try
         {
-            AtomicFile.WriteAllBytes(Path.Combine(directory, EntriesFileName), JsonSerializer.SerializeToUtf8Bytes(all, SwiftJson.Options));
+            if (corruptFilePending)
+            {
+                File.Copy(path, path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", System.Globalization.CultureInfo.InvariantCulture)
+                    + "-" + Guid.NewGuid().ToString("N")[..6]);
+                corruptFilePending = false;
+            }
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream))
+            {
+                writer.WriteStartArray();
+                foreach (var e in all) JsonSerializer.Serialize(writer, e, SwiftJson.Options);
+                foreach (var raw in unreadable) raw.WriteTo(writer);
+                writer.WriteEndArray();
+            }
+            AtomicFile.WriteAllBytes(path, stream.ToArray());
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -180,22 +203,31 @@ public sealed class HistoryStore
         try
         {
             using var doc = JsonDocument.Parse(data);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return entries;
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                corruptFilePending = true;
+                return entries;
+            }
             foreach (var element in doc.RootElement.EnumerateArray())
             {
                 try
                 {
                     if (element.Deserialize<SessionLogEntry>(SwiftJson.Options) is { } entry) entries.Add(entry);
+                    else unreadable.Add(element.Clone());
                 }
                 catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException)
                 {
-                    // Skip this entry only.
+                    // Not returned, but kept for the next write.
+                    unreadable.Add(element.Clone());
                 }
             }
         }
         catch (JsonException)
         {
-            // Not JSON (or truncated): keep what was read before the break.
+            // Not JSON (or truncated): nothing is trusted; the file is copied aside before the first write.
+            corruptFilePending = true;
+            entries.Clear();
+            unreadable.Clear();
         }
         return entries;
     }
