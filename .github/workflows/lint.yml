@@ -1,0 +1,41 @@
+# .github/workflows/lint.yml
+#
+# Purpose:
+#   Static checks that need no Apple toolchain: a syntax check and ShellCheck on every shell
+#   script and git hook. Runs on Linux, where runners are free and start at once.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shell:
+    name: Shell scripts and hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Syntax check
+        run: |
+          for f in .githooks/* .github/scripts/*.sh Tools/*.sh; do
+            bash -n "$f"
+          done
+      - name: ShellCheck
+        # ShellCheck is preinstalled on GitHub's Ubuntu runners.
+        run: shellcheck --severity=warning .githooks/* .github/scripts/*.sh Tools/*.sh

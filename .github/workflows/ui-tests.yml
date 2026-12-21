@@ -1,0 +1,63 @@
+# .github/workflows/ui-tests.yml
+#
+# Purpose:
+#   Runs the XCUITest suite on an iPhone simulator and an iPad Pro 11" simulator (RemoteFlow
+#   and SidebarLayout skip themselves on iPhone). These are too slow for every push, so they
+#   run once a week, on demand, and on pull requests that carry the "ui-tests" label.
+#   Failing runs upload the result bundle.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: UI tests
+
+on:
+  schedule:
+    # Sundays at 05:41 UTC.
+    - cron: "41 5 * * 0"
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-tests:
+    name: UI tests (${{ matrix.name }})
+    # On a pull request only when it has the label; scheduled and manual runs always run.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ui-tests')
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iPhone
+            destination: platform=iOS Simulator,name=iPhone 17
+          - name: iPad
+            destination: platform=iOS Simulator,name=iPad Pro 11-inch (M5)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: .github/scripts/select-xcode.sh
+      - name: Run UI tests
+        run: |
+          xcodebuild test \
+            -project CollimationBuddy.xcodeproj \
+            -scheme CollimationBuddy \
+            -destination "${{ matrix.destination }}" \
+            -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload the result bundle
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-tests-${{ matrix.name }}
+          path: ${{ runner.temp }}/ui-tests.xcresult

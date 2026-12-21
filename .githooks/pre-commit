@@ -59,8 +59,8 @@ if ! git diff --cached --check -- . ':(exclude)Vendor' >&2; then
 fi
 
 # 5. Reminder only: project.yml is the source of truth for the Xcode project.
-if echo "$staged" | grep -qx 'project.yml' \
-   && ! echo "$staged" | grep -q '^CollimationBuddy.xcodeproj/'; then
+if grep -qx 'project.yml' <<< "$staged" \
+   && ! grep -q '^CollimationBuddy.xcodeproj/' <<< "$staged"; then
     echo "pre-commit: note: project.yml changed but CollimationBuddy.xcodeproj did not." >&2
     echo "            Run 'xcodegen generate' if the change affects the project (CI checks this)." >&2
 fi

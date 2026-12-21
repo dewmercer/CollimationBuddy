@@ -1,0 +1,23 @@
+#!/bin/bash
+# .githooks/post-checkout
+#
+# Purpose:
+#   After switching branches, reminds you to run 'xcodegen generate' when project.yml differs
+#   between the old and the new branch. File checkouts and clones are ignored.
+#   The reminder never stops anything; the exit status is always 0.
+#   Git passes three arguments: the old HEAD ($1), the new HEAD ($2), and a flag that is 1
+#   for a branch checkout and 0 for a file checkout ($3).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+set -u
+
+# Only a branch checkout between two real commits is of interest.
+[ "${3:-0}" = "1" ] || exit 0
+[ "${1:-}" != "${2:-}" ] || exit 0
+case "${1:-}" in 0000000000000000000000000000000000000000) exit 0 ;; esac
+
+if ! git diff --quiet "$1" "$2" -- project.yml 2>/dev/null; then
+    echo "post-checkout: project.yml differs on this branch. Run 'xcodegen generate'." >&2
+fi
+exit 0

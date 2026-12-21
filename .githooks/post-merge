@@ -1,0 +1,19 @@
+#!/bin/bash
+# .githooks/post-merge
+#
+# Purpose:
+#   After a merge or pull, reminds you to run 'xcodegen generate' when the merge changed
+#   project.yml.
+#   The reminder never stops anything; the exit status is always 0.
+#   Git passes a flag saying whether the merge was a squash ($1, unused here).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+set -u
+
+# ORIG_HEAD is where HEAD was before the merge; it is missing after a fast-forward in some cases.
+if git rev-parse -q --verify ORIG_HEAD >/dev/null \
+   && ! git diff --quiet ORIG_HEAD HEAD -- project.yml; then
+    echo "post-merge: project.yml changed. Run 'xcodegen generate' to refresh the Xcode project." >&2
+fi
+exit 0
