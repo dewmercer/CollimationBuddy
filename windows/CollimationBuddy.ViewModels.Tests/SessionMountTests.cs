@@ -229,17 +229,24 @@ public class SessionMountTests
     public Task SwitchingProfilesKeepsEachMountCalibration() => Run(async f =>
     {
         Prepare(f, p => p with { MountCalibration = Calibration });
-        var (s, mount) = await Connect(f);
+        var (s, _) = await Connect(f);
         Guid first = s.ActiveProfileId;
         s.CreateProfile("C8");
         Guid second = s.ActiveProfileId;
+        // Checked at every change, not only at the end: the app may be closed at any moment.
+        var wrong = new List<string>();
+        s.Coordinator.OnChange += () =>
+        {
+            if (s.ProfileMountCalibration != (s.ActiveProfileId == first ? Calibration : null)) wrong.Add($"{s.ProfileMountCalibration}");
+        };
         for (int i = 0; i < 20; i++)
         {
-            mount.Lines.Publish(new MountLogEntry(i, MountLogEntry.LineKind.Info, "noise")); // each line raises a change
+            _ = s.Coordinator.SetJogRate(1 + i % 9); // raises a change just before the switch below reaches the coordinator
             if (i % 3 == 0) await Task.Yield();
             s.SelectProfile(i % 2 == 0 ? first : second);
         }
         await WaitFor(() => !s.Mount.IsCalibrated);
+        Assert.Empty(wrong);
         await s.FlushAsync();
         ProfileStore saved = ProfileLoader.Load(f.Store).Profiles;
         Assert.Equal(Calibration, saved.Profiles.Single(p => p.Id == first).MountCalibration);

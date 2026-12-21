@@ -71,6 +71,9 @@ public sealed partial class ScopeSession
     /// <summary>The coordinator, for tests.</summary>
     internal MountCoordinator Coordinator => coordinator;
 
+    /// <summary>The mount calibration kept with the active profile, for tests.</summary>
+    internal MountCalibration? ProfileMountCalibration => profileStore.Active.MountCalibration;
+
     /// <summary>True once <see cref="ShutdownAsync"/> was called; nothing may be started any more.</summary>
     private bool IsClosing => shutdown is not null;
 
@@ -85,6 +88,7 @@ public sealed partial class ScopeSession
     {
         services.Ui.VerifyAccess();
         if (IsClosing) return;
+        ForgetStarSyncs();
         IMountController controller = source is SyntheticFrameSource star
             ? new SimulatedMount(delta =>
             {
@@ -99,6 +103,7 @@ public sealed partial class ScopeSession
     public void DisconnectMount()
     {
         services.Ui.VerifyAccess();
+        ForgetStarSyncs();
         _ = coordinator.DisconnectAsync();
     }
 
@@ -202,6 +207,7 @@ public sealed partial class ScopeSession
         try
         {
             logger.EndSession();
+            starsCancel.Cancel();
             Task mountStopped = StopAndDisconnectAsync(); // first: the motors matter most
             Task recorded = SetRecordingAsync(false);
             Stop();

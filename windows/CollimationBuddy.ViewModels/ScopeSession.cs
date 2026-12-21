@@ -65,6 +65,7 @@ public sealed partial class ScopeSession : ObservableObject
         coordinator.OnChange += MountChanged;
         mount = coordinator.State;
         _ = coordinator.SetJogRate(preferences.JogRate);
+        _ = KeepStarsFreshAsync();
         RefreshGuidance();
         ClearStatus();
     }
