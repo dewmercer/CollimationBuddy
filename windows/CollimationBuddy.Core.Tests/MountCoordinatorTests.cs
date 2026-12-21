@@ -166,6 +166,12 @@ public class MountCoordinatorTests
         /// <summary>When true, PositionsAsync throws a timeout.</summary>
         public volatile bool FailPositions;
 
+        /// <summary>When true, GotoAsync throws a timeout.</summary>
+        public volatile bool FailGotos;
+
+        /// <summary>When true, IsSlewDoneAsync throws a timeout.</summary>
+        public volatile bool FailSlewDone;
+
         /// <summary>Runs (and is awaited) at the start of every StopAllAsync, before the real one; null for none.</summary>
         public Func<Task>? OnStopAll { get; set; }
 
@@ -315,6 +321,7 @@ public class MountCoordinatorTests
         public Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken)
         {
             Note("GotoAsync");
+            if (FailGotos) return Task.FromException(MountException.Timeout("goto"));
             return inner.GotoAsync(axis, position, cancellationToken);
         }
 
@@ -322,6 +329,7 @@ public class MountCoordinatorTests
         public Task<bool> IsSlewDoneAsync(MountAxis axis, CancellationToken cancellationToken)
         {
             Note("IsSlewDoneAsync");
+            if (FailSlewDone) return Task.FromException<bool>(MountException.Timeout("slew done"));
             return inner.IsSlewDoneAsync(axis, cancellationToken);
         }
 
@@ -410,12 +418,44 @@ public class MountCoordinatorTests
         /// <summary>Bad sleeps so far.</summary>
         private int bad;
 
+        /// <summary>Every sleep asked for, in seconds; guarded by itself.</summary>
+        private readonly List<double> sleeps = new();
+
+        /// <summary>When set, the next sleep of exactly <see cref="gatedSeconds"/> waits for it; guarded by <see cref="sleeps"/>.</summary>
+        private TaskCompletionSource? sleepGate;
+
+        /// <summary>The sleep length that the gate holds.</summary>
+        private double gatedSeconds;
+
         /// <summary>Wraps a clock.</summary>
         /// <param name="inner">The clock.</param>
         public CheckedClock(VirtualMountClock inner) => this.inner = inner;
 
         /// <summary>How many sleeps had a NaN, infinite or negative time.</summary>
         public int Bad => Volatile.Read(ref bad);
+
+        /// <summary>Every sleep asked for so far, in seconds.</summary>
+        public IReadOnlyList<double> Sleeps
+        {
+            get { lock (sleeps) return sleeps.ToArray(); }
+        }
+
+        /// <summary>Completes when a gated sleep has started waiting (a pulse's motion is then in flight).</summary>
+        public TaskCompletionSource SleepEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Makes the next sleep of exactly <paramref name="seconds"/> wait for the returned gate.</summary>
+        /// <param name="seconds">The sleep length to hold.</param>
+        /// <returns>The gate: SetResult lets the sleep go on (it still honours its token).</returns>
+        public TaskCompletionSource ArmSleepGate(double seconds)
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (sleeps)
+            {
+                sleepGate = gate;
+                gatedSeconds = seconds;
+            }
+            return gate;
+        }
 
         /// <inheritdoc/>
         public double Now => inner.Now;
@@ -424,7 +464,29 @@ public class MountCoordinatorTests
         public Task SleepAsync(double seconds, CancellationToken cancellationToken)
         {
             if (!double.IsFinite(seconds) || seconds < 0) Interlocked.Increment(ref bad);
-            return inner.SleepAsync(seconds, cancellationToken);
+            TaskCompletionSource? gate = null;
+            lock (sleeps)
+            {
+                sleeps.Add(seconds);
+                if (sleepGate is not null && seconds == gatedSeconds)
+                {
+                    gate = sleepGate;
+                    sleepGate = null;
+                }
+            }
+            return gate is null ? inner.SleepAsync(seconds, cancellationToken) : GatedAsync(gate, seconds, cancellationToken);
+        }
+
+        /// <summary>Waits for the gate, then sleeps.</summary>
+        /// <param name="gate">The gate.</param>
+        /// <param name="seconds">The sleep.</param>
+        /// <param name="cancellationToken">Cancels the sleep (checked after the gate opens).</param>
+        /// <returns>A task.</returns>
+        private async Task GatedAsync(TaskCompletionSource gate, double seconds, CancellationToken cancellationToken)
+        {
+            SleepEntered.TrySetResult();
+            await gate.Task.ConfigureAwait(false);
+            await inner.SleepAsync(seconds, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -1789,10 +1851,12 @@ public class MountCoordinatorTests
         rig.Mount.SetGotoSpeed(10);
         await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
         await WaitFor("the slew to start", () => c.State.Activity == MountActivity.Slewing("Deneb"));
+        int stopAlls = rig.Controller.Calls("StopAllAsync");
         rig.Mount.FailNextConnects(int.MaxValue);
         await rig.Mount.SimulateConnectionLossAsync();
         await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting && !c.IsAutomating);
-        await WaitFor("the slew's stop-all", () => rig.Controller.Calls("StopAllAsync") >= 1);
+        // The coordinator itself asks for the stop (the simulated mount also stops on a loss, so motion alone proves nothing).
+        await WaitFor("the slew's stop-all", () => rig.Controller.Calls("StopAllAsync") > stopAlls);
         Assert.Equal(MountActivity.Idle, c.State.Activity);
         await rig.AssertStill();
         Assert.Equal(MountConnectionKind.Reconnecting, c.State.Connection.Kind);
@@ -1894,6 +1958,140 @@ public class MountCoordinatorTests
         await WaitFor("the queued stop", () => rig.Controller.Calls("StopAsync") >= 1);
         await Settle(null, 20);
         Assert.Equal(1, rig.Controller.Calls("MoveAsync"));
+        await rig.AssertStill();
+    }
+
+    // ---------------------------------------------------------------- Review fixes
+
+    /// <summary>A slew with a NaN or infinite target is refused before any goto: a clear message and nothing moves.</summary>
+    /// <param name="badAxis">The axis with the bad target (the other gets 0.1).</param>
+    /// <param name="value">nan, inf or -inf.</param>
+    [Theory]
+    [InlineData("azimuth", "nan")]
+    [InlineData("azimuth", "inf")]
+    [InlineData("azimuth", "-inf")]
+    [InlineData("altitude", "nan")]
+    [InlineData("altitude", "inf")]
+    [InlineData("altitude", "-inf")]
+    public async Task ASlewToANonFiniteTargetMovesNothing(string badAxis, string value)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        double bad = value switch { "nan" => double.NaN, "inf" => double.PositiveInfinity, _ => double.NegativeInfinity };
+        var targets = new Dictionary<MountAxis, double>
+        {
+            [MountAxis.Azimuth] = badAxis == "azimuth" ? bad : 0.1,
+            [MountAxis.Altitude] = badAxis == "altitude" ? bad : 0.1,
+        };
+        await c.Slew(targets, "Vega");
+        await WaitFor("the slew to be refused", () => !c.IsAutomating);
+        Assert.Equal("Could not work out where Vega is.", c.State.Message);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        Assert.Equal(0, rig.Controller.Calls("GotoAsync"));
+        Assert.Equal(0, rig.Controller.Calls("MoveAsync"));
+        IReadOnlyDictionary<MountAxis, double> at = (await c.AxisPositionsAsync())!;
+        Assert.Equal(0, at[MountAxis.Azimuth]);
+        Assert.Equal(0, at[MountAxis.Altitude]);
+        await rig.AssertStill();
+    }
+
+    /// <summary>
+    /// A drop while a calibration pulse's motion is in flight: the coordinator itself asks for the axis to stop
+    /// (with CancellationToken.None), the activity ends and the state is Reconnecting.
+    /// </summary>
+    [Fact]
+    public async Task ADropMidPulseStopsTheAxis()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = 1e12 };
+        await rig.Connect();
+        TaskCompletionSource gate = rig.CheckedClock.ArmSleepGate(0.8); // the first calibration pulse
+        await c.Calibrate();
+        await rig.CheckedClock.SleepEntered.Task.WaitAsync(Patience);
+        Assert.Equal(1, rig.Controller.Calls("MoveAsync:done")); // the motor is running
+        int stops = rig.Controller.Calls("StopAsync") + rig.Controller.Calls("StopAllAsync");
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting && !c.IsAutomating);
+        gate.SetResult();
+        await WaitFor("the pulse's stop", () => rig.Controller.Calls("StopAsync") + rig.Controller.Calls("StopAllAsync") > stops);
+        Assert.Equal(0, rig.Controller.Calls("StopAsync:cancellable"));
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        Assert.Equal(MountConnectionKind.Reconnecting, c.State.Connection.Kind);
+        Assert.False(c.IsAutomating);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A calibration whose moves fail: the error message, a stop-all, and the activity cleared.</summary>
+    [Fact]
+    public async Task ACalibrationWithFailingMovesStopsAndReports()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        rig.Controller.FailMoves = true;
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("The motor refused to move.", c.State.Message);
+        Assert.True(rig.Controller.Calls("StopAllAsync") >= 1);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        Assert.Null(c.Calibration);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A slew whose goto or slew-done query fails: the error message, a stop-all, and the activity cleared.</summary>
+    /// <param name="failure">goto or slewDone.</param>
+    [Theory]
+    [InlineData("goto")]
+    [InlineData("slewDone")]
+    public async Task ASlewWithAFailingMountStopsAndReports(string failure)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        if (failure == "goto") rig.Controller.FailGotos = true;
+        else rig.Controller.FailSlewDone = true;
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.1, [MountAxis.Altitude] = 0.2 }, "Vega");
+        await WaitFor("the slew to end", () => !c.IsAutomating);
+        Assert.Equal(failure == "goto" ? "The mount did not answer (goto)." : "The mount did not answer (slew done).", c.State.Message);
+        Assert.True(rig.Controller.Calls("StopAllAsync") >= 1);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        Assert.DoesNotContain(c.Log, e => e.Text == "Arrived at Vega");
+        await rig.AssertStill();
+    }
+
+    /// <summary>Axis positions that cannot be read give null and the error message.</summary>
+    [Fact]
+    public async Task FailingAxisPositionsGiveNullAndAMessage()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        rig.Controller.FailPositions = true;
+        Assert.Null(await c.AxisPositionsAsync());
+        Assert.Equal("The mount did not answer (position).", c.State.Message);
+        Assert.False(c.IsAutomating);
+    }
+
+    /// <summary>A search with widely spaced places reaches the 30 s pulse cap and never asks for more.</summary>
+    [Fact]
+    public async Task ASearchCapsItsPulsesAt30Seconds()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { SearchStep = 10 }; // 5400 px apart: about 45 s at rate 5
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        await c.Observe(await rig.Seen()); // seen in the middle
+        rig.Field.Move(new Point2(1e6, 1e6)); // never found
+        await c.Recenter();
+        await WaitFor("the search to give up", () => !c.IsAutomating);
+        Assert.Equal("Could not find the star nearby. Move it back into view and try again.", c.State.Message);
+        IReadOnlyList<double> sleeps = rig.CheckedClock.Sleeps;
+        Assert.Contains(30.0, sleeps);
+        Assert.All(sleeps, s => Assert.True(s <= 30, $"{s}"));
         await rig.AssertStill();
     }
 }

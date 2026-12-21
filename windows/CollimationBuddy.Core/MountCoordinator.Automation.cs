@@ -70,7 +70,9 @@ public sealed partial class MountCoordinator
     /// Turns both axes to the positions (fractions of a turn), then puts the star in the middle with the camera:
     /// recentering when it is in view, searching when it is not (both need the mount calibration).
     /// </summary>
-    /// <param name="positions">Target per axis, fractions of a turn; a missing axis is left alone. Copied.</param>
+    /// <param name="positions">Target per axis, fractions of a turn; a missing axis is left alone. Copied. A NaN or
+    /// infinite target refuses the whole slew before anything moves (deviation: Swift traps; AuxMount would send a
+    /// non-finite target to position 0), with the message "Could not work out where NAME is."</param>
     /// <param name="name">The star's name, for the activity, log and message.</param>
     /// <returns>A task that completes once the slew has started; it never faults.</returns>
     /// <exception cref="ArgumentNullException">When an argument is null (thrown at once).</exception>
@@ -423,11 +425,13 @@ public sealed partial class MountCoordinator
     /// <param name="token">The automation's token.</param>
     /// <returns>A task.</returns>
     /// <exception cref="MountException">NotConnected when there is no controller, or a controller error.</exception>
-    /// <exception cref="AutomationError">When the slew times out (after stopping both axes).</exception>
+    /// <exception cref="AutomationError">When a target is not a finite number (before anything moves), or the slew times out (after stopping both axes).</exception>
     /// <exception cref="OperationCanceledException">When cancelled (after stopping both axes).</exception>
     private async Task RunSlewAsync(Dictionary<MountAxis, double> positions, string name, CancellationToken token)
     {
         IMountController c = controller ?? throw MountException.NotConnected();
+        // Deviation: never send a goto for a NaN or infinite target (AuxMount turns it into position 0).
+        if (positions.Values.Any(p => !double.IsFinite(p))) throw new AutomationError($"Could not work out where {name} is.");
         SetActivity(MountActivity.Slewing(name), token);
         try
         {
@@ -525,8 +529,9 @@ public sealed partial class MountCoordinator
 
     /// <summary>
     /// Moves an axis for a time, always ending with a stop (also when cancelled), then waits for the mount to
-    /// settle. Stops use <see cref="CancellationToken.None"/>. Deviation: a NaN, infinite or negative time is
-    /// refused before anything moves (Swift would sleep for it).
+    /// settle. Stops use <see cref="CancellationToken.None"/>. Deviations: a NaN, infinite or negative time is
+    /// refused before anything moves (Swift would sleep for it); a move that fails is followed by a stop-all,
+    /// since a move that timed out may still have reached the motor.
     /// </summary>
     /// <param name="axis">The axis.</param>
     /// <param name="direction">The direction.</param>
@@ -543,7 +548,15 @@ public sealed partial class MountCoordinator
         token.ThrowIfCancellationRequested();
         if (!double.IsFinite(seconds) || seconds < 0)
             throw new AutomationError("Could not work out how long to move the mount. Calibrate the mount again.");
-        await c.MoveAsync(axis, direction, rate, CancellationToken.None);
+        try
+        {
+            await c.MoveAsync(axis, direction, rate, CancellationToken.None);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            await SafeStopAllAsync(c);
+            throw;
+        }
         try
         {
             await clock.SleepAsync(seconds, token);

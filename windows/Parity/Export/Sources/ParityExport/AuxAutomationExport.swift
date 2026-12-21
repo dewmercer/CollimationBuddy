@@ -16,8 +16,9 @@ import Foundation
 
 /// Where to look, as view positions relative to the starting view. This is a verbatim copy of the internal
 /// `MountCoordinator.searchPlaces(lastSeen:step:rings:nearEdge:)` (MountCoordinator.swift), which the exporter
-/// cannot call; the C# `SearchPlaces` is tested against it. The calibration fixtures below also run the real
-/// search through the public API.
+/// cannot call; the C# `SearchPlaces` is tested against it. This copy is kept by hand: when Swift's
+/// `searchPlaces` changes, update it here too (the calibration fixtures below, which run the real search
+/// through the public API, would then show the difference).
 /// - Parameters:
 ///   - lastSeen: The last sighting.
 ///   - step: Spacing of the places, pixels.
