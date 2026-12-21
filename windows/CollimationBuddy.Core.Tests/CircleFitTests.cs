@@ -27,6 +27,17 @@ public class CircleFitTests
         Assert.True(Math.Abs(c.Value.Radius - 20) < 1e-9);
     }
 
+    /// <summary>One or two points cannot define a circle: like Swift, the robust fit gives null.</summary>
+    /// <param name="count">Number of points, 1 or 2.</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Robust_OneOrTwoPoints_ReturnsNull(int count)
+    {
+        var pts = new[] { new Point2(0, 0), new Point2(10, 0) }.Take(count).ToArray();
+        Assert.Null(CircleFit.Robust(pts));
+    }
+
     /// <summary>The robust fit ignores 10% gross outliers.</summary>
     [Fact]
     public void Robust_FitIgnoresOutliers()

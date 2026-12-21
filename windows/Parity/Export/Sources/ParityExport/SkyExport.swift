@@ -470,7 +470,7 @@ func exportSky(to root: URL) throws {
     let encoder = fixtureEncoder()
     var index: [String] = []
     func write<T: Encodable>(_ id: String, _ value: T) throws {
-        try encoder.encode(value).write(to: dir.appendingPathComponent("\(id).json"))
+        try encoder.encode(value).fixtureWrite(to: dir.appendingPathComponent("\(id).json"))
         index.append(id)
     }
     try write("time", skyTimeFixture())
@@ -480,6 +480,6 @@ func exportSky(to root: URL) throws {
     try write("finder", skyFinderFixture())
     for c in pointingCases() { try write("pointing-\(c.id)", c) }
     try write("state", skyStateFixture())
-    try canonicalJSON(JSONEncoder().encode(index)).write(to: dir.appendingPathComponent("index.json"))
+    try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: dir.appendingPathComponent("index.json"))
     print("sky: \(index.count) cases")
 }

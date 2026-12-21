@@ -63,6 +63,25 @@ public class LumaImageTests
         Assert.Equal(new byte[] { 2, 25 }, small.Pixels);
     }
 
+    /// <summary>A factor of 1 or less returns an equal image that shares no pixels with the original.</summary>
+    /// <param name="factor">The factor: 1, 0 or negative (Swift returns the unchanged image for all of them).</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void Downscaled_Factor1_ReturnsIndependentCopy(int factor)
+    {
+        var image = new LumaImage(3, 2, new byte[] { 1, 2, 3, 4, 5, 6 });
+        var copy = image.Downscaled(factor);
+        Assert.NotSame(image, copy);
+        Assert.NotSame(image.Pixels, copy.Pixels);
+        Assert.Equal(image.Width, copy.Width);
+        Assert.Equal(image.Height, copy.Height);
+        Assert.Equal(image.Pixels, copy.Pixels);
+        copy[0, 0] = 99;
+        Assert.Equal(1, image[0, 0]);
+    }
+
     /// <summary>Row padding is dropped when copying a padded plane.</summary>
     [Fact]
     public void FromPadded_DropsRowPadding()

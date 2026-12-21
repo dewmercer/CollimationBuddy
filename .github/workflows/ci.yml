@@ -60,6 +60,11 @@ jobs:
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      # Regenerates every fixture with the exporter and fails on any difference under windows/Parity.
+      # The exporter also deletes fixture files it no longer produces, so a removed case shows as a deletion.
+      # PNG fixtures are written by Apple's ImageIO, whose bytes can differ between macOS images: the
+      # exporter keeps a committed PNG when the new one decodes to the same pixels, so only a change in
+      # pixels (never in encoder bytes) fails this job.
       - name: Regenerate and compare
         run: |
           xcodegen generate

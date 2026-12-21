@@ -19,4 +19,8 @@ All of these files are generated. Regenerate them from the repo root with:
 
 The export is deterministic: running it twice changes nothing. Use the default debug build: a release build (`-c release`) changes the last digit of a few doubles.
 
-A change to the Swift analyser needs the C# port and these fixtures changed in the same commit.
+The exporter deletes files that it no longer produces: after a run, `inputs/`, `expected/` and every area directory hold only the current cases. It never touches files directly in `windows/Parity` (this README, `.gitattributes`, `cases.json`) or the `Export` package. This is checked by hand, because the exporter is Swift and not covered by the xUnit tests: add a stray file to `inputs/`, `expected/` and each area (for example `echo x > windows/Parity/seeing/stale.json`), run the exporter, and confirm that the stray files are gone and `git status --porcelain windows/Parity` shows nothing.
+
+PNG fixtures (`recording/`) are written by Apple's ImageIO, whose bytes can differ between macOS images. The exporter therefore decodes the PNG already on disk and keeps it when it has the same size and pixels as the one just rendered; the CI job that regenerates the fixtures only fails when pixels change, never because of encoder bytes.
+
+A change to any Swift file that has a C# port (see the list in `CLAUDE.md`) needs the C# port and these fixtures changed in the same commit.

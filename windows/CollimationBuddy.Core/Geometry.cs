@@ -4,6 +4,8 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+using System.Text.Json.Serialization;
+
 namespace CollimationBuddy.Core;
 
 /// <summary>A point or vector in image coordinates (x right, y down).</summary>
@@ -53,7 +55,7 @@ public readonly record struct Point2(double X, double Y)
 /// <summary>A circle in image coordinates.</summary>
 /// <param name="Center">Center of the circle.</param>
 /// <param name="Radius">Radius in pixels.</param>
-public record struct Circle(Point2 Center, double Radius);
+public record struct Circle([property: JsonRequired] Point2 Center, [property: JsonRequired] double Radius);
 
 /// <summary>Angle arithmetic helpers.</summary>
 public static class Angles

@@ -93,14 +93,14 @@ func exportAnalysis(to root: URL) throws {
     encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
     var index: [[String: String]] = []
     for c in cases {
-        try pgm(c.image).write(to: inputs.appendingPathComponent("\(c.id).pgm"))
+        try pgm(c.image).fixtureWrite(to: inputs.appendingPathComponent("\(c.id).pgm"))
         let result = RingAnalyzer.analyze(c.image, mode: c.mode)
-        try encoder.encode(result).write(to: expected.appendingPathComponent("\(c.id).json"))
+        try encoder.encode(result).fixtureWrite(to: expected.appendingPathComponent("\(c.id).json"))
         index.append(["id": c.id, "mode": c.mode.rawValue])
         print("\(c.id): quality=\(result.quality.rawValue) usable=\(result.isUsable)")
     }
     let indexData = try encoder.encode(index)
-    try indexData.write(to: root.appendingPathComponent("cases.json"))
+    try indexData.fixtureWrite(to: root.appendingPathComponent("cases.json"))
 }
 
 // MARK: - Seeing
@@ -224,11 +224,11 @@ func exportSeeing(to root: URL) throws {
             "minimumSamples": AnyEncodable(c.minimumSamples), "maxGap": AnyEncodable(c.maxGap),
             "threshold": AnyEncodable(c.threshold), "samples": AnyEncodable(samples)
         ]
-        try encoder.encode(file).write(to: dir.appendingPathComponent("\(c.id).json"))
+        try encoder.encode(file).fixtureWrite(to: dir.appendingPathComponent("\(c.id).json"))
         index.append(c.id)
         print("seeing \(c.id): \(c.samples.count) samples, readings \(Set(ratings).sorted())")
     }
-    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+    try encoder.encode(index).fixtureWrite(to: dir.appendingPathComponent("index.json"))
 }
 
 /// Type-erased Encodable so heterogeneous fixture dictionaries can be encoded; nil encodes as nothing (key omitted).
@@ -692,10 +692,10 @@ func exportGuidance(to root: URL) throws {
     files.append(textCase())
     var index: [String] = []
     for file in files {
-        try encoder.encode(file.body).write(to: dir.appendingPathComponent("\(file.id).json"))
+        try encoder.encode(file.body).fixtureWrite(to: dir.appendingPathComponent("\(file.id).json"))
         index.append(file.id)
     }
-    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+    try encoder.encode(index).fixtureWrite(to: dir.appendingPathComponent("index.json"))
 }
 
 // MARK: - Orientation
@@ -861,10 +861,10 @@ func exportOrientation(to root: URL) throws {
     files += [rotationsCase(), changesCase(), calibrationTransformCase()]
     var index: [String] = []
     for file in files {
-        try encoder.encode(file.body).write(to: dir.appendingPathComponent("\(file.id).json"))
+        try encoder.encode(file.body).fixtureWrite(to: dir.appendingPathComponent("\(file.id).json"))
         index.append(file.id)
     }
-    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+    try encoder.encode(index).fixtureWrite(to: dir.appendingPathComponent("index.json"))
     print("orientation: \(files.count) cases")
 }
 
@@ -979,7 +979,7 @@ func writeHistoryFixture(to dir: URL) throws -> [(id: UUID, after: Bool, bytes: 
         }
     }
     let file = dir.appendingPathComponent("history.json")
-    try canonicalJSON(Data(contentsOf: file)).write(to: file)
+    try canonicalJSON(Data(contentsOf: file)).fixtureWrite(to: file)
     return pictures
 }
 
@@ -1003,7 +1003,7 @@ func exportProfiles(to root: URL) throws {
     /// Writes one case file in canonical form and lists it in the index.
     func write(_ id: String, _ body: [String: Any]) throws {
         let data = try JSONSerialization.data(withJSONObject: body.merging(["id": id]) { a, _ in a })
-        try canonicalJSON(data).write(to: dir.appendingPathComponent("\(id).json"))
+        try canonicalJSON(data).fixtureWrite(to: dir.appendingPathComponent("\(id).json"))
         index.append(id)
     }
 
@@ -1011,6 +1011,7 @@ func exportProfiles(to root: URL) throws {
     for (id, entry) in sessionEntryFixtures() { try write(id, ["kind": "entry", "entry": jsonValue(entry)]) }
 
     let pictures = try writeHistoryFixture(to: dir.appendingPathComponent("history"))
+    registerTree(dir.appendingPathComponent("history"))
     let history = HistoryStore(directory: dir.appendingPathComponent("history"))
     try write("history", [
         "kind": "history", "directory": "history",
@@ -1019,7 +1020,7 @@ func exportProfiles(to root: URL) throws {
         "secondEntries": jsonValue(history.entries(for: ProfileIDs.second)),
         "pictures": pictures.map { ["id": $0.id.uuidString, "after": $0.after, "bytes": $0.bytes.map { Int($0) }] as [String: Any] }
     ])
-    try canonicalJSON(JSONEncoder().encode(index)).write(to: dir.appendingPathComponent("index.json"))
+    try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: dir.appendingPathComponent("index.json"))
     print("profiles: \(index.count) cases")
 }
 
@@ -1088,17 +1089,16 @@ func recordingFixtures() -> [(id: String, frames: [RecordingFixtureFrame])] {
 /// fixed times so the output is the same on every run (the recorder stamps frames with the wall clock).
 /// - Parameters:
 ///   - frames: The frames to write.
-///   - folder: The folder to create (removed first).
+///   - folder: The folder to fill (created if needed; stale files are removed at the end of the export).
 /// - Throws: File system or encoding errors.
 func writeRecordingFolder(_ frames: [RecordingFixtureFrame], to folder: URL) throws {
-    try? FileManager.default.removeItem(at: folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let infoEncoder = JSONEncoder()
     infoEncoder.dateEncodingStrategy = .iso8601
     infoEncoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     let info = RecordingInfo(appVersion: "1.2.3", device: "iPhone Test", observingMode: .night, usesSimulatedStar: true,
                              started: Date(timeIntervalSinceReferenceDate: 800_000_000))
-    try infoEncoder.encode(info).write(to: folder.appendingPathComponent(FrameRecording.infoFile))
+    try infoEncoder.encode(info).fixtureWrite(to: folder.appendingPathComponent(FrameRecording.infoFile))
     let lineEncoder = JSONEncoder()
     lineEncoder.outputFormatting = .sortedKeys
     var lines = Data()
@@ -1109,11 +1109,11 @@ func writeRecordingFolder(_ frames: [RecordingFixtureFrame], to folder: URL) thr
         let record = RecordedFrame(index: i + 1, time: f.time, file: String(format: "frame-%05d.png", i + 1), analysisMode: f.mode,
                                    cameraSettings: settings, result: RingAnalyzer.analyze(f.recordedFrom, mode: f.mode))
         guard let png = FrameRecording.encodePNG(f.image) else { throw CocoaError(.fileWriteUnknown) }
-        try png.write(to: folder.appendingPathComponent(record.file))
+        try writeFixturePNG(png, to: folder.appendingPathComponent(record.file))
         lines.append(try lineEncoder.encode(record))
         lines.append(0x0A)
     }
-    try lines.write(to: folder.appendingPathComponent(FrameRecording.framesFile))
+    try lines.fixtureWrite(to: folder.appendingPathComponent(FrameRecording.framesFile))
 }
 
 /// The numbers of a report as JSON-ready values, for the tolerance-based comparison.
@@ -1145,7 +1145,6 @@ func reportJSON(_ report: RecordingReport) -> [String: Any] {
 /// - Throws: File system or encoding errors.
 func exportRecording(to root: URL) throws {
     let dir = root.appendingPathComponent("recording")
-    try? FileManager.default.removeItem(at: dir)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     var index: [String] = []
     for (id, frames) in recordingFixtures() {
@@ -1157,14 +1156,14 @@ func exportRecording(to root: URL) throws {
         let (info, loaded) = try FrameRecording.load(folder)
         guard info != nil, loaded.count == frames.count else { throw CocoaError(.fileReadCorruptFile) }
         let report = RecordingReport.make(loaded)
-        try Data(report.text(perFrame: false).utf8).write(to: expected.appendingPathComponent("report.txt"))
-        try Data(report.text(perFrame: true).utf8).write(to: expected.appendingPathComponent("report-frames.txt"))
-        try canonicalJSON(JSONSerialization.data(withJSONObject: reportJSON(report))).write(to: expected.appendingPathComponent("report.json"))
+        try Data(report.text(perFrame: false).utf8).fixtureWrite(to: expected.appendingPathComponent("report.txt"))
+        try Data(report.text(perFrame: true).utf8).fixtureWrite(to: expected.appendingPathComponent("report-frames.txt"))
+        try canonicalJSON(JSONSerialization.data(withJSONObject: reportJSON(report))).fixtureWrite(to: expected.appendingPathComponent("report.json"))
         for (record, image) in loaded {
-            try pgm(image).write(to: expected.appendingPathComponent(record.file.replacingOccurrences(of: ".png", with: ".pgm")))
+            try pgm(image).fixtureWrite(to: expected.appendingPathComponent(record.file.replacingOccurrences(of: ".png", with: ".pgm")))
         }
         try canonicalJSON(JSONSerialization.data(withJSONObject: ["kind": "recording", "id": id, "frames": frames.count] as [String: Any]))
-            .write(to: caseDir.appendingPathComponent("case.json"))
+            .fixtureWrite(to: caseDir.appendingPathComponent("case.json"))
         index.append(id)
     }
 
@@ -1174,17 +1173,17 @@ func exportRecording(to root: URL) throws {
     let gradient = LumaImage(width: 256, height: 4, pixels: (0..<4).flatMap { _ in (0..<256).map { UInt8($0) } })
     let odd = LumaImage(width: 7, height: 5, pixels: (0..<5).flatMap { y in (0..<7).map { x in UInt8((x * 37 + y * 91) % 256) } })
     guard let g = FrameRecording.encodePNG(gradient), let o = FrameRecording.encodePNG(odd) else { throw CocoaError(.fileWriteUnknown) }
-    try g.write(to: pngDir.appendingPathComponent("gradient-256x4.png"))
-    try o.write(to: pngDir.appendingPathComponent("odd-7x5.png"))
+    try writeFixturePNG(g, to: pngDir.appendingPathComponent("gradient-256x4.png"))
+    try writeFixturePNG(o, to: pngDir.appendingPathComponent("odd-7x5.png"))
     try canonicalJSON(JSONSerialization.data(withJSONObject: [
         "kind": "png", "id": "gradient-png",
         "images": [
             ["file": "gradient-256x4.png", "width": 256, "height": 4, "formula": "x"],
             ["file": "odd-7x5.png", "width": 7, "height": 5, "formula": "(x*37+y*91)%256"]
         ] as [[String: Any]]
-    ] as [String: Any])).write(to: pngDir.appendingPathComponent("case.json"))
+    ] as [String: Any])).fixtureWrite(to: pngDir.appendingPathComponent("case.json"))
     index.append("gradient-png")
-    try canonicalJSON(JSONEncoder().encode(index)).write(to: dir.appendingPathComponent("index.json"))
+    try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: dir.appendingPathComponent("index.json"))
     print("recording: \(index.count) cases")
 }
 
@@ -1200,6 +1199,7 @@ func export(to root: URL) async throws {
     try exportRecording(to: root)
     try await exportStarRender(to: root)
     try exportSky(to: root)
+    try removeStaleFixtures(in: root)
 }
 
 let args = CommandLine.arguments

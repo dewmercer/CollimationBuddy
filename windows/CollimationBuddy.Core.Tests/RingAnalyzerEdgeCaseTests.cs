@@ -155,4 +155,18 @@ public class RingAnalyzerEdgeCaseTests
         Assert.True(r.Quality.HasFlag(AnalysisQuality.NearEdge));
         Assert.NotNull(r.Coarse);
     }
+
+    /// <summary>
+    /// A near-focus star whose centre is within 4 px of the border is flagged NearEdge and not usable,
+    /// as the Swift fine analyser does (it needs more than 4 px of room around the core).
+    /// </summary>
+    [Fact]
+    public void Analyze_FineMode_StarAtEdge_FlagsNearEdge()
+    {
+        var img = StarRenderer.Render(new StarRenderer.NearFocus { Center = new Point2(3, 160) });
+        var r = RingAnalyzer.Analyze(img, AnalysisMode.Fine);
+        Assert.True(r.Quality.HasFlag(AnalysisQuality.NearEdge));
+        Assert.False(r.IsUsable);
+        Assert.Equal(AnalysisMode.Fine, r.Mode);
+    }
 }

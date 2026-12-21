@@ -356,7 +356,7 @@ func runSynthetic(_ plan: SyntheticPlan, to dir: URL) async throws -> SyntheticF
             }
         }
         let file = "\(plan.id)-\(i).pgm"
-        try pgm(frame.image).write(to: dir.appendingPathComponent(file))
+        try pgm(frame.image).fixtureWrite(to: dir.appendingPathComponent(file))
         frames.append(SyntheticFrameFixture(file: file, timestamp: frame.timestamp, actionsAfter: actions))
     }
     let s = plan.scene
@@ -381,26 +381,26 @@ func exportStarRender(to root: URL) async throws {
     var index: [String] = []
     for seed in splitMixSeeds {
         let f = splitMixFixture(seed: seed)
-        try encoder.encode(f).write(to: dir.appendingPathComponent("\(f.id).json"))
+        try encoder.encode(f).fixtureWrite(to: dir.appendingPathComponent("\(f.id).json"))
         index.append(f.id)
     }
     for (id, s) in defocusedCases {
-        try pgm(StarRenderer.render(s)).write(to: dir.appendingPathComponent("\(id).pgm"))
+        try pgm(StarRenderer.render(s)).fixtureWrite(to: dir.appendingPathComponent("\(id).pgm"))
         let f = RenderFixture(kind: "defocused", id: id, defocused: DefocusedFixture(s), nearFocus: nil, file: "\(id).pgm")
-        try encoder.encode(f).write(to: dir.appendingPathComponent("\(id).json"))
+        try encoder.encode(f).fixtureWrite(to: dir.appendingPathComponent("\(id).json"))
         index.append(id)
     }
     for (id, s) in nearFocusCases {
-        try pgm(StarRenderer.render(s)).write(to: dir.appendingPathComponent("\(id).pgm"))
+        try pgm(StarRenderer.render(s)).fixtureWrite(to: dir.appendingPathComponent("\(id).pgm"))
         let f = RenderFixture(kind: "nearFocus", id: id, defocused: nil, nearFocus: NearFocusFixture(s), file: "\(id).pgm")
-        try encoder.encode(f).write(to: dir.appendingPathComponent("\(id).json"))
+        try encoder.encode(f).fixtureWrite(to: dir.appendingPathComponent("\(id).json"))
         index.append(id)
     }
     for plan in syntheticPlans {
         let f = try await runSynthetic(plan, to: dir)
-        try encoder.encode(f).write(to: dir.appendingPathComponent("\(f.id).json"))
+        try encoder.encode(f).fixtureWrite(to: dir.appendingPathComponent("\(f.id).json"))
         index.append(f.id)
     }
-    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+    try encoder.encode(index).fixtureWrite(to: dir.appendingPathComponent("index.json"))
     print("starrender: \(index.count) cases")
 }

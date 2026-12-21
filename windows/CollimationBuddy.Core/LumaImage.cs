@@ -121,12 +121,12 @@ public sealed class LumaImage
     }
 
     /// <summary>Box-filter downscale by an integer factor (used to make a fast detection image).</summary>
-    /// <param name="factor">Box size; values of 1 or less return this image unchanged.</param>
-    /// <returns>A new image of size max(1, Width / factor) by max(1, Height / factor), or this image when factor is 1 or less.</returns>
+    /// <param name="factor">Box size; values of 1 or less return an independent copy of this image (Swift's value semantics).</param>
+    /// <returns>A new image of size max(1, Width / factor) by max(1, Height / factor), or a copy of this image when factor is 1 or less.</returns>
     /// <exception cref="IndexOutOfRangeException">When factor exceeds the image width or height (the Swift original traps here too).</exception>
     public LumaImage Downscaled(int factor)
     {
-        if (factor <= 1) return this;
+        if (factor <= 1) return new LumaImage(Width, Height, (byte[])Pixels.Clone());
         int w = Math.Max(1, Width / factor), h = Math.Max(1, Height / factor);
         var output = new byte[w * h];
         int n = factor * factor;
