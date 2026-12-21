@@ -1,10 +1,12 @@
 // windows/CollimationBuddy.Core.Tests/MountCoordinatorTests.cs
 // Purpose:
-//   Tests for the connection and jogging half of MountCoordinator, ported from Swift's
-//   MountAutomationTests (MountTests.swift) plus the review-focus cases: a controller that throws on
-//   everything, failed connects, drops during a reconnect, the generation guard, jog stops that must
-//   reach the mount, the threading contract and concurrent callers. Everything runs on a
-//   VirtualMountClock with a SimulatedMount that has no ticker.
+//   Tests for MountCoordinator, ported from Swift's MountAutomationTests, StarSearchTests and
+//   StarSlewTests (MountTests.swift), plus the review-focus cases: a controller that throws on
+//   everything, failed connects, drops during a reconnect, a calibration or a goto, the generation
+//   guard, jog stops that must reach the mount, a star measurement that is missing, throws or is not a
+//   finite number, parallel calibration responses, Stop during each automation, the threading contract
+//   and concurrent callers. Everything runs on a VirtualMountClock with a SimulatedMount that has no
+//   ticker.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -70,6 +72,9 @@ public class MountCoordinatorTests
         /// <summary>Counts fixes for the noise.</summary>
         private int step;
 
+        /// <summary>Something in front of the star (a cloud, a hand): not seen, though it has not moved.</summary>
+        private bool hidden;
+
         /// <summary>Creates a field.</summary>
         /// <param name="start">The star's starting offset.</param>
         public StarField(Point2 start) => position = start;
@@ -85,6 +90,13 @@ public class MountCoordinatorTests
         public void Move(Point2 delta)
         {
             lock (gate) position += delta;
+        }
+
+        /// <summary>Hides or shows the star.</summary>
+        /// <param name="h">True to hide it.</param>
+        public void SetHidden(bool h)
+        {
+            lock (gate) hidden = h;
         }
 
         /// <summary>Where the star is, seen or not, with noise.</summary>
@@ -103,8 +115,14 @@ public class MountCoordinatorTests
         /// <returns>The fix, or null.</returns>
         public StarFix? VisibleFix()
         {
-            Point2 p = Position;
-            return Math.Abs(p.X) < 480 && Math.Abs(p.Y) < 270 ? Fix() : null;
+            bool isHidden;
+            Point2 p;
+            lock (gate)
+            {
+                isHidden = hidden;
+                p = position;
+            }
+            return !isHidden && Math.Abs(p.X) < 480 && Math.Abs(p.Y) < 270 ? Fix() : null;
         }
     }
 
@@ -125,6 +143,12 @@ public class MountCoordinatorTests
 
         /// <summary>When set, the next connect waits for it (a result proceeds, an exception fails).</summary>
         private TaskCompletionSource? connectGate;
+
+        /// <summary>When set, a later move waits for it; guarded by <see cref="order"/>.</summary>
+        private TaskCompletionSource? moveGate;
+
+        /// <summary>Moves to let through before the gated one; guarded by <see cref="order"/>.</summary>
+        private int moveGateSkip;
 
         /// <summary>Wraps a controller.</summary>
         /// <param name="inner">The controller.</param>
@@ -154,6 +178,23 @@ public class MountCoordinatorTests
         {
             var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             Volatile.Write(ref connectGate, gate);
+            return gate;
+        }
+
+        /// <summary>Completes when a gated move has started waiting.</summary>
+        public TaskCompletionSource MoveEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Makes a later move wait for the returned gate.</summary>
+        /// <param name="skip">How many moves pass first; 0 or more.</param>
+        /// <returns>The gate: SetResult lets the move go on.</returns>
+        public TaskCompletionSource ArmMoveGate(int skip = 0)
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (order)
+            {
+                moveGate = gate;
+                moveGateSkip = skip;
+            }
             return gate;
         }
 
@@ -208,6 +249,27 @@ public class MountCoordinatorTests
         public async Task MoveAsync(MountAxis axis, MoveDirection direction, int rate, CancellationToken cancellationToken)
         {
             Note("MoveAsync");
+            TaskCompletionSource? gate = null;
+            lock (order)
+            {
+                if (moveGate is not null)
+                {
+                    if (moveGateSkip == 0)
+                    {
+                        gate = moveGate;
+                        moveGate = null;
+                    }
+                    else
+                    {
+                        moveGateSkip--;
+                    }
+                }
+            }
+            if (gate is not null)
+            {
+                MoveEntered.TrySetResult();
+                await gate.Task.ConfigureAwait(false);
+            }
             if (FailMoves) throw new InvalidOperationException("The motor refused to move.");
             await inner.MoveAsync(axis, direction, rate, cancellationToken).ConfigureAwait(false);
             Note("MoveAsync:done");
@@ -339,31 +401,106 @@ public class MountCoordinatorTests
         public Task PingAsync(CancellationToken cancellationToken) => throw Boom();
     }
 
-    /// <summary>The coordinator on a simulated mount and star field in virtual time (Swift's <c>Rig</c>).</summary>
-    internal sealed class Rig
+    /// <summary>A clock that counts sleeps asked for with a NaN, infinite or negative time (a bad pulse).</summary>
+    internal sealed class CheckedClock : IMountClock
     {
+        /// <summary>The real virtual clock.</summary>
+        private readonly VirtualMountClock inner;
+
+        /// <summary>Bad sleeps so far.</summary>
+        private int bad;
+
+        /// <summary>Wraps a clock.</summary>
+        /// <param name="inner">The clock.</param>
+        public CheckedClock(VirtualMountClock inner) => this.inner = inner;
+
+        /// <summary>How many sleeps had a NaN, infinite or negative time.</summary>
+        public int Bad => Volatile.Read(ref bad);
+
+        /// <inheritdoc/>
+        public double Now => inner.Now;
+
+        /// <inheritdoc/>
+        public Task SleepAsync(double seconds, CancellationToken cancellationToken)
+        {
+            if (!double.IsFinite(seconds) || seconds < 0) Interlocked.Increment(ref bad);
+            return inner.SleepAsync(seconds, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The coordinator on a simulated mount and star field in virtual time (Swift's <c>Rig</c>). Disposing it
+    /// disconnects, so that a failing assert does not leave virtual-clock loops spinning.
+    /// </summary>
+    internal sealed class Rig : IAsyncDisposable
+    {
+        /// <summary>How many times the coordinator measured the star.</summary>
+        private int measurements;
+
         /// <summary>Creates the rig.</summary>
         /// <param name="heartbeat">Heartbeat interval in seconds, or null for none (Swift's default for the rig).</param>
         /// <param name="scheduler">The coordinator's scheduler, or null for its own.</param>
-        public Rig(double? heartbeat = null, TaskScheduler? scheduler = null)
+        /// <param name="altitudeAngle">Direction the altitude axis moves the star, degrees (115 by default; 200 makes it parallel to azimuth).</param>
+        /// <param name="measure">Replaces the coordinator's star measurement; gets the 1-based call number. Null measures what the camera sees.</param>
+        public Rig(double? heartbeat = null, TaskScheduler? scheduler = null, double altitudeAngle = 115, Func<int, Task<StarFix?>>? measure = null)
         {
             Field = new StarField(new Point2(150, -80));
             StarField field = Field;
-            Mount = new SimulatedMount(delta => { field.Move(delta); return Task.CompletedTask; }, clock: Clock, tickInterval: null);
+            Mount = new SimulatedMount(delta => { field.Move(delta); return Task.CompletedTask; },
+                altitudeAngle: altitudeAngle * Math.PI / 180, clock: Clock, tickInterval: null);
             Controller = new RecordingController(Mount);
-            SimulatedMount mount = Mount;
+            CheckedClock = new CheckedClock(Clock);
             Coordinator = new MountCoordinator(
                 calibration: null,
-                measureStar: async () =>
+                measureStar: () =>
                 {
-                    await mount.SyncAsync();
-                    return field.VisibleFix();
+                    int n = Interlocked.Increment(ref measurements);
+                    return measure is null ? Seen() : measure(n);
                 },
                 optics: () => (1, CameraLens.Wide),
-                clock: Clock,
+                clock: CheckedClock,
                 scheduler: scheduler);
             Coordinator.Tuning = Coordinator.Tuning with { Heartbeat = heartbeat };
         }
+
+        /// <summary>The coordinator's clock: <see cref="Clock"/>, checking every sleep.</summary>
+        public CheckedClock CheckedClock { get; }
+
+        /// <summary>How many times the coordinator measured the star.</summary>
+        public int Measurements => Volatile.Read(ref measurements);
+
+        /// <summary>What the camera sees (for feeding Observe).</summary>
+        /// <returns>The fix, or null when the star is out of view or hidden.</returns>
+        public async Task<StarFix?> Seen()
+        {
+            await Mount.SyncAsync();
+            return Field.VisibleFix();
+        }
+
+        /// <summary>Calibrates and waits for it (Swift's <c>Rig.calibrate</c>).</summary>
+        /// <returns>A task.</returns>
+        public async Task Calibrate()
+        {
+            await Coordinator.Calibrate();
+            await WaitFor("calibration to finish", () => !Coordinator.IsAutomating);
+            Assert.True(Coordinator.State.IsCalibrated, Coordinator.State.Message);
+        }
+
+        /// <summary>Asserts that nothing moves the star any more: lets stray commands land, then advances 30 s.</summary>
+        /// <returns>A task.</returns>
+        public async Task AssertStill()
+        {
+            await Settle(null, 20);
+            await Mount.SyncAsync();
+            Point2 star = Field.Position;
+            Clock.Advance(30);
+            await Mount.SyncAsync();
+            Assert.Equal(star, Field.Position);
+            Assert.Equal(0, CheckedClock.Bad);
+        }
+
+        /// <inheritdoc/>
+        public async ValueTask DisposeAsync() => await Coordinator.DisconnectAsync();
 
         /// <summary>The virtual clock.</summary>
         public VirtualMountClock Clock { get; } = new();
@@ -458,7 +595,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task SetCalibrationReplacesAndRefreshes()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         int changes = 0;
         c.OnChange += () => Interlocked.Increment(ref changes);
@@ -484,7 +621,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AJogThatIsNotRefreshedMovesThenStopsByItself()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         Assert.True(c.State.Connection.IsConnected);
@@ -506,7 +643,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ReconnectsAfterADrop()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect(stopTracking: true);
         await c.SetCalibration(TestCalibration());
@@ -534,7 +671,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AReconnectFollowsTheCurrentObservingMode()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         int TrackingOff() => rig.Controller.Calls("StopTrackingAsync");
         int Reconnects() => rig.LogPrefixCount("Reconnected after");
@@ -563,7 +700,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task GivesUpReconnectingEventually()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { ReconnectFor = 30 };
         await rig.Connect();
@@ -583,7 +720,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task HeartbeatNoticesASilentDrop()
     {
-        var rig = new Rig(heartbeat: 3);
+        await using var rig = new Rig(heartbeat: 3);
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { ReconnectFor = 1e9 };
         await rig.Connect();
@@ -600,7 +737,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task HeartbeatStopsAtDisconnect()
     {
-        var rig = new Rig(heartbeat: 3);
+        await using var rig = new Rig(heartbeat: 3);
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await WaitFor("a ping", () => rig.Controller.Calls("PingAsync") >= 2, rig.Clock);
@@ -616,7 +753,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AControllerThatThrowsOnEverythingFailsCleanly()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         var bad = new ThrowingController();
         await c.ConnectAsync(bad, simulated: false, stopTracking: true);
@@ -639,7 +776,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ThrowingCommandsAfterConnectSetTheMessage()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         rig.Controller.FailMoves = true;
@@ -654,7 +791,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AFailedConnectDisconnectsTheController()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         rig.Mount.FailNextConnects(1);
         await rig.Connect(stopTracking: true);
@@ -676,7 +813,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ADropDuringTheReconnectIsHandledByTheNewerReconnect()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect(stopTracking: true);
         Assert.Equal(1, rig.Controller.Calls("StopTrackingAsync"));
@@ -714,7 +851,7 @@ public class MountCoordinatorTests
     [InlineData(false)]
     public async Task AStaleReconnectDoesNotResurrectStateAfterDisconnect(bool succeed)
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         TaskCompletionSource gate = rig.Controller.ArmConnectGate();
@@ -738,7 +875,7 @@ public class MountCoordinatorTests
     [InlineData(false)]
     public async Task AStaleReconnectDoesNotResurrectStateAfterANewerConnect(bool succeed)
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         TaskCompletionSource gate = rig.Controller.ArmConnectGate();
@@ -761,7 +898,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task DisconnectWhileReconnectingStopsTheReconnect()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { ReconnectFor = 1e12 };
         await rig.Connect();
@@ -780,7 +917,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ConnectingTwiceUsesTheSecondConnection()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await rig.Connect(stopTracking: true);
@@ -820,7 +957,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task DisconnectingTwiceIsHarmless()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await Task.WhenAll(c.DisconnectAsync(), c.DisconnectAsync());
@@ -834,7 +971,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task CommandsWithoutAControllerDoNothing()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await c.Jog(JogDirection.Down);
         await c.Jog(null);
@@ -853,7 +990,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task SetTrackingTurnsTrackingOffOnlyForDayMode()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await c.SetTrackingAsync(true);
@@ -871,7 +1008,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AFailingStopTrackingSetsTheMessage()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         rig.Controller.FailStopTracking = true;
@@ -884,7 +1021,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ProbeLogsThePositions()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await c.ProbeAsync();
@@ -905,7 +1042,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AJogStopReachesTheMountWhenTheMoveFailed()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         rig.Controller.FailMoves = true;
@@ -921,7 +1058,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task TheDeadManStopReachesTheMountWhenTheMoveFailed()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         rig.Controller.FailMoves = true;
@@ -935,7 +1072,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AFailingStopFallsBackToStopAll()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { JogTimeout = 1e9 };
         await rig.Connect();
@@ -957,7 +1094,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task JogRefreshChangeOfAxisAndRelease()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { JogTimeout = 1e9 };
         await rig.Connect();
@@ -984,7 +1121,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task SetJogRateClampsAndResends()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await c.SetJogRate(0);
         Assert.Equal(1, c.State.JogRate);
@@ -1003,7 +1140,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task DisconnectLeavesNoMotion()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await c.Jog(JogDirection.Right);
@@ -1027,7 +1164,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ADropEndsTheJog()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         await c.SetKeepCentered(true);
@@ -1081,7 +1218,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task CanRecenterNeedsConnectionCalibrationAndIdle()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         Assert.False(c.CanRecenter);
         c.Tuning = c.Tuning with { JogTimeout = 1e9 };
@@ -1117,7 +1254,7 @@ public class MountCoordinatorTests
     public async Task OnChangeIsRaisedOnTheScheduler(bool ownScheduler)
     {
         TaskScheduler? given = ownScheduler ? new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler : null;
-        var rig = new Rig(scheduler: given);
+        await using var rig = new Rig(scheduler: given);
         MountCoordinator c = rig.Coordinator;
         if (given is not null) Assert.Same(given, c.Scheduler);
         int raised = 0, wrong = 0;
@@ -1141,7 +1278,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task AThrowingOnChangeHandlerIsContained()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         c.OnChange += () => throw new InvalidOperationException("handler bug");
         await rig.Connect(stopTracking: true);
@@ -1159,7 +1296,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task ConcurrentCallsFromManyThreadsLeaveConsistentState()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect(stopTracking: true);
         rig.Mount.FailNextConnects(20);
@@ -1204,7 +1341,7 @@ public class MountCoordinatorTests
     [Fact]
     public async Task TheLogKeepsTheNewest200Lines()
     {
-        var rig = new Rig();
+        await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
         await rig.Connect();
         for (int i = 0; i < 210; i++) await c.ProbeAsync();
@@ -1213,5 +1350,550 @@ public class MountCoordinatorTests
         for (int i = 1; i < log.Count; i++) Assert.True(log[i].Id > log[i - 1].Id);
         Assert.Throws<NotSupportedException>(() => ((IList<MountLogEntry>)log).Add(log[0]));
         await c.DisconnectAsync();
+    }
+
+    // ---------------------------------------------------------------- Automation (ported Swift tests)
+
+    /// <summary>The star must be within this many pixels of the center after a recenter (Swift's 0.04 x 540 + 1).</summary>
+    private const double Centered = 0.04 * 540 + 1;
+
+    /// <summary>A rig, connected and calibrated (Swift's <c>StarSearchTests.calibratedRig</c>).</summary>
+    /// <returns>The rig; the caller disposes it.</returns>
+    private static async Task<Rig> CalibratedRig()
+    {
+        var rig = new Rig();
+        await rig.Connect();
+        await rig.Calibrate();
+        return rig;
+    }
+
+    /// <summary>Port of the calibration, recentering and keep-centered parts of Swift <c>calibratesRecentersAndJogs</c>.</summary>
+    [Fact]
+    public async Task CalibratesRecentersAndKeepsCentered()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        Assert.True(c.State.Connection.IsConnected);
+
+        await rig.Calibrate();
+        MountCalibration cal = c.Calibration!;
+        // Simulated: rate 3 = 120"/s x 0.25 px/" = 30 px/s along 200 and 115 degrees.
+        Point2 az = cal.Responses[MountAxis.Azimuth];
+        Point2 alt = cal.Responses[MountAxis.Altitude];
+        Assert.True(Math.Abs(az.Length - 30) < 1, $"{az.Length}");
+        Assert.True(Math.Abs(alt.Length - 30) < 1, $"{alt.Length}");
+        Assert.True(Math.Abs(Math.Atan2(az.Y, az.X) * 180 / Math.PI - (-160)) < 2);
+        Assert.True(Math.Abs(Math.Atan2(alt.Y, alt.X) * 180 / Math.PI - 115) < 2);
+        Assert.Equal(3, cal.Rate);
+        Assert.Equal("Mount calibrated.", c.State.Message);
+
+        // Calibration finishes by recentering.
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+
+        // Move the star well off center and recenter.
+        rig.Field.Move(new Point2(-180, 90));
+        await c.Recenter();
+        Assert.True(c.IsAutomating);
+        await WaitFor("recentering", () => !c.IsAutomating);
+        Assert.Null(c.State.Message);
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+
+        // Keep centered: a drift past the threshold is corrected once it has lasted.
+        await c.SetKeepCentered(true);
+        rig.Field.Move(new Point2(0, 120));
+        await c.Observe(await rig.Measure());
+        rig.Clock.Advance(2);
+        await c.Observe(await rig.Measure());
+        Assert.True(c.IsAutomating, "Keep centered should recenter");
+        await WaitFor("keep-centered to finish", () => !c.IsAutomating);
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+        Assert.Equal(0, rig.CheckedClock.Bad);
+        Assert.Equal(0, rig.Controller.Calls("StopAsync:cancellable"));
+    }
+
+    /// <summary>Port of Swift <c>recentersBeyondACallerThreshold</c>.</summary>
+    [Fact]
+    public async Task RecentersBeyondACallerThreshold()
+    {
+        await using Rig rig = await CalibratedRig();
+        MountCoordinator c = rig.Coordinator;
+        // 0.08 of the frame is below keep-centered's threshold but beyond the caller's 0.06.
+        rig.Field.Move(new Point2(0.08 * 540, 0));
+        await c.Observe(await rig.Measure());
+        rig.Clock.Advance(2);
+        await c.Observe(await rig.Measure());
+        Assert.False(c.IsAutomating, "Keep centered is off");
+        await c.Observe(await rig.Measure(), recenterBeyond: 0.06);
+        rig.Clock.Advance(2);
+        await c.Observe(await rig.Measure(), recenterBeyond: 0.06);
+        Assert.True(c.IsAutomating, "Should recenter beyond the caller's threshold");
+        await WaitFor("recentering to finish", () => !c.IsAutomating);
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+    }
+
+    /// <summary>Port of Swift <c>placesSpiralOutFromTheFirstGuess</c>.</summary>
+    [Fact]
+    public void PlacesSpiralOutFromTheFirstGuess()
+    {
+        var last = new StarFix(new Point2(400, 0), 960, 540);
+        IReadOnlyList<Point2> edge = MountCoordinator.SearchPlaces(last, 100, 2, true);
+        Assert.Equal(25, edge.Count);
+        Assert.True(Math.Abs(edge[0].X - 535) < 0.01 && edge[0].Y == 0, "just past where it left");
+        IReadOnlyList<Point2> middle = MountCoordinator.SearchPlaces(last, 100, 2, false);
+        Assert.Equal(24, middle.Count);
+        Assert.Equal(24, middle.Select(p => $"{p.X},{p.Y}").Distinct().Count());
+        // The first ring (8 places) comes before the second, and nothing is farther than 2 steps.
+        Assert.All(middle.Take(8), p => Assert.Equal(100, Math.Max(Math.Abs(p.X), Math.Abs(p.Y))));
+        Assert.All(middle, p => Assert.True(Math.Max(Math.Abs(p.X), Math.Abs(p.Y)) <= 200));
+    }
+
+    /// <summary>Port of Swift <c>keepCenteredFindsAStarThatDriftedOutByAnEdge</c>.</summary>
+    [Fact]
+    public async Task KeepCenteredFindsAStarThatDriftedOutByAnEdge()
+    {
+        await using Rig rig = await CalibratedRig();
+        MountCoordinator c = rig.Coordinator;
+        await c.SetKeepCentered(true);
+        rig.Field.Move(new Point2(400, 0) - (await rig.Measure()).Offset);
+        await c.Observe(await rig.Seen()); // last seen near the right edge
+        rig.Field.Move(new Point2(300, 50)); // then gone
+        Assert.Null(await rig.Seen());
+        await c.Observe(await rig.Seen());
+        rig.Clock.Advance(2);
+        await c.Observe(await rig.Seen());
+        Assert.False(c.IsAutomating, "waits a moment first");
+        rig.Clock.Advance(2);
+        await c.Observe(await rig.Seen());
+        Assert.True(c.IsAutomating, "should go looking");
+        await WaitFor("the search", () => !c.IsAutomating);
+        Assert.Null(c.State.Message);
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+        Assert.Contains(c.Log, e => e.Text == "Found the star at search step 1");
+    }
+
+    /// <summary>Port of Swift <c>recenterSpiralsWhenThereIsNoClue</c>.</summary>
+    [Fact]
+    public async Task RecenterSpiralsWhenThereIsNoClue()
+    {
+        await using Rig rig = await CalibratedRig();
+        MountCoordinator c = rig.Coordinator;
+        await c.Observe(await rig.Seen()); // seen in the middle
+        rig.Field.Move(new Point2(-330, 330) - (await rig.Measure()).Offset);
+        Assert.Null(await rig.Seen());
+        await c.Recenter();
+        await WaitFor("the search", () => !c.IsAutomating);
+        Assert.Null(c.State.Message);
+        Assert.True((await rig.Measure()).Offset.Length <= Centered);
+        // Spiral: right, down, left... At the third place, (0, +1) steps, the star is 330 px left of center.
+        Assert.Contains(c.Log, e => e.Text == "Found the star at search step 3");
+    }
+
+    /// <summary>Port of Swift <c>aStarHiddenInTheMiddleIsNotSearchedFor</c>.</summary>
+    [Fact]
+    public async Task AStarHiddenInTheMiddleIsNotSearchedFor()
+    {
+        await using Rig rig = await CalibratedRig();
+        MountCoordinator c = rig.Coordinator;
+        await c.SetKeepCentered(true);
+        await c.Observe(await rig.Seen());
+        rig.Field.SetHidden(true); // a cloud or a hand
+        for (int i = 0; i < 5; i++)
+        {
+            await c.Observe(await rig.Seen());
+            rig.Clock.Advance(2);
+        }
+        Assert.False(c.IsAutomating);
+    }
+
+    /// <summary>Port of Swift <c>givesUpReturnsAndDoesNotRetryByItself</c>.</summary>
+    [Fact]
+    public async Task GivesUpReturnsAndDoesNotRetryByItself()
+    {
+        await using Rig rig = await CalibratedRig();
+        MountCoordinator c = rig.Coordinator;
+        await c.SetKeepCentered(true);
+        rig.Field.Move(new Point2(420, 0) - (await rig.Measure()).Offset);
+        await c.Observe(await rig.Seen());
+        rig.Field.Move(new Point2(5000, 5000));
+        Point2 start = (await rig.Measure()).Offset;
+        await c.Observe(await rig.Seen());
+        rig.Clock.Advance(4);
+        await c.Observe(await rig.Seen());
+        Assert.True(c.IsAutomating);
+        await WaitFor("the search to give up", () => !c.IsAutomating);
+        Assert.Equal("Could not find the star nearby. Move it back into view and try again.", c.State.Message);
+        Assert.True(((await rig.Measure()).Offset - start).Length < 5, "back where it started");
+        for (int i = 0; i < 3; i++)
+        {
+            rig.Clock.Advance(4);
+            await c.Observe(await rig.Seen());
+        }
+        Assert.False(c.IsAutomating, "a failed search is not repeated by itself");
+    }
+
+    /// <summary>Port of Swift <c>slewsBothAxesToThePositionsAndReports</c>.</summary>
+    [Fact]
+    public async Task SlewsBothAxesToThePositionsAndReports()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        IReadOnlyDictionary<MountAxis, double> start = (await c.AxisPositionsAsync())!;
+        Assert.True(Math.Abs(start[MountAxis.Azimuth]) < 1e-9 && Math.Abs(start[MountAxis.Altitude]) < 1e-9);
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.1, [MountAxis.Altitude] = 0.95 }, "Vega"); // altitude the short way: backwards
+        Assert.True(c.IsAutomating);
+        await WaitFor("the slew", () => !c.IsAutomating);
+        IReadOnlyDictionary<MountAxis, double> end = (await c.AxisPositionsAsync())!;
+        Assert.True(Math.Abs(end[MountAxis.Azimuth] - 0.1) < 1e-6, $"{end[MountAxis.Azimuth]}");
+        Assert.True(Math.Abs(end[MountAxis.Altitude] - 0.95) < 1e-6, $"{end[MountAxis.Altitude]}");
+        Assert.Equal("Arrived at Vega.", c.State.Message);
+        Assert.Contains(c.Log, e => e.Text == "Arrived at Vega");
+    }
+
+    /// <summary>Port of Swift <c>stoppingASlewStopsTheMotors</c>.</summary>
+    [Fact]
+    public async Task StoppingASlewStopsTheMotors()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { SlewTimeout = 1e9 };
+        await rig.Connect();
+        rig.Mount.SetGotoSpeed(10); // 144 degrees at 10"/s: it will not arrive during the test
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the slew to start", () => c.State.Activity == MountActivity.Slewing("Deneb"));
+        await c.Stop();
+        await WaitFor("the stop", () => !c.IsAutomating);
+        // The stop goes to the motors in the background: wait until it has.
+        await WaitFor("the motors to stop", () => c.Log.Any(e => e.Text == "Stop all"));
+        IReadOnlyDictionary<MountAxis, double> stoppedAt = (await c.AxisPositionsAsync())!;
+        rig.Clock.Advance(60);
+        IReadOnlyDictionary<MountAxis, double> later = (await c.AxisPositionsAsync())!;
+        Assert.Equal(stoppedAt[MountAxis.Azimuth], later[MountAxis.Azimuth]);
+        Assert.Equal(stoppedAt[MountAxis.Altitude], later[MountAxis.Altitude]);
+        Assert.True(Math.Abs(later[MountAxis.Azimuth] - 0.4) > 0.01, "should not have arrived");
+    }
+
+    /// <summary>Port of Swift <c>aSlewThatNeverArrivesTimesOutAndStops</c>.</summary>
+    [Fact]
+    public async Task ASlewThatNeverArrivesTimesOutAndStops()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { SlewTimeout = 20 };
+        await rig.Connect();
+        rig.Mount.SetGotoSpeed(10);
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the timeout", () => c.State.Message?.StartsWith("The mount did not reach Deneb", StringComparison.Ordinal) == true);
+        Assert.Equal("The mount did not reach Deneb. Check nothing is in its way.", c.State.Message);
+        await WaitFor("the slew to end", () => !c.IsAutomating);
+        IReadOnlyDictionary<MountAxis, double> stoppedAt = (await c.AxisPositionsAsync())!;
+        rig.Clock.Advance(60);
+        IReadOnlyDictionary<MountAxis, double> later = (await c.AxisPositionsAsync())!;
+        Assert.Equal(stoppedAt[MountAxis.Azimuth], later[MountAxis.Azimuth]);
+        Assert.Equal(stoppedAt[MountAxis.Altitude], later[MountAxis.Altitude]);
+    }
+
+    // ---------------------------------------------------------------- Automation (review focus)
+
+    /// <summary>Automation without a connection says so and starts nothing.</summary>
+    [Fact]
+    public async Task AutomationWithoutAConnectionSaysSo()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await c.SetCalibration(TestCalibration());
+        foreach (Func<Task> start in new Func<Task>[]
+        {
+            () => c.Calibrate(),
+            () => c.Recenter(),
+            () => c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.1 }, "Vega"),
+        })
+        {
+            await c.SetKeepCentered(false);
+            await start();
+            Assert.Equal("The mount is not connected.", c.State.Message);
+            Assert.False(c.IsAutomating);
+        }
+        Assert.Null(await c.AxisPositionsAsync());
+        // Observe with no connection does nothing.
+        await c.SetKeepCentered(true);
+        await c.Observe(new StarFix(new Point2(400, 0), 960, 540));
+        rig.Clock.Advance(10);
+        await c.Observe(new StarFix(new Point2(400, 0), 960, 540));
+        Assert.False(c.IsAutomating);
+    }
+
+    /// <summary>Recentering needs a calibration that fits the lens.</summary>
+    [Fact]
+    public async Task RecenterNeedsAFittingCalibration()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Recenter();
+        await WaitFor("the recenter to fail", () => !c.IsAutomating);
+        Assert.Equal("Calibrate the mount first, so it knows which way to move.", c.State.Message);
+        var tele = TestCalibration() with { Lens = CameraLens.Telephoto };
+        await c.SetCalibration(tele);
+        await c.Recenter();
+        await WaitFor("the recenter to fail", () => !c.IsAutomating);
+        Assert.Equal("The lens changed since the mount was calibrated. Calibrate the mount again.", c.State.Message);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A star measurement that finds nothing at any point of a calibration ends it with "Lost the star" and nothing moving.</summary>
+    /// <param name="failAt">The 1-based measurement that finds nothing (7 is the first one of the closing recenter).</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public async Task AMissingStarAtAnyPointEndsTheCalibration(int failAt)
+    {
+        Rig? self = null;
+        await using var rig = new Rig(measure: async n => n == failAt ? null : await self!.Seen());
+        self = rig;
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("Lost the star. Move it back into view and try again.", c.State.Message);
+        Assert.True(rig.Measurements >= failAt);
+        Assert.Equal(failAt == 7, c.State.IsCalibrated);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A star measurement that throws ends the automation with its message and nothing moving.</summary>
+    /// <param name="failAt">The 1-based measurement that throws.</param>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(7)]
+    public async Task AThrowingMeasurementEndsTheCalibration(int failAt)
+    {
+        Rig? self = null;
+        await using var rig = new Rig(measure: async n => n == failAt ? throw new InvalidOperationException("The camera went away.") : await self!.Seen());
+        self = rig;
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("The camera went away.", c.State.Message);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A star offset that is not a finite number, or a zero-size frame, counts as no star: a clear message and no NaN pulse.</summary>
+    /// <param name="kind">nan, inf or zero (frame size).</param>
+    [Theory]
+    [InlineData("nan")]
+    [InlineData("inf")]
+    [InlineData("zero")]
+    public async Task AnInvalidStarFixCountsAsNoStar(string kind)
+    {
+        Rig? self = null;
+        StarFix Bad() => kind switch
+        {
+            "nan" => new StarFix(new Point2(double.NaN, 3), 960, 540),
+            "inf" => new StarFix(new Point2(double.PositiveInfinity, 3), 960, 540),
+            _ => new StarFix(new Point2(10, 3), 0, 0),
+        };
+        await using var rig = new Rig(measure: async n => n == 2 ? Bad() : await self!.Seen());
+        self = rig;
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("Lost the star. Move it back into view and try again.", c.State.Message);
+        await rig.AssertStill();
+        // Fed to Observe, an invalid fix does not start anything either.
+        await c.SetCalibration(TestCalibration());
+        await c.SetKeepCentered(true);
+        for (int i = 0; i < 4; i++)
+        {
+            await c.Observe(Bad(), recenterBeyond: 0.01);
+            rig.Clock.Advance(2);
+        }
+        Assert.False(c.IsAutomating);
+        Assert.Equal(0, rig.CheckedClock.Bad);
+    }
+
+    /// <summary>Axes that move the star the same way give Swift's message, no calibration and no NaN pulse.</summary>
+    [Fact]
+    public async Task ParallelResponsesAreRejected()
+    {
+        await using var rig = new Rig(altitudeAngle: 200);
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("The two axes moved the star in nearly the same direction. Check the star stays in view and try again.", c.State.Message);
+        Assert.Null(c.Calibration);
+        Assert.False(c.State.IsCalibrated);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A star that does not move when a motor runs gives Swift's message.</summary>
+    [Fact]
+    public async Task AStarThatDoesNotMoveIsReported()
+    {
+        await using var rig = new Rig(measure: _ => Task.FromResult<StarFix?>(new StarFix(new Point2(10, 10), 960, 540)));
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the calibration to end", () => !c.IsAutomating);
+        Assert.Equal("The star did not move when the azimuth motor ran. Is the mount powered and the clutch locked?", c.State.Message);
+        Assert.Equal(3, rig.Controller.Calls("MoveAsync"));
+        await rig.AssertStill();
+    }
+
+    /// <summary>A drop during a calibration cancels it: no motor running and state Reconnecting.</summary>
+    [Fact]
+    public async Task ADropDuringACalibrationLeavesNothingRunning()
+    {
+        Rig? self = null;
+        await using var rig = new Rig(measure: async n =>
+        {
+            if (n == 3)
+            {
+                self!.Mount.FailNextConnects(int.MaxValue);
+                await self.Mount.SimulateConnectionLossAsync();
+            }
+            return await self!.Seen();
+        });
+        self = rig;
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = 1e12 };
+        await rig.Connect();
+        await c.Calibrate();
+        await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting && !c.IsAutomating);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        Assert.Null(c.Calibration);
+        await rig.AssertStill();
+        Assert.Equal(MountConnectionKind.Reconnecting, c.State.Connection.Kind);
+    }
+
+    /// <summary>A drop during a goto cancels the slew: StopAll is asked for, no motor running and state Reconnecting.</summary>
+    [Fact]
+    public async Task ADropDuringAGotoLeavesNothingRunning()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { SlewTimeout = 1e9, ReconnectFor = 1e12 };
+        await rig.Connect();
+        rig.Mount.SetGotoSpeed(10);
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the slew to start", () => c.State.Activity == MountActivity.Slewing("Deneb"));
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting && !c.IsAutomating);
+        await WaitFor("the slew's stop-all", () => rig.Controller.Calls("StopAllAsync") >= 1);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        await rig.AssertStill();
+        Assert.Equal(MountConnectionKind.Reconnecting, c.State.Connection.Kind);
+    }
+
+    /// <summary>Stop during each automation, with a move in flight, ends with both axes stopped.</summary>
+    /// <param name="what">calibrate, recenter, search or slew.</param>
+    [Theory]
+    [InlineData("calibrate")]
+    [InlineData("recenter")]
+    [InlineData("search")]
+    [InlineData("slew")]
+    public async Task StopDuringAnAutomationStopsBothAxes(string what)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { SlewTimeout = 1e9 };
+        await rig.Connect();
+        if (what != "calibrate") await c.SetCalibration(TestCalibration());
+        TaskCompletionSource? gate = null;
+        switch (what)
+        {
+            case "calibrate":
+                gate = rig.Controller.ArmMoveGate(skip: 1);
+                await c.Calibrate();
+                break;
+            case "recenter":
+                rig.Field.Move(new Point2(-180, 90));
+                gate = rig.Controller.ArmMoveGate();
+                await c.Recenter();
+                break;
+            case "search":
+                await c.Observe(await rig.Seen());
+                rig.Field.Move(new Point2(-330, 330) - (await rig.Measure()).Offset);
+                gate = rig.Controller.ArmMoveGate();
+                await c.Recenter();
+                break;
+            default:
+                rig.Mount.SetGotoSpeed(10);
+                await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+                await WaitFor("the slew to start", () => c.State.Activity == MountActivity.Slewing("Deneb"));
+                break;
+        }
+        if (gate is not null) await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        int stops = rig.Controller.Calls("StopAsync:done");
+        await c.Stop();
+        Assert.False(c.IsAutomating);
+        Assert.Equal(MountActivity.Idle, c.State.Activity);
+        gate?.SetResult(); // the move in flight now reaches the mount; the cancelled pulse must stop it
+        if (gate is not null) await WaitFor("the pulse's stop", () => rig.Controller.Calls("StopAsync:done") > stops);
+        Assert.True(rig.Controller.Calls("StopAllAsync:done") >= 1);
+        await rig.AssertStill();
+        Assert.Equal(0, rig.Controller.Calls("StopAsync:cancellable"));
+        Assert.False(c.IsAutomating);
+    }
+
+    /// <summary>A jog overrides an automation, and an automation ends a jog.</summary>
+    [Fact]
+    public async Task JogAndAutomationOverrideEachOther()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9 };
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        rig.Field.Move(new Point2(-180, 90));
+        TaskCompletionSource gate = rig.Controller.ArmMoveGate();
+        await c.Recenter();
+        await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        await c.Jog(JogDirection.Left);
+        Assert.False(c.IsAutomating);
+        Assert.Equal(MountActivityKind.Jogging, c.State.Activity.Kind);
+        gate.SetResult();
+        await c.Recenter();
+        Assert.True(c.IsAutomating);
+        Assert.NotEqual(MountActivityKind.Jogging, c.State.Activity.Kind);
+        await WaitFor("the recenter", () => !c.IsAutomating);
+        // The endless jog ran in virtual time, so the star may be far away now: only the stops matter here.
+        Assert.True(rig.Controller.Calls("StopAsync:done") >= 1);
+        await rig.AssertStill();
+    }
+
+    /// <summary>A link drop invalidates jog moves still queued behind a slow command: they are never sent.</summary>
+    [Fact]
+    public async Task ADropInvalidatesQueuedJogMoves()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9, ReconnectFor = 1e12 };
+        await rig.Connect();
+        TaskCompletionSource gate = rig.Controller.ArmMoveGate();
+        await c.Jog(JogDirection.Right);
+        await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        await c.Jog(JogDirection.Up); // queues "stop azimuth" and "move altitude" behind the slow move
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting);
+        gate.SetResult();
+        await WaitFor("the queued stop", () => rig.Controller.Calls("StopAsync") >= 1);
+        await Settle(null, 20);
+        Assert.Equal(1, rig.Controller.Calls("MoveAsync"));
+        await rig.AssertStill();
     }
 }

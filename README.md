@@ -11,7 +11,7 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 
 ### Windows (in progress)
 
-A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core (`CollimationBuddy.Core`) is ported from Swift and tested against parity fixtures; there is no app yet.
+A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures; there is no app yet.
 
 ## Supported cameras
 

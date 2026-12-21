@@ -1201,6 +1201,7 @@ func export(to root: URL) async throws {
     try exportSky(to: root)
     try exportAux(to: root)
     try await exportSim(to: root)
+    try await exportAuxAutomation(to: root)
     try removeStaleFixtures(in: root)
 }
 

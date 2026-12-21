@@ -1,0 +1,17 @@
+{
+  "height" : 540,
+  "id" : "no-rings",
+  "kind" : "search",
+  "nearEdge" : true,
+  "offsetX" : 470,
+  "offsetY" : 260,
+  "places" : [
+    [
+      588.1295957263962,
+      325.3482869975809
+    ]
+  ],
+  "rings" : 0,
+  "step" : 100,
+  "width" : 960
+}

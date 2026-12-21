@@ -2,7 +2,7 @@
 // Purpose:
 //   Jogging, mount calibration state, connection, heartbeat and reconnection on top of an
 //   IMountController (port of the first half of MountCoordinator.swift), plus StarFix. The automation
-//   (calibrate, recenter, keep-centered loop, star search, slew) is added by a second partial file.
+//   (calibrate, recenter, keep-centered loop, star search, slew) is in MountCoordinator.Automation.cs.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -50,6 +50,14 @@ public record struct StarFix(Point2 Offset, int FrameWidth, int FrameHeight)
 /// <see cref="Log"/> and <see cref="Tuning"/> are immutable snapshots and may be read from any thread.
 /// </para>
 /// <para>
+/// Callers await the returned tasks or let them run (fire and forget); they never block on them. A
+/// <c>.Wait()</c> or <c>.Result</c> on the UI thread deadlocks when the coordinator runs on the UI scheduler.
+/// The returned tasks never fault, except that methods which call the optics delegate
+/// (<see cref="RefreshCalibrationState"/>, <see cref="SetCalibration"/>, <see cref="ClearCalibration"/>,
+/// <see cref="TransformCalibration"/>) fault their task when it throws; inside an automation an optics
+/// failure becomes <see cref="MountState.Message"/>.
+/// </para>
+/// <para>
 /// Background tasks (log and connection-lost readers, heartbeat, reconnect, jog watchdog, jog commands) never
 /// throw out: controller errors become <see cref="MountState.Message"/> or the connection state, using
 /// <see cref="Exception.Message"/> where Swift uses <c>localizedDescription</c>. They hold the coordinator
@@ -71,55 +79,55 @@ public sealed partial class MountCoordinator
         /// <summary>Backing store of <see cref="ReconnectDelays"/>: a read-only wrapper around a private copy.</summary>
         private readonly IReadOnlyList<double> reconnectDelays = Array.AsReadOnly(new double[] { 1, 2, 4, 8, 10 });
 
-        /// <summary>Wait after a move before measuring (mount settling, frames in the pipeline), seconds. Default 0.5.</summary>
+        /// <summary>Wait after a move before measuring (mount settling, frames in the pipeline), seconds; 0 or more, finite. Default 0.5.</summary>
         public double Settle { get; init; } = 0.5;
 
-        /// <summary>A jog stops unless refreshed within this time, seconds. Default 0.75.</summary>
+        /// <summary>A jog stops unless refreshed within this time, seconds; more than 0. Default 0.75.</summary>
         public double JogTimeout { get; init; } = 0.75;
 
-        /// <summary>Rate used to calibrate (and the fastest rate used to recenter), 1 to 9. Default 3.</summary>
+        /// <summary>Rate used to calibrate (and the fastest rate used to recenter); 1 to 9. Default 3.</summary>
         public int CalibrationRate { get; init; } = 3;
 
-        /// <summary>Star movement to aim for when calibrating each axis, as a fraction of the frame. Default 0.12.</summary>
+        /// <summary>Star movement to aim for when calibrating each axis, as a fraction of the frame; 0 to 1. Default 0.12.</summary>
         public double CalibrationMove { get; init; } = 0.12;
 
-        /// <summary>Centered when within this fraction of the frame's shorter side. Default 0.04.</summary>
+        /// <summary>Centered when within this fraction of the frame's shorter side; 0 to 1. Default 0.04.</summary>
         public double CenteredTolerance { get; init; } = 0.04;
 
-        /// <summary>Keep-centered recenters after the star stays beyond this fraction for <see cref="DriftHold"/> s. Default 0.12.</summary>
+        /// <summary>Keep-centered recenters after the star stays beyond this fraction for <see cref="DriftHold"/> s; 0 to 1. Default 0.12.</summary>
         public double DriftThreshold { get; init; } = 0.12;
 
-        /// <summary>How long a drift must last before keep-centered recenters, seconds. Default 1.5.</summary>
+        /// <summary>How long a drift must last before keep-centered recenters, seconds; 0 or more. Default 1.5.</summary>
         public double DriftHold { get; init; } = 1.5;
 
-        /// <summary>Most recentering moves before giving up. Default 10.</summary>
+        /// <summary>Most recentering moves before giving up; 1 or more (0 or less fails every recenter at once). Default 10.</summary>
         public int MaxIterations { get; init; } = 10;
 
         /// <summary>
         /// Finding a lost star: keep-centered (and recentering while collimating) start a search when the star was
-        /// last seen beyond this fraction toward an edge and has been gone for <see cref="SearchAfter"/> s. Default 0.5.
+        /// last seen beyond this fraction toward an edge and has been gone for <see cref="SearchAfter"/> s; 0 to 1. Default 0.5.
         /// </summary>
         public double SearchEdge { get; init; } = 0.5;
 
-        /// <summary>How long a star that left by an edge must stay gone before a search, seconds. Default 3.</summary>
+        /// <summary>How long a star that left by an edge must stay gone before a search, seconds; 0 or more. Default 3.</summary>
         public double SearchAfter { get; init; } = 3.0;
 
-        /// <summary>Spacing of the places tried, as a fraction of the frame's shorter side (overlapping views). Default 0.6.</summary>
+        /// <summary>Spacing of the places tried, as a fraction of the frame's shorter side (overlapping views); more than 0. Default 0.6.</summary>
         public double SearchStep { get; init; } = 0.6;
 
-        /// <summary>Square rings tried around the first guess: 2 rings = 24 places. Default 2.</summary>
+        /// <summary>Square rings tried around the first guess: 2 rings = 24 places; 0 to about 10 (the places grow as (2r+1) squared). Default 2.</summary>
         public int SearchRings { get; init; } = 2;
 
-        /// <summary>A slew to a star gives up (and stops) after this long, seconds. Default 180.</summary>
+        /// <summary>A slew to a star gives up (and stops) after this long, seconds; more than 0. Default 180.</summary>
         public double SlewTimeout { get; init; } = 180;
 
-        /// <summary>Seconds between heartbeat pings while idle (detects a silent WiFi drop); null = none. Default 3.</summary>
+        /// <summary>Seconds between heartbeat pings while idle (detects a silent WiFi drop); more than 0, or null for none. Default 3.</summary>
         public double? Heartbeat { get; init; } = 3;
 
-        /// <summary>Missed heartbeats in a row that count as a lost connection. Default 2.</summary>
+        /// <summary>Missed heartbeats in a row that count as a lost connection; 1 or more. Default 2.</summary>
         public int MissedHeartbeats { get; init; } = 2;
 
-        /// <summary>Waits between reconnection attempts in seconds (the last one repeats; empty means 2). Copied on set.</summary>
+        /// <summary>Waits between reconnection attempts in seconds, each more than 0 (the last one repeats; empty means 2). Copied on set.</summary>
         /// <exception cref="ArgumentNullException">When set to null.</exception>
         public IReadOnlyList<double> ReconnectDelays
         {
@@ -127,7 +135,7 @@ public sealed partial class MountCoordinator
             init => reconnectDelays = Array.AsReadOnly((value ?? throw new ArgumentNullException(nameof(value))).ToArray());
         }
 
-        /// <summary>Give up reconnecting after this long, seconds. Default 300.</summary>
+        /// <summary>Give up reconnecting after this long, seconds; 0 or more. Default 300.</summary>
         public double ReconnectFor { get; init; } = 300;
     }
 
@@ -217,9 +225,13 @@ public sealed partial class MountCoordinator
     private Task? jogCommands;
 
     /// <summary>When keep-centered first saw the star beyond the drift threshold (clock time), or null.</summary>
-#pragma warning disable CS0414 // Read by the automation half (Task 6: observe); reset here by SetKeepCentered.
     private double? driftSince;
-#pragma warning restore CS0414
+
+    /// <summary>
+    /// Counts link drops, connects and disconnects (not in Swift): a jog move queued in an older epoch is not
+    /// sent. Stops are always sent.
+    /// </summary>
+    private int jogEpoch;
 
     /// <summary>The last log id used; ids increment from 1.</summary>
     private int logCounter;
@@ -287,9 +299,6 @@ public sealed partial class MountCoordinator
     /// <summary>The serial context all state is touched on (for tests and the app).</summary>
     internal TaskScheduler Scheduler => scheduler;
 
-    /// <summary>The star measurement, for the automation half.</summary>
-    internal Func<Task<StarFix?>> MeasureStar => measureStar;
-
     #endregion
 
     #region Connection
@@ -315,6 +324,7 @@ public sealed partial class MountCoordinator
     public Task DisconnectAsync() => OnScheduler(() =>
     {
         session++;
+        jogEpoch++;
         return TearDownAsync();
     });
 
@@ -339,6 +349,7 @@ public sealed partial class MountCoordinator
     private async Task ConnectCoreAsync(IMountController c, bool simulated, bool stopTracking)
     {
         int mine = ++session;
+        jogEpoch++;
         await TearDownAsync();
         if (session != mine) return; // a newer connect or disconnect owns the coordinator now
         controller = c;
@@ -404,7 +415,7 @@ public sealed partial class MountCoordinator
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            // Only an OnChange-free failure could land here; a background task must not throw out.
+            // Unreachable in practice; guard so that the teardown task never faults.
         }
     }
 
@@ -580,6 +591,7 @@ public sealed partial class MountCoordinator
         CancelActivity();
         Cancel(ref jogWatchdogCancel);
         jogMove = null;
+        jogEpoch++; // jog moves still queued behind a slow command are not sent over the new link
         Mutate(s => s with { Activity = MountActivity.Idle });
         Mutate(s => s with { KeepCentered = false });
         Cancel(ref heartbeatCancel);
@@ -809,7 +821,7 @@ public sealed partial class MountCoordinator
     {
         IMountController? c = controller;
         if (c is null) return;
-        jogCommands = SendAfterAsync(jogCommands, c, axis, direction, rate, session);
+        jogCommands = SendAfterAsync(jogCommands, c, axis, direction, rate, jogEpoch);
     }
 
     /// <summary>One chained jog command: waits for the previous one, then moves or stops. Never throws.</summary>
@@ -818,7 +830,7 @@ public sealed partial class MountCoordinator
     /// <param name="axis">The axis.</param>
     /// <param name="direction">The direction, or null to stop.</param>
     /// <param name="rate">The rate; 0 stops.</param>
-    /// <param name="sentIn">The session the command was sent in.</param>
+    /// <param name="sentIn">The jog epoch the command was sent in.</param>
     /// <returns>A task that never faults.</returns>
     private async Task SendAfterAsync(Task? previous, IMountController c, MountAxis axis, MoveDirection? direction, int rate, int sentIn)
     {
@@ -829,7 +841,7 @@ public sealed partial class MountCoordinator
             {
                 if (direction is MoveDirection d && rate > 0)
                 {
-                    if (session != sentIn) return; // deviation: no move after a disconnect or a newer connect began
+                    if (jogEpoch != sentIn) return; // deviation: no move after a drop, a disconnect or a newer connect
                     await c.MoveAsync(axis, d, rate, CancellationToken.None);
                 }
                 else
