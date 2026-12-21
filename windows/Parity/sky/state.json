@@ -1,0 +1,52 @@
+{
+  "defaults" : {
+    "directionsConfirmed" : false,
+    "maxAltitude" : 70,
+    "minAltitude" : 20,
+    "suggestions" : [
+
+    ],
+    "syncedStars" : [
+
+    ]
+  },
+  "full" : {
+    "directionsConfirmed" : true,
+    "location" : {
+      "latitude" : 51.5,
+      "longitude" : -0.1
+    },
+    "locationProblem" : "Not found yet.",
+    "maxAltitude" : 65,
+    "message" : "Synced on Vega.",
+    "minAltitude" : 25,
+    "modelProblem" : "Check the mount.",
+    "suggestions" : [
+      {
+        "constellation" : "Cassiopeia",
+        "magnitude" : 2.2,
+        "name" : "Schedar",
+        "position" : {
+          "altitude" : 69.0381322452394,
+          "azimuth" : 298.08600918827216
+        }
+      },
+      {
+        "constellation" : "Auriga",
+        "magnitude" : 0.1,
+        "name" : "Capella",
+        "position" : {
+          "altitude" : 67.11536812244341,
+          "azimuth" : 90.3125953175424
+        }
+      }
+    ],
+    "sunAltitude" : -12.5,
+    "syncedStars" : [
+      "Vega",
+      "Capella"
+    ]
+  },
+  "id" : "state",
+  "kind" : "state"
+}

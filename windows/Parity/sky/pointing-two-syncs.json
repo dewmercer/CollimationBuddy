@@ -1,0 +1,118 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "altitudeTurns" : 0.9444444444444444,
+      "azimuth" : 120,
+      "azimuthTurns" : 0.00944444444444446
+    },
+    {
+      "altitude" : 45,
+      "altitudeTurns" : 0.9583333333333334,
+      "azimuth" : 200,
+      "azimuthTurns" : 0.7872222222222222
+    },
+    {
+      "altitude" : 0,
+      "altitudeTurns" : 0.8333333333333334,
+      "azimuth" : 0,
+      "azimuthTurns" : 0.3427777777777778
+    },
+    {
+      "altitude" : 89,
+      "altitudeTurns" : 0.08055555555555556,
+      "azimuth" : 359.5,
+      "azimuthTurns" : 0.3441666666666667
+    },
+    {
+      "altitude" : -5,
+      "altitudeTurns" : 0.8194444444444444,
+      "azimuth" : 10,
+      "azimuthTurns" : 0.315
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+    false,
+    true
+  ],
+  "id" : "two-syncs",
+  "kind" : "pointing",
+  "states" : [
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 0,
+          "azimuthAxis" : 193.4,
+          "name" : "Vega",
+          "sky" : {
+            "altitude" : 60,
+            "azimuth" : 290
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 0,
+          "azimuthAxis" : 193.4,
+          "name" : "Vega",
+          "sky" : {
+            "altitude" : 60,
+            "azimuth" : 290
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 83.4,
+          "name" : "Capella",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 40
+          }
+        }
+      ]
+    }
+  ],
+  "syncs" : [
+    {
+      "altitudeAxis" : 0,
+      "azimuthAxis" : 193.4,
+      "name" : "Vega",
+      "sky" : {
+        "altitude" : 60,
+        "azimuth" : 290
+      }
+    },
+    {
+      "altitudeAxis" : 330,
+      "azimuthAxis" : 83.4,
+      "name" : "Capella",
+      "sky" : {
+        "altitude" : 30,
+        "azimuth" : 40
+      }
+    }
+  ],
+  "usable" : [
+    true,
+    true
+  ]
+}

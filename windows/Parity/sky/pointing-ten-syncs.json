@@ -1,0 +1,711 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "altitudeTurns" : 0.9444444444444444,
+      "azimuth" : 120,
+      "azimuthTurns" : 0.17611111111111113
+    },
+    {
+      "altitude" : 45,
+      "altitudeTurns" : 0.9583333333333334,
+      "azimuth" : 200,
+      "azimuthTurns" : 0.3983333333333334
+    },
+    {
+      "altitude" : 0,
+      "altitudeTurns" : 0.8333333333333334,
+      "azimuth" : 0,
+      "azimuthTurns" : 0.8427777777777777
+    },
+    {
+      "altitude" : 89,
+      "altitudeTurns" : 0.08055555555555556,
+      "azimuth" : 359.5,
+      "azimuthTurns" : 0.8413888888888889
+    },
+    {
+      "altitude" : -5,
+      "altitudeTurns" : 0.8194444444444444,
+      "azimuth" : 10,
+      "azimuthTurns" : 0.8705555555555555
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "id" : "ten-syncs",
+  "kind" : "pointing",
+  "states" : [
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        },
+        {
+          "altitudeAxis" : 345,
+          "azimuthAxis" : 333.4,
+          "name" : "S5",
+          "sky" : {
+            "altitude" : 45,
+            "azimuth" : 150
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        },
+        {
+          "altitudeAxis" : 345,
+          "azimuthAxis" : 333.4,
+          "name" : "S5",
+          "sky" : {
+            "altitude" : 45,
+            "azimuth" : 150
+          }
+        },
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 303.4,
+          "name" : "S6",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 180
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 320,
+          "azimuthAxis" : 123.4,
+          "name" : "S0",
+          "sky" : {
+            "altitude" : 20,
+            "azimuth" : 0
+          }
+        },
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        },
+        {
+          "altitudeAxis" : 345,
+          "azimuthAxis" : 333.4,
+          "name" : "S5",
+          "sky" : {
+            "altitude" : 45,
+            "azimuth" : 150
+          }
+        },
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 303.4,
+          "name" : "S6",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 180
+          }
+        },
+        {
+          "altitudeAxis" : 355,
+          "azimuthAxis" : 273.4,
+          "name" : "S7",
+          "sky" : {
+            "altitude" : 55,
+            "azimuth" : 210
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : -1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 325,
+          "azimuthAxis" : 93.4,
+          "name" : "S1",
+          "sky" : {
+            "altitude" : 25,
+            "azimuth" : 30
+          }
+        },
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        },
+        {
+          "altitudeAxis" : 345,
+          "azimuthAxis" : 333.4,
+          "name" : "S5",
+          "sky" : {
+            "altitude" : 45,
+            "azimuth" : 150
+          }
+        },
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 303.4,
+          "name" : "S6",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 180
+          }
+        },
+        {
+          "altitudeAxis" : 355,
+          "azimuthAxis" : 273.4,
+          "name" : "S7",
+          "sky" : {
+            "altitude" : 55,
+            "azimuth" : 210
+          }
+        },
+        {
+          "altitudeAxis" : 0,
+          "azimuthAxis" : 243.4,
+          "name" : "S8",
+          "sky" : {
+            "altitude" : 60,
+            "azimuth" : 240
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : true,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 330,
+          "azimuthAxis" : 63.400000000000006,
+          "name" : "S2",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 60
+          }
+        },
+        {
+          "altitudeAxis" : 335,
+          "azimuthAxis" : 33.400000000000006,
+          "name" : "S3",
+          "sky" : {
+            "altitude" : 35,
+            "azimuth" : 90
+          }
+        },
+        {
+          "altitudeAxis" : 340,
+          "azimuthAxis" : 3.4000000000000057,
+          "name" : "S4",
+          "sky" : {
+            "altitude" : 40,
+            "azimuth" : 120
+          }
+        },
+        {
+          "altitudeAxis" : 345,
+          "azimuthAxis" : 333.4,
+          "name" : "S5",
+          "sky" : {
+            "altitude" : 45,
+            "azimuth" : 150
+          }
+        },
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 303.4,
+          "name" : "S6",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 180
+          }
+        },
+        {
+          "altitudeAxis" : 355,
+          "azimuthAxis" : 273.4,
+          "name" : "S7",
+          "sky" : {
+            "altitude" : 55,
+            "azimuth" : 210
+          }
+        },
+        {
+          "altitudeAxis" : 0,
+          "azimuthAxis" : 243.4,
+          "name" : "S8",
+          "sky" : {
+            "altitude" : 60,
+            "azimuth" : 240
+          }
+        },
+        {
+          "altitudeAxis" : 5,
+          "azimuthAxis" : 213.4,
+          "name" : "S9",
+          "sky" : {
+            "altitude" : 65,
+            "azimuth" : 270
+          }
+        }
+      ]
+    }
+  ],
+  "syncs" : [
+    {
+      "altitudeAxis" : 320,
+      "azimuthAxis" : 123.4,
+      "name" : "S0",
+      "sky" : {
+        "altitude" : 20,
+        "azimuth" : 0
+      }
+    },
+    {
+      "altitudeAxis" : 325,
+      "azimuthAxis" : 93.4,
+      "name" : "S1",
+      "sky" : {
+        "altitude" : 25,
+        "azimuth" : 30
+      }
+    },
+    {
+      "altitudeAxis" : 330,
+      "azimuthAxis" : 63.400000000000006,
+      "name" : "S2",
+      "sky" : {
+        "altitude" : 30,
+        "azimuth" : 60
+      }
+    },
+    {
+      "altitudeAxis" : 335,
+      "azimuthAxis" : 33.400000000000006,
+      "name" : "S3",
+      "sky" : {
+        "altitude" : 35,
+        "azimuth" : 90
+      }
+    },
+    {
+      "altitudeAxis" : 340,
+      "azimuthAxis" : 3.4000000000000057,
+      "name" : "S4",
+      "sky" : {
+        "altitude" : 40,
+        "azimuth" : 120
+      }
+    },
+    {
+      "altitudeAxis" : 345,
+      "azimuthAxis" : 333.4,
+      "name" : "S5",
+      "sky" : {
+        "altitude" : 45,
+        "azimuth" : 150
+      }
+    },
+    {
+      "altitudeAxis" : 350,
+      "azimuthAxis" : 303.4,
+      "name" : "S6",
+      "sky" : {
+        "altitude" : 50,
+        "azimuth" : 180
+      }
+    },
+    {
+      "altitudeAxis" : 355,
+      "azimuthAxis" : 273.4,
+      "name" : "S7",
+      "sky" : {
+        "altitude" : 55,
+        "azimuth" : 210
+      }
+    },
+    {
+      "altitudeAxis" : 0,
+      "azimuthAxis" : 243.4,
+      "name" : "S8",
+      "sky" : {
+        "altitude" : 60,
+        "azimuth" : 240
+      }
+    },
+    {
+      "altitudeAxis" : 5,
+      "azimuthAxis" : 213.4,
+      "name" : "S9",
+      "sky" : {
+        "altitude" : 65,
+        "azimuth" : 270
+      }
+    }
+  ],
+  "usable" : [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ]
+}

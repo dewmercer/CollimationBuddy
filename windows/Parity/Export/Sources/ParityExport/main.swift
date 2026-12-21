@@ -1199,6 +1199,7 @@ func export(to root: URL) async throws {
     try exportProfiles(to: root)
     try exportRecording(to: root)
     try await exportStarRender(to: root)
+    try exportSky(to: root)
 }
 
 let args = CommandLine.arguments

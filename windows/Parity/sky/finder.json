@@ -1,0 +1,1480 @@
+{
+  "cases" : [
+    {
+      "date" : 818287200,
+      "id" : "london-dec",
+      "latitude" : 51.5,
+      "limit" : 12,
+      "longitude" : -0.1,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 69.0381322452394,
+            "azimuth" : 298.08600918827216
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 67.11536812244341,
+            "azimuth" : 90.3125953175424
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 64.90698369894248,
+            "azimuth" : 304.91475679063353
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Mirach",
+          "position" : {
+            "altitude" : 64.73251711845481,
+            "azimuth" : 242.37482727572848
+          }
+        },
+        {
+          "constellation" : "Aries",
+          "magnitude" : 2,
+          "name" : "Hamal",
+          "position" : {
+            "altitude" : 60.24713708112614,
+            "azimuth" : 205.38185355694972
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 1.9,
+          "name" : "Menkalinan",
+          "position" : {
+            "altitude" : 59.964042048700215,
+            "azimuth" : 84.65982703486644
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 1.7,
+          "name" : "Elnath",
+          "position" : {
+            "altitude" : 54.57700503917501,
+            "azimuth" : 116.05231892305588
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2,
+          "name" : "Polaris",
+          "note" : "Barely moves, so it stays put even without tracking.",
+          "position" : {
+            "altitude" : 52.13778134483509,
+            "azimuth" : 0.021676815385030725
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Alpheratz",
+          "position" : {
+            "altitude" : 51.142272434863685,
+            "azimuth" : 251.9836848422833
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 0.9,
+          "name" : "Aldebaran",
+          "position" : {
+            "altitude" : 50.29340879256392,
+            "azimuth" : 142.80630823744244
+          }
+        },
+        {
+          "constellation" : "Cepheus",
+          "magnitude" : 2.5,
+          "name" : "Alderamin",
+          "position" : {
+            "altitude" : 45.771940173245845,
+            "azimuth" : 319.0359162878217
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2.5,
+          "name" : "Menkar",
+          "position" : {
+            "altitude" : 42.71186199882026,
+            "azimuth" : 179.56032752028995
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "london-all",
+      "latitude" : 51.5,
+      "limit" : 100,
+      "longitude" : -0.1,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 69.0381322452394,
+            "azimuth" : 298.08600918827216
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 67.11536812244341,
+            "azimuth" : 90.3125953175424
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 64.90698369894248,
+            "azimuth" : 304.91475679063353
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Mirach",
+          "position" : {
+            "altitude" : 64.73251711845481,
+            "azimuth" : 242.37482727572848
+          }
+        },
+        {
+          "constellation" : "Aries",
+          "magnitude" : 2,
+          "name" : "Hamal",
+          "position" : {
+            "altitude" : 60.24713708112614,
+            "azimuth" : 205.38185355694972
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 1.9,
+          "name" : "Menkalinan",
+          "position" : {
+            "altitude" : 59.964042048700215,
+            "azimuth" : 84.65982703486644
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 1.7,
+          "name" : "Elnath",
+          "position" : {
+            "altitude" : 54.57700503917501,
+            "azimuth" : 116.05231892305588
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2,
+          "name" : "Polaris",
+          "note" : "Barely moves, so it stays put even without tracking.",
+          "position" : {
+            "altitude" : 52.13778134483509,
+            "azimuth" : 0.021676815385030725
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Alpheratz",
+          "position" : {
+            "altitude" : 51.142272434863685,
+            "azimuth" : 251.9836848422833
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 0.9,
+          "name" : "Aldebaran",
+          "position" : {
+            "altitude" : 50.29340879256392,
+            "azimuth" : 142.80630823744244
+          }
+        },
+        {
+          "constellation" : "Cepheus",
+          "magnitude" : 2.5,
+          "name" : "Alderamin",
+          "position" : {
+            "altitude" : 45.771940173245845,
+            "azimuth" : 319.0359162878217
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2.5,
+          "name" : "Menkar",
+          "position" : {
+            "altitude" : 42.71186199882026,
+            "azimuth" : 179.56032752028995
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.4,
+          "name" : "Scheat",
+          "position" : {
+            "altitude" : 40.55709624000858,
+            "azimuth" : 265.67659831849073
+          }
+        },
+        {
+          "constellation" : "Orion",
+          "magnitude" : 1.6,
+          "name" : "Bellatrix",
+          "position" : {
+            "altitude" : 35.97327051127151,
+            "azimuth" : 133.74791551504472
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2.1,
+          "name" : "Kochab",
+          "position" : {
+            "altitude" : 35.584675853371515,
+            "azimuth" : 0.9910878084801897
+          }
+        },
+        {
+          "constellation" : "Orion",
+          "magnitude" : 0.5,
+          "name" : "Betelgeuse",
+          "position" : {
+            "altitude" : 33.27456134300202,
+            "azimuth" : 125.20393887437821
+          }
+        },
+        {
+          "constellation" : "Gemini",
+          "magnitude" : 1.1,
+          "name" : "Pollux",
+          "position" : {
+            "altitude" : 33.023713341787904,
+            "azimuth" : 85.31674814954856
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Dubhe",
+          "position" : {
+            "altitude" : 32.51402960536403,
+            "azimuth" : 28.98180104143449
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 1.3,
+          "name" : "Deneb",
+          "position" : {
+            "altitude" : 31.281257631521566,
+            "azimuth" : 305.06187594528325
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.5,
+          "name" : "Markab",
+          "position" : {
+            "altitude" : 31.0724971290246,
+            "azimuth" : 254.9085007903737
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 2.4,
+          "name" : "Merak",
+          "position" : {
+            "altitude" : 28.472736200026237,
+            "azimuth" : 33.086962827301605
+          }
+        },
+        {
+          "constellation" : "Orion",
+          "magnitude" : 1.7,
+          "name" : "Alnilam",
+          "position" : {
+            "altitude" : 27.991868757334373,
+            "azimuth" : 134.82975782946374
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 2.2,
+          "name" : "Sadr",
+          "position" : {
+            "altitude" : 25.242242236047428,
+            "azimuth" : 303.8918002261766
+          }
+        },
+        {
+          "constellation" : "Orion",
+          "magnitude" : 0.1,
+          "name" : "Rigel",
+          "position" : {
+            "altitude" : 23.82972932881643,
+            "azimuth" : 143.497247730156
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Alioth",
+          "position" : {
+            "altitude" : 20.538544664634454,
+            "azimuth" : 18.426181663913834
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "london-high",
+      "latitude" : 51.5,
+      "limit" : 50,
+      "longitude" : -0.1,
+      "maxAltitude" : 70,
+      "minAltitude" : 50,
+      "suggestions" : [
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 69.0381322452394,
+            "azimuth" : 298.08600918827216
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 67.11536812244341,
+            "azimuth" : 90.3125953175424
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 64.90698369894248,
+            "azimuth" : 304.91475679063353
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Mirach",
+          "position" : {
+            "altitude" : 64.73251711845481,
+            "azimuth" : 242.37482727572848
+          }
+        },
+        {
+          "constellation" : "Aries",
+          "magnitude" : 2,
+          "name" : "Hamal",
+          "position" : {
+            "altitude" : 60.24713708112614,
+            "azimuth" : 205.38185355694972
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 1.9,
+          "name" : "Menkalinan",
+          "position" : {
+            "altitude" : 59.964042048700215,
+            "azimuth" : 84.65982703486644
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 1.7,
+          "name" : "Elnath",
+          "position" : {
+            "altitude" : 54.57700503917501,
+            "azimuth" : 116.05231892305588
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2,
+          "name" : "Polaris",
+          "note" : "Barely moves, so it stays put even without tracking.",
+          "position" : {
+            "altitude" : 52.13778134483509,
+            "azimuth" : 0.021676815385030725
+          }
+        },
+        {
+          "constellation" : "Andromeda",
+          "magnitude" : 2.1,
+          "name" : "Alpheratz",
+          "position" : {
+            "altitude" : 51.142272434863685,
+            "azimuth" : 251.9836848422833
+          }
+        },
+        {
+          "constellation" : "Taurus",
+          "magnitude" : 0.9,
+          "name" : "Aldebaran",
+          "position" : {
+            "altitude" : 50.29340879256392,
+            "azimuth" : 142.80630823744244
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "london-limit3",
+      "latitude" : 51.5,
+      "limit" : 3,
+      "longitude" : -0.1,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 69.0381322452394,
+            "azimuth" : 298.08600918827216
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 67.11536812244341,
+            "azimuth" : 90.3125953175424
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 64.90698369894248,
+            "azimuth" : 304.91475679063353
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "london-limit0",
+      "latitude" : 51.5,
+      "limit" : 0,
+      "longitude" : -0.1,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+
+      ]
+    },
+    {
+      "date" : 740664000,
+      "id" : "sydney-jun",
+      "latitude" : -33.87,
+      "limit" : 12,
+      "longitude" : 151.21,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.4,
+          "name" : "Sabik",
+          "position" : {
+            "altitude" : 66.53971080295169,
+            "azimuth" : 43.53394871429848
+          }
+        },
+        {
+          "constellation" : "Libra",
+          "magnitude" : 2.6,
+          "name" : "Zubeneschamali",
+          "position" : {
+            "altitude" : 63.30903605722614,
+            "azimuth" : 333.3144734295335
+          }
+        },
+        {
+          "constellation" : "Centaurus",
+          "magnitude" : 0.6,
+          "name" : "Hadar",
+          "position" : {
+            "altitude" : 57.06993530489237,
+            "azimuth" : 206.9255904433955
+          }
+        },
+        {
+          "constellation" : "Sagittarius",
+          "magnitude" : 2.1,
+          "name" : "Nunki",
+          "position" : {
+            "altitude" : 52.46713741792784,
+            "azimuth" : 90.07140236802503
+          }
+        },
+        {
+          "constellation" : "Crux",
+          "magnitude" : 1.3,
+          "name" : "Mimosa",
+          "position" : {
+            "altitude" : 49.04789911974099,
+            "azimuth" : 215.4145915485265
+          }
+        },
+        {
+          "constellation" : "Serpens",
+          "magnitude" : 2.6,
+          "name" : "Unukalhai",
+          "position" : {
+            "altitude" : 49.51469246912191,
+            "azimuth" : 352.30622626065724
+          }
+        },
+        {
+          "constellation" : "Virgo",
+          "magnitude" : 1,
+          "name" : "Spica",
+          "position" : {
+            "altitude" : 47.320837496247506,
+            "azimuth" : 292.3246377251578
+          }
+        },
+        {
+          "constellation" : "Pavo",
+          "magnitude" : 1.9,
+          "name" : "Peacock",
+          "position" : {
+            "altitude" : 40.92334961718371,
+            "azimuth" : 138.55962484494427
+          }
+        },
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.1,
+          "name" : "Rasalhague",
+          "position" : {
+            "altitude" : 38.851728737477075,
+            "azimuth" : 28.82604996570138
+          }
+        },
+        {
+          "constellation" : "Hercules",
+          "magnitude" : 2.8,
+          "name" : "Kornephoros",
+          "position" : {
+            "altitude" : 34.378304849823955,
+            "azimuth" : 7.256331368357648
+          }
+        },
+        {
+          "constellation" : "Boötes",
+          "magnitude" : -0.1,
+          "name" : "Arcturus",
+          "position" : {
+            "altitude" : 31.090566017324818,
+            "azimuth" : 329.730768821534
+          }
+        },
+        {
+          "constellation" : "Corona Borealis",
+          "magnitude" : 2.2,
+          "name" : "Alphecca",
+          "position" : {
+            "altitude" : 29.1136217138105,
+            "azimuth" : 352.37218221693513
+          }
+        }
+      ]
+    },
+    {
+      "date" : 732596760,
+      "id" : "equator",
+      "latitude" : 0,
+      "limit" : 12,
+      "longitude" : 0,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Boötes",
+          "magnitude" : -0.1,
+          "name" : "Arcturus",
+          "position" : {
+            "altitude" : 68.35588534859134,
+            "azimuth" : 332.3238489739907
+          }
+        },
+        {
+          "constellation" : "Boötes",
+          "magnitude" : 2.7,
+          "name" : "Muphrid",
+          "position" : {
+            "altitude" : 66.09613209662086,
+            "azimuth" : 320.70007253455503
+          }
+        },
+        {
+          "constellation" : "Virgo",
+          "magnitude" : 1,
+          "name" : "Spica",
+          "position" : {
+            "altitude" : 64.4989226327179,
+            "azimuth" : 242.96895149341356
+          }
+        },
+        {
+          "constellation" : "Corona Borealis",
+          "magnitude" : 2.2,
+          "name" : "Alphecca",
+          "position" : {
+            "altitude" : 61.91507204698615,
+            "azimuth" : 17.82731990090458
+          }
+        },
+        {
+          "constellation" : "Virgo",
+          "magnitude" : 2.8,
+          "name" : "Vindemiatrix",
+          "position" : {
+            "altitude" : 59.40656896862474,
+            "azimuth" : 291.65756111340625
+          }
+        },
+        {
+          "constellation" : "Hercules",
+          "magnitude" : 2.8,
+          "name" : "Kornephoros",
+          "position" : {
+            "altitude" : 58.85084907013791,
+            "azimuth" : 45.0576715733563
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1,
+          "name" : "Antares",
+          "position" : {
+            "altitude" : 55.44168303402854,
+            "azimuth" : 141.8056593261937
+          }
+        },
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.4,
+          "name" : "Sabik",
+          "position" : {
+            "altitude" : 53.56983043648993,
+            "azimuth" : 117.19689104289263
+          }
+        },
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.1,
+          "name" : "Rasalhague",
+          "position" : {
+            "altitude" : 49.00757603893173,
+            "azimuth" : 70.66771748975938
+          }
+        },
+        {
+          "constellation" : "Leo",
+          "magnitude" : 2.1,
+          "name" : "Denebola",
+          "position" : {
+            "altitude" : 41.28899740753199,
+            "azimuth" : 289.37280758916324
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.9,
+          "name" : "Alkaid",
+          "position" : {
+            "altitude" : 38.570522552321215,
+            "azimuth" : 345.4290844916799
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1.6,
+          "name" : "Shaula",
+          "position" : {
+            "altitude" : 38.20722873182933,
+            "azimuth" : 140.15360266142622
+          }
+        }
+      ]
+    },
+    {
+      "date" : 756475200,
+      "id" : "tromso-dec",
+      "latitude" : 69.65,
+      "limit" : 12,
+      "longitude" : 18.96,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2.1,
+          "name" : "Kochab",
+          "position" : {
+            "altitude" : 69.90295472984549,
+            "azimuth" : 312.6973104118962
+          }
+        },
+        {
+          "constellation" : "Draco",
+          "magnitude" : 2.2,
+          "name" : "Eltanin",
+          "position" : {
+            "altitude" : 69.53332324855951,
+            "azimuth" : 217.96115692058424
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2,
+          "name" : "Polaris",
+          "note" : "Barely moves, so it stays put even without tracking.",
+          "position" : {
+            "altitude" : 69.36617555196524,
+            "azimuth" : 1.6045958394814837
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 1.3,
+          "name" : "Deneb",
+          "position" : {
+            "altitude" : 63.54653700585834,
+            "azimuth" : 145.49022350354335
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 2.2,
+          "name" : "Sadr",
+          "position" : {
+            "altitude" : 59.47818753549983,
+            "azimuth" : 155.14067001177665
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 59.06690670256617,
+            "azimuth" : 71.88233285287535
+          }
+        },
+        {
+          "constellation" : "Lyra",
+          "magnitude" : 0,
+          "name" : "Vega",
+          "position" : {
+            "altitude" : 58.70340831767863,
+            "azimuth" : 195.19583763755605
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 54.43963989523656,
+            "azimuth" : 68.86453657133762
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Alioth",
+          "position" : {
+            "altitude" : 49.14290304540104,
+            "azimuth" : 301.3354591355192
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.9,
+          "name" : "Alkaid",
+          "position" : {
+            "altitude" : 47.727903098126056,
+            "azimuth" : 285.6878777268529
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Dubhe",
+          "position" : {
+            "altitude" : 47.26857200818626,
+            "azimuth" : 324.1218299708143
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 2.4,
+          "name" : "Merak",
+          "position" : {
+            "altitude" : 42.27210510824318,
+            "azimuth" : 321.3433603998062
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "north-pole",
+      "latitude" : 90,
+      "limit" : 12,
+      "longitude" : 0,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Cepheus",
+          "magnitude" : 2.5,
+          "name" : "Alderamin",
+          "position" : {
+            "altitude" : 62.70865908957856,
+            "azimuth" : 265.89608370631424
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Dubhe",
+          "position" : {
+            "altitude" : 61.61440231639951,
+            "azimuth" : 59.35502125313267
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.3,
+          "name" : "Caph",
+          "position" : {
+            "altitude" : 59.30954096684507,
+            "azimuth" : 223.04831116584796
+          }
+        },
+        {
+          "constellation" : "Cassiopeia",
+          "magnitude" : 2.2,
+          "name" : "Schedar",
+          "position" : {
+            "altitude" : 56.69582803469221,
+            "azimuth" : 215.1863394665607
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 2.4,
+          "name" : "Merak",
+          "position" : {
+            "altitude" : 56.24853500982029,
+            "azimuth" : 59.83764137407944
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.8,
+          "name" : "Alioth",
+          "position" : {
+            "altitude" : 55.8255046255469,
+            "azimuth" : 31.898917737349407
+          }
+        },
+        {
+          "constellation" : "Draco",
+          "magnitude" : 2.2,
+          "name" : "Eltanin",
+          "position" : {
+            "altitude" : 51.50031485508986,
+            "azimuth" : 316.39047573856885
+          }
+        },
+        {
+          "constellation" : "Perseus",
+          "magnitude" : 1.8,
+          "name" : "Mirfak",
+          "position" : {
+            "altitude" : 49.96899918975153,
+            "azimuth" : 174.13388598063685
+          }
+        },
+        {
+          "constellation" : "Ursa Major",
+          "magnitude" : 1.9,
+          "name" : "Alkaid",
+          "position" : {
+            "altitude" : 49.194354034637264,
+            "azimuth" : 18.54778897178429
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 46.041867192363945,
+            "azimuth" : 146.02857553919046
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 1.3,
+          "name" : "Deneb",
+          "position" : {
+            "altitude" : 45.39425263779635,
+            "azimuth" : 275.11120851532087
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 1.9,
+          "name" : "Menkalinan",
+          "position" : {
+            "altitude" : 44.96407078729439,
+            "azimuth" : 135.3220192559121
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "south-pole",
+      "latitude" : -90,
+      "limit" : 12,
+      "longitude" : 0,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Centaurus",
+          "magnitude" : 0.6,
+          "name" : "Hadar",
+          "position" : {
+            "altitude" : 60.510859556584855,
+            "azimuth" : 165.73899092973292
+          }
+        },
+        {
+          "constellation" : "Crux",
+          "magnitude" : 1.3,
+          "name" : "Mimosa",
+          "position" : {
+            "altitude" : 59.84500950038724,
+            "azimuth" : 146.63070876195977
+          }
+        },
+        {
+          "constellation" : "Eridanus",
+          "magnitude" : 0.5,
+          "name" : "Achernar",
+          "position" : {
+            "altitude" : 57.11122285907528,
+            "azimuth" : 338.97802484625146
+          }
+        },
+        {
+          "constellation" : "Pavo",
+          "magnitude" : 1.9,
+          "name" : "Peacock",
+          "position" : {
+            "altitude" : 56.656568349821605,
+            "azimuth" : 261.24131760188703
+          }
+        },
+        {
+          "constellation" : "Carina",
+          "magnitude" : -0.7,
+          "name" : "Canopus",
+          "position" : {
+            "altitude" : 52.7245297426445,
+            "azimuth" : 50.438426250011204
+          }
+        },
+        {
+          "constellation" : "Grus",
+          "magnitude" : 1.7,
+          "name" : "Alnair",
+          "position" : {
+            "altitude" : 46.84424219926583,
+            "azimuth" : 286.7791188752209
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1.6,
+          "name" : "Shaula",
+          "position" : {
+            "altitude" : 37.14278440666499,
+            "azimuth" : 218.1610681105827
+          }
+        },
+        {
+          "constellation" : "Piscis Austrinus",
+          "magnitude" : 1.2,
+          "name" : "Fomalhaut",
+          "position" : {
+            "altitude" : 29.507392711838623,
+            "azimuth" : 299.08132173972876
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1,
+          "name" : "Antares",
+          "position" : {
+            "altitude" : 26.522809880402484,
+            "azimuth" : 202.06688302480882
+          }
+        },
+        {
+          "constellation" : "Sagittarius",
+          "magnitude" : 2.1,
+          "name" : "Nunki",
+          "position" : {
+            "altitude" : 26.2942980003605,
+            "azimuth" : 238.53431726610552
+          }
+        }
+      ]
+    },
+    {
+      "date" : 802015200,
+      "id" : "dateline",
+      "latitude" : 0,
+      "limit" : 12,
+      "longitude" : 180,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.1,
+          "name" : "Rasalhague",
+          "position" : {
+            "altitude" : 69.75414597378254,
+            "azimuth" : 308.8627798688427
+          }
+        },
+        {
+          "constellation" : "Sagittarius",
+          "magnitude" : 2.1,
+          "name" : "Nunki",
+          "position" : {
+            "altitude" : 63.44358299088069,
+            "azimuth" : 171.64252722979026
+          }
+        },
+        {
+          "constellation" : "Ophiuchus",
+          "magnitude" : 2.4,
+          "name" : "Sabik",
+          "position" : {
+            "altitude" : 63.10232368061952,
+            "azimuth" : 233.12703643451198
+          }
+        },
+        {
+          "constellation" : "Lyra",
+          "magnitude" : 0,
+          "name" : "Vega",
+          "position" : {
+            "altitude" : 51.20202715222174,
+            "azimuth" : 359.2388718692367
+          }
+        },
+        {
+          "constellation" : "Hercules",
+          "magnitude" : 2.8,
+          "name" : "Kornephoros",
+          "position" : {
+            "altitude" : 51.958510291262996,
+            "azimuth" : 306.3580125839159
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1.6,
+          "name" : "Shaula",
+          "position" : {
+            "altitude" : 49.97838645502014,
+            "azimuth" : 200.25447818034115
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1,
+          "name" : "Antares",
+          "position" : {
+            "altitude" : 49.16614031222113,
+            "azimuth" : 227.00676530232562
+          }
+        },
+        {
+          "constellation" : "Serpens",
+          "magnitude" : 2.6,
+          "name" : "Unukalhai",
+          "position" : {
+            "altitude" : 45.97341784183181,
+            "azimuth" : 279.1453512304993
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 2.2,
+          "name" : "Sadr",
+          "position" : {
+            "altitude" : 43.38282131818126,
+            "azimuth" : 27.06982490294785
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.4,
+          "name" : "Enif",
+          "position" : {
+            "altitude" : 42.8903046065844,
+            "azimuth" : 76.29776216642117
+          }
+        },
+        {
+          "constellation" : "Libra",
+          "magnitude" : 2.6,
+          "name" : "Zubeneschamali",
+          "position" : {
+            "altitude" : 38.91820192069384,
+            "azimuth" : 257.78398678833696
+          }
+        },
+        {
+          "constellation" : "Corona Borealis",
+          "magnitude" : 2.2,
+          "name" : "Alphecca",
+          "position" : {
+            "altitude" : 38.31255669349452,
+            "azimuth" : 304.8228971030436
+          }
+        }
+      ]
+    },
+    {
+      "date" : 3124137600,
+      "id" : "future",
+      "latitude" : 40,
+      "limit" : 12,
+      "longitude" : -100,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.5,
+          "name" : "Markab",
+          "position" : {
+            "altitude" : 63.129524249719736,
+            "azimuth" : 209.32674201963485
+          }
+        },
+        {
+          "constellation" : "Aries",
+          "magnitude" : 2,
+          "name" : "Hamal",
+          "position" : {
+            "altitude" : 58.38436322269096,
+            "azimuth" : 110.65223922792973
+          }
+        },
+        {
+          "constellation" : "Cepheus",
+          "magnitude" : 2.5,
+          "name" : "Alderamin",
+          "position" : {
+            "altitude" : 56.84613145559652,
+            "azimuth" : 327.39455550999037
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 1.3,
+          "name" : "Deneb",
+          "position" : {
+            "altitude" : 53.83763150080216,
+            "azimuth" : 295.7076642766865
+          }
+        },
+        {
+          "constellation" : "Perseus",
+          "magnitude" : 1.8,
+          "name" : "Mirfak",
+          "position" : {
+            "altitude" : 52.64383883763572,
+            "azimuth" : 56.37359834792125
+          }
+        },
+        {
+          "constellation" : "Cygnus",
+          "magnitude" : 2.2,
+          "name" : "Sadr",
+          "position" : {
+            "altitude" : 49.28537781633319,
+            "azimuth" : 289.08796464196496
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.4,
+          "name" : "Enif",
+          "position" : {
+            "altitude" : 48.09278538318316,
+            "azimuth" : 234.28430008765432
+          }
+        },
+        {
+          "constellation" : "Ursa Minor",
+          "magnitude" : 2,
+          "name" : "Polaris",
+          "note" : "Barely moves, so it stays put even without tracking.",
+          "position" : {
+            "altitude" : 40.03782374275298,
+            "azimuth" : 0.5993216007407876
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2.5,
+          "name" : "Menkar",
+          "position" : {
+            "altitude" : 35.42435157526266,
+            "azimuth" : 118.12406423732887
+          }
+        },
+        {
+          "constellation" : "Auriga",
+          "magnitude" : 0.1,
+          "name" : "Capella",
+          "position" : {
+            "altitude" : 33.58203535111707,
+            "azimuth" : 55.10832304091376
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2,
+          "name" : "Diphda",
+          "position" : {
+            "altitude" : 31.61027416827442,
+            "azimuth" : 167.20522778830048
+          }
+        },
+        {
+          "constellation" : "Lyra",
+          "magnitude" : 0,
+          "name" : "Vega",
+          "position" : {
+            "altitude" : 30.041840642000118,
+            "azimuth" : 297.4845412551044
+          }
+        }
+      ]
+    },
+    {
+      "date" : -1595136600,
+      "id" : "past",
+      "latitude" : -45,
+      "limit" : 12,
+      "longitude" : 170,
+      "maxAltitude" : 70,
+      "minAltitude" : 20,
+      "suggestions" : [
+        {
+          "constellation" : "Eridanus",
+          "magnitude" : 0.5,
+          "name" : "Achernar",
+          "position" : {
+            "altitude" : 66.21549499570831,
+            "azimuth" : 133.47461881821033
+          }
+        },
+        {
+          "constellation" : "Pavo",
+          "magnitude" : 1.9,
+          "name" : "Peacock",
+          "position" : {
+            "altitude" : 59.649639064007935,
+            "azimuth" : 230.4544486445297
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2,
+          "name" : "Diphda",
+          "position" : {
+            "altitude" : 58.79820948842401,
+            "azimuth" : 37.305193602585845
+          }
+        },
+        {
+          "constellation" : "Sagittarius",
+          "magnitude" : 2.1,
+          "name" : "Nunki",
+          "position" : {
+            "altitude" : 33.53996367054333,
+            "azimuth" : 264.7842672923107
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.4,
+          "name" : "Enif",
+          "position" : {
+            "altitude" : 30.72905556996381,
+            "azimuth" : 330.38823114590286
+          }
+        },
+        {
+          "constellation" : "Pegasus",
+          "magnitude" : 2.5,
+          "name" : "Markab",
+          "position" : {
+            "altitude" : 29.891486076206256,
+            "azimuth" : 353.9888230005563
+          }
+        },
+        {
+          "constellation" : "Carina",
+          "magnitude" : -0.7,
+          "name" : "Canopus",
+          "position" : {
+            "altitude" : 26.975428441645914,
+            "azimuth" : 138.86265127531698
+          }
+        },
+        {
+          "constellation" : "Scorpius",
+          "magnitude" : 1.6,
+          "name" : "Shaula",
+          "position" : {
+            "altitude" : 26.260750268873327,
+            "azimuth" : 242.7631905874111
+          }
+        },
+        {
+          "constellation" : "Cetus",
+          "magnitude" : 2.5,
+          "name" : "Menkar",
+          "position" : {
+            "altitude" : 21.578061034097892,
+            "azimuth" : 60.137482812545656
+          }
+        }
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "empty-window",
+      "latitude" : 51.5,
+      "limit" : 12,
+      "longitude" : -0.1,
+      "maxAltitude" : 100,
+      "minAltitude" : 95,
+      "suggestions" : [
+
+      ]
+    },
+    {
+      "date" : 818287200,
+      "id" : "inverted-window",
+      "latitude" : 51.5,
+      "limit" : 12,
+      "longitude" : -0.1,
+      "maxAltitude" : 20,
+      "minAltitude" : 70,
+      "suggestions" : [
+
+      ]
+    }
+  ],
+  "id" : "finder",
+  "kind" : "finder",
+  "positionDate" : 818287200,
+  "positionLatitude" : 51.5,
+  "positionLongitude" : -0.1,
+  "positions" : [
+    {
+      "name" : "Vega",
+      "position" : {
+        "altitude" : 11.87127918750361,
+        "azimuth" : 319.9920727327546
+      }
+    },
+    {
+      "name" : "Sirius",
+      "position" : {
+        "altitude" : 6.333289041280172,
+        "azimuth" : 127.01821492606656
+      }
+    },
+    {
+      "name" : "Hadar",
+      "position" : {
+        "altitude" : -78.06144638110007,
+        "azimuth" : 144.38434647934002
+      }
+    },
+    {
+      "name" : "Castor"
+    },
+    {
+      "name" : ""
+    }
+  ]
+}

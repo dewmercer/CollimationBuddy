@@ -1,0 +1,3516 @@
+{
+  "id" : "positions",
+  "kind" : "positions",
+  "rows" : [
+    {
+      "date" : 818287200,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 37.45830255647998,
+            "azimuth" : 105.72799254971885,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 13.50189377528417,
+            "azimuth" : 240.31841452660174,
+            "compass" : "SW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 52.13778134483509,
+            "azimuth" : 0.021676815385030725,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 6.333289041280172,
+            "azimuth" : 127.01821492606656,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 11.87127918750361,
+            "azimuth" : 319.9920727327546,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -78.06144638110007,
+            "azimuth" : 144.38434647934002,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -53.93900729523994,
+        "azimuth" : 312.77797110655115,
+        "compass" : "NW"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -17.918560805343123,
+            "azimuth" : 349.71459134251165,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 2.2783000110106966,
+            "azimuth" : 103.77663509765672,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.05302587613311,
+            "azimuth" : 0.6968630927857428,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -53.95959219903436,
+            "azimuth" : 340.26053626969326,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 75.5614259712408,
+            "azimuth" : 147.66845613961016,
+            "compass" : "SE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -31.295250464664456,
+            "azimuth" : 209.33223641198748,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -15.063049286863228,
+        "azimuth" : 359.47319448263914,
+        "compass" : "N"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -18.010910680520958,
+            "azimuth" : 350.5648372414998,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 2.8012871100673866,
+            "azimuth" : 104.46044278544247,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.0595892727992,
+            "azimuth" : 0.703380888851318,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -54.13505234164039,
+            "azimuth" : 341.63217366601646,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 75.83893691788751,
+            "azimuth" : 150.1447863796969,
+            "compass" : "SE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -31.560112639272965,
+            "azimuth" : 209.71765328513825,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 15.064160871789664,
+        "azimuth" : 180.3070378118054,
+        "compass" : "S"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -3.672418965501255,
+            "azimuth" : 309.1414850971138,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -25.22913150452092,
+            "azimuth" : 67.38310081914288,
+            "compass" : "NE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 50.87865895881434,
+            "azimuth" : 359.9781401354294,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -33.36856566162895,
+            "azimuth" : 285.89388607530594,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 50.31783122710391,
+            "azimuth" : 86.46633225049126,
+            "compass" : "E"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -22.486669435797523,
+            "azimuth" : 186.97014053126372,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -26.337877381599764,
+        "azimuth" : 51.507254009974844,
+        "compass" : "NE"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 58.49602047180596,
+            "azimuth" : 181.1477652638706,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -19.651966278188947,
+            "azimuth" : 284.43880038743373,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.96194812855914,
+            "azimuth" : 359.841153588977,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 21.694173395756007,
+            "azimuth" : 178.1810321148571,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 0.8100182120739754,
+            "azimuth" : 0.438856002667926,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -52.907110310928054,
+            "azimuth" : 131.55726757732117,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -61.49267665104513,
+        "azimuth" : 358.2740595151554,
+        "compass" : "N"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 51.5,
+      "longitude" : -0.1,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 21.131875289946176,
+            "azimuth" : 275.918928960474,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -43.83726109786297,
+            "azimuth" : 18.816446254538764,
+            "compass" : "N"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 50.644181309947946,
+            "azimuth" : 359.31975131339004,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -7.020468099617467,
+            "azimuth" : 251.98340111967332,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 25.0335854687859,
+            "azimuth" : 58.466405743293336,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -24.08639638358298,
+            "azimuth" : 164.56338199720253,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 13.695610780767517,
+        "azimuth" : 290.36371538397583,
+        "compass" : "W"
+      },
+      "text" : "51.5° N, 0.1° W"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 33.252776619403996,
+            "azimuth" : 65.85872096955418,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 31.378474664880063,
+            "azimuth" : 262.1221723578424,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 1.0267935565149542,
+            "azimuth" : 0.012218902609907628,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 32.507001223187785,
+            "azimuth" : 109.97164217106975,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -27.428930692194964,
+            "azimuth" : 314.9175533125319,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -28.504621728038344,
+            "azimuth" : 172.06608749214666,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -54.771940816147996,
+        "azimuth" : 228.29266029423906,
+        "compass" : "SW"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -67.59345374086638,
+            "azimuth" : 333.8023087113976,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 12.278366791935818,
+            "azimuth" : 96.87795270333541,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.09666327240403333,
+            "azimuth" : 0.43898507529799075,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -69.57126634340804,
+            "azimuth" : 214.37630572277354,
+            "compass" : "SW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 50.189217315324754,
+            "azimuth" : 11.899031505646484,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 15.066526585117892,
+            "azimuth" : 205.71170655043915,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -66.56047877889281,
+        "azimuth" : 358.9517508288296,
+        "compass" : "N"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -67.96288873772988,
+            "azimuth" : 335.72048995433244,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 13.138404211212519,
+            "azimuth" : 96.90138820299676,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.10218174503525213,
+            "azimuth" : 0.44300869280979865,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -70.04465594762422,
+            "azimuth" : 212.4214534876442,
+            "compass" : "SW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 50.35895654509268,
+            "azimuth" : 10.88234006774664,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 14.693665650732761,
+            "azimuth" : 205.91369142803663,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 66.56109550132236,
+        "azimuth" : 180.9760716361914,
+        "compass" : "S"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -32.29106682537839,
+            "azimuth" : 293.8655818739174,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -32.421168857216145,
+            "azimuth" : 97.96815391174994,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -0.050837780133221155,
+            "azimuth" : 359.9873107716703,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -31.51955452188478,
+            "azimuth" : 250.24892889020387,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 26.731583009456767,
+            "azimuth" : 45.45534196874428,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 28.68168558734316,
+            "azimuth" : 187.39585489107313,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -45.357443743388636,
+        "azimuth" : 89.99782307740251,
+        "compass" : "E"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 69.98693737913086,
+            "azimuth" : 357.9726150564709,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -23.248520751884506,
+            "azimuth" : 262.68312571283866,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.8716262236282035,
+            "azimuth" : 359.90130625547647,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 73.09484677184854,
+            "azimuth" : 174.50927289374448,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -51.118272167339626,
+            "azimuth" : 0.8231524491376593,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -10.524606702700861,
+            "azimuth" : 152.65485316485734,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -66.98595134282021,
+        "azimuth" : 181.87158082506647,
+        "compass" : "S"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 0,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 8.483839064698232,
+            "azimuth" : 290.23088870326234,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -74.81563383758494,
+            "azimuth" : 116.53539814302692,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -0.24416789615472734,
+            "azimuth" : 359.569975341453,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 9.448182160888557,
+            "azimuth" : 253.10540405131803,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -6.11645473252154,
+            "azimuth" : 50.996003528607496,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 25.823775708613283,
+            "azimuth" : 164.39325184798656,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -6.822177150288668,
+        "azimuth" : 293.4893007355132,
+        "compass" : "NW"
+      },
+      "text" : "0.0° N, 0.0° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -16.526883104086036,
+            "azimuth" : 283.3269853458475,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -40.680950928178405,
+            "azimuth" : 139.71026387104357,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -34.41099459042052,
+            "azimuth" : 359.6223719198563,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 5.143788248261726,
+            "azimuth" : 253.152990050421,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -15.390834121164572,
+            "azimuth" : 53.26559066929642,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 61.752325694134775,
+            "azimuth" : 164.87489002456005,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 39.50102277393375,
+        "azimuth" : 92.61951820528391,
+        "compass" : "E"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 24.508745921103596,
+            "azimuth" : 40.648112070578975,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 17.360500739561164,
+            "azimuth" : 273.5649439905569,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -33.257234456122355,
+            "azimuth" : 359.80358960038626,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 49.80126183044536,
+            "azimuth" : 75.13674996317141,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -58.7937174150727,
+            "azimuth" : 290.4077867458452,
+            "compass" : "W"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 7.531608674851196,
+            "azimuth" : 165.84144204288532,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 26.29951429761013,
+        "azimuth" : 29.99939420879185,
+        "compass" : "NE"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 24.973787481052213,
+            "azimuth" : 39.91243912985615,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 16.64242153060812,
+            "azimuth" : 273.06941778786586,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -33.26107869436591,
+            "azimuth" : 359.7955552561284,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 50.49080072827502,
+            "azimuth" : 74.43324899348735,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -59.46473645225708,
+            "azimuth" : 290.34514576070785,
+            "compass" : "W"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 7.707847076798,
+            "azimuth" : 165.45550040019464,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -26.659459564602667,
+        "azimuth" : 209.19471729841405,
+        "compass" : "SW"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -6.373216342369842,
+            "azimuth" : 70.15284280095037,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 52.151334788280884,
+            "azimuth" : 309.35465121264804,
+            "compass" : "NW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -33.31892925051154,
+            "azimuth" : 0.3793357999105978,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 12.789331945037603,
+            "azimuth" : 101.78265553578362,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -24.93455728318479,
+            "azimuth" : 301.3511319123054,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 5.37343438942303,
+            "azimuth" : 187.6119923897487,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 53.00719307280647,
+        "azimuth" : 333.00107162858205,
+        "compass" : "NW"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -61.54397002270662,
+            "azimuth" : 248.03852522537744,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -0.686056908587457,
+            "azimuth" : 98.56773247763148,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -34.310634677432816,
+            "azimuth" : 359.84311916312197,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -31.581767356466507,
+            "azimuth" : 214.71662788959358,
+            "compass" : "SW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 12.796250754182038,
+            "azimuth" : 22.100704094896056,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 53.16310365428719,
+            "azimuth" : 210.8833164659552,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 61.93533654015578,
+        "azimuth" : 75.01074784148535,
+        "compass" : "E"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : -33.87,
+      "longitude" : 151.21,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -41.994929104299864,
+            "azimuth" : 92.86620711577879,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 59.44988154479321,
+            "azimuth" : 30.688719288003785,
+            "compass" : "NE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -33.31233801423988,
+            "azimuth" : 0.9514022652780307,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -19.63176989636686,
+            "azimuth" : 127.30771382605016,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 2.4350552771244294,
+            "azimuth" : 321.2223239252334,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 15.34310728987759,
+            "azimuth" : 205.93075085010426,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -29.88512141077217,
+        "azimuth" : 80.5603754899075,
+        "compass" : "E"
+      },
+      "text" : "33.9° S, 151.2° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 35.96114082077718,
+            "azimuth" : 137.81352133095857,
+            "compass" : "SE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -1.9494164135198417,
+            "azimuth" : 255.8230791337927,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 70.2499195428879,
+            "azimuth" : 359.4337464759118,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 0.2910744178765118,
+            "azimuth" : 144.87572576581883,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 21.455024564536796,
+            "azimuth" : 331.46309446224325,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -73.59572706167681,
+            "azimuth" : 72.79329601971227,
+            "compass" : "E"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -42.6205710986404,
+        "azimuth" : 348.88422029013464,
+        "compass" : "N"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -0.1373267456228304,
+            "azimuth" : 8.119072525034262,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 4.004709480523297,
+            "azimuth" : 121.74007983636956,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 69.35866310303045,
+            "azimuth" : 1.599336014585826,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -36.91074078547165,
+            "azimuth" : 8.493008857078378,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 58.77825079171823,
+            "azimuth" : 193.90964815013356,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -51.09109277546945,
+            "azimuth" : 229.9001605184206,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 4.032470805043642,
+        "azimuth" : 16.973964164808226,
+        "compass" : "N"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -0.09266592108262997,
+            "azimuth" : 8.931896084169779,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 4.259763340548106,
+            "azimuth" : 122.56388783487414,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 69.36617555196524,
+            "azimuth" : 1.6045958394814837,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -36.86444077645282,
+            "azimuth" : 9.5218628050297,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 58.70340831767863,
+            "azimuth" : 195.19583763755605,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -51.32208109138813,
+            "azimuth" : 230.4643810598126,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -4.123541988017391,
+        "azimuth" : 197.7760190967631,
+        "compass" : "S"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 3.3036690595220946,
+            "azimuth" : 326.0493149195314,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -11.0453155708023,
+            "azimuth" : 79.42949380023025,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 69.05083049410467,
+            "azimuth" : 0.5434136464534016,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -32.1871316129884,
+            "azimuth" : 315.90340275132996,
+            "compass" : "NW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 53.84264700922609,
+            "azimuth" : 129.37784814772522,
+            "compass" : "SE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -42.14513409392009,
+            "azimuth" : 200.74422042589663,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -8.892712479578838,
+        "azimuth" : 65.04367940508709,
+        "compass" : "NE"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 38.9271758376816,
+            "azimuth" : 204.02579051089512,
+            "compass" : "SW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -20.029173966534586,
+            "azimuth" : 308.6609582568801,
+            "compass" : "NW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 70.04701128494243,
+            "azimuth" : 359.29950165585205,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 2.900396960719664,
+            "azimuth" : 196.5494827975504,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 19.526792346959333,
+            "azimuth" : 16.100646567846155,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -55.87859812214629,
+            "azimuth" : 119.8626750151346,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -42.10667799607466,
+        "azimuth" : 22.756077908832523,
+        "compass" : "NE"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 69.65,
+      "longitude" : 18.96,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 15.327543442363044,
+            "azimuth" : 286.30899306707283,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -23.618185463248587,
+            "azimuth" : 35.74036774001504,
+            "compass" : "NE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 68.69521321010166,
+            "azimuth" : 359.65744361661206,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -18.788768471730897,
+            "azimuth" : 272.6512587596195,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 39.73715628772304,
+            "azimuth" : 84.27583409505546,
+            "compass" : "E"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -39.9877007908258,
+            "azimuth" : 173.42422390973502,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 13.243827196979058,
+        "azimuth" : 302.3156239718612,
+        "compass" : "NW"
+      },
+      "text" : "69.7° N, 19.0° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 20.000000000000004,
+            "azimuth" : 125.69882767973469,
+            "compass" : "SE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719891999999999,
+            "azimuth" : 238.37949017973466,
+            "compass" : "SW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.37536486756981,
+            "azimuth" : 178.87944670895763,
+            "compass" : "S"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.745841814515032,
+            "azimuth" : 124.11084599643556,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.82892461288415,
+            "azimuth" : 306.23809888186935,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.5013033213763,
+            "azimuth" : 14.261009070267084,
+            "compass" : "N"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -22.56812168740533,
+        "azimuth" : 332.2025680964,
+        "compass" : "NW"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 19.999999999999996,
+            "azimuth" : 349.6839778139256,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719892,
+            "azimuth" : 102.36464031392559,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.36591084633275,
+            "azimuth" : 43.798421789814185,
+            "compass" : "NE"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.74309293278576,
+            "azimuth" : 348.12349524633817,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.82667671059918,
+            "azimuth" : 170.24391749073453,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.48961099861524,
+            "azimuth" : 238.29031662240425,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 23.435363986650312,
+        "azimuth" : 359.5455582455419,
+        "compass" : "N"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 19.999999999999996,
+            "azimuth" : 350.550270492211,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719892,
+            "azimuth" : 103.23093299221098,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.36785380997638,
+            "azimuth" : 44.47632225470502,
+            "compass" : "NE"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.743653553717735,
+            "azimuth" : 348.9841744202734,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.827135191416026,
+            "azimuth" : 171.10599104753635,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.49199826328535,
+            "azimuth" : 239.1475970524864,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -23.43530013538065,
+        "azimuth" : 180.42314285973356,
+        "compass" : "S"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 19.999999999999996,
+            "azimuth" : 304.6460851323791,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719892000000002,
+            "azimuth" : 57.326747632379075,
+            "compass" : "NE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.36492498332086,
+            "azimuth" : 358.8554437136869,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.742809299858738,
+            "azimuth" : 303.0884436014296,
+            "compass" : "NW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.826444746752735,
+            "azimuth" : 125.2081601349142,
+            "compass" : "SE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.48840269538151,
+            "azimuth" : 193.25698475895146,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 0.0015296837025748301,
+        "azimuth" : 44.642556235935224,
+        "compass" : "NE"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 20.000000000000004,
+            "azimuth" : 180.738236322999,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719892000000002,
+            "azimuth" : 293.418898822999,
+            "compass" : "NW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.54071490524566,
+            "azimuth" : 192.40570267096916,
+            "compass" : "S"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.830372081864347,
+            "azimuth" : 178.3337372817602,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.897870199329105,
+            "azimuth" : 0.6637144554221697,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.84583104653646,
+            "azimuth" : 67.97919935274392,
+            "compass" : "E"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -23.001066317701245,
+        "azimuth" : 359.2052117808546,
+        "compass" : "N"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 20,
+            "azimuth" : 260.9672720711678,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -6.719892000000004,
+            "azimuth" : 13.647934571167822,
+            "compass" : "N"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 89.03120105198799,
+            "azimuth" : 333.6583233816573,
+            "compass" : "NW"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -16.663422448210184,
+            "azimuth" : 260.2337048125984,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 38.761339623580156,
+            "azimuth" : 82.14862887748467,
+            "compass" : "E"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -60.13538975857888,
+            "azimuth" : 150.8912850706319,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 23.31311495105198,
+        "azimuth" : 277.43196849714866,
+        "compass" : "W"
+      },
+      "text" : "90.0° N, 0.0° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -19.999999999999996,
+            "azimuth" : 54.301172320265316,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.719892000000002,
+            "azimuth" : 301.62050982026534,
+            "compass" : "NW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.37521182949669,
+            "azimuth" : 1.1205532910423495,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.800701935025,
+            "azimuth" : 55.88915400356443,
+            "compass" : "NE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.807963165512625,
+            "azimuth" : 233.76190111813065,
+            "compass" : "SW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.510859556584855,
+            "azimuth" : 165.73899092973292,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 22.568121687405323,
+        "azimuth" : 207.7974319036,
+        "compass" : "SW"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -20.000000000000004,
+            "azimuth" : 190.3160221860744,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.7198920000000015,
+            "azimuth" : 77.63535968607442,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.36575500536972,
+            "azimuth" : 136.20157821018537,
+            "compass" : "SE"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.79796216324775,
+            "azimuth" : 191.87650475366183,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.80571358988917,
+            "azimuth" : 9.756082509265468,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.49917178883481,
+            "azimuth" : 301.70968337759575,
+            "compass" : "NW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -23.43536398665032,
+        "azimuth" : 180.45444175445812,
+        "compass" : "S"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -20.000000000000004,
+            "azimuth" : 189.44972950778902,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.7198920000000015,
+            "azimuth" : 76.76906700778903,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.36769854505597,
+            "azimuth" : 135.52367774529455,
+            "compass" : "SE"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.798520926029756,
+            "azimuth" : 191.0158255797266,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.80617241201217,
+            "azimuth" : 8.89400895246365,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.50155812340711,
+            "azimuth" : 300.85240294751355,
+            "compass" : "NW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 23.435300135380654,
+        "azimuth" : 359.57685714026644,
+        "compass" : "N"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -20.000000000000004,
+            "azimuth" : 235.35391486762092,
+            "compass" : "SW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.719891999999999,
+            "azimuth" : 122.67325236762093,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.3647688500727,
+            "azimuth" : 181.14455628631313,
+            "compass" : "S"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.797679470450788,
+            "azimuth" : 236.91155639857038,
+            "compass" : "SW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.80548145335971,
+            "azimuth" : 54.79183986508582,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.49796395638239,
+            "azimuth" : 346.7430152410485,
+            "compass" : "N"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -0.0015296837025798227,
+        "azimuth" : 135.35744376406478,
+        "compass" : "SE"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -19.999999999999996,
+            "azimuth" : 359.261763677001,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.719891999999999,
+            "azimuth" : 246.58110117700102,
+            "compass" : "SW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.54061088837614,
+            "azimuth" : 347.594297329031,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.884953380849083,
+            "azimuth" : 1.666262718239821,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.87695999730896,
+            "azimuth" : 179.33628554457783,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.855253526171765,
+            "azimuth" : 112.0208006472561,
+            "compass" : "E"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 23.001066317701234,
+        "azimuth" : 180.7947882191454,
+        "compass" : "S"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : -90,
+      "longitude" : 0,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -20,
+            "azimuth" : 279.0327279288322,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 6.719891999999998,
+            "azimuth" : 166.3520654288322,
+            "compass" : "S"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -89.03094597145291,
+            "azimuth" : 206.3416766183429,
+            "compass" : "SW"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.71855689389739,
+            "azimuth" : 279.7662951874016,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -38.74032779575361,
+            "azimuth" : 97.85137112251533,
+            "compass" : "E"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.14508903982426,
+            "azimuth" : 29.108714929368094,
+            "compass" : "NE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -23.31311495105198,
+        "azimuth" : 262.56803150285134,
+        "compass" : "W"
+      },
+      "text" : "90.0° S, 0.0° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -33.25277661940398,
+            "azimuth" : 294.14127903044584,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -31.378474664880095,
+            "azimuth" : 97.87782764215765,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -0.0421786923944355,
+            "azimuth" : 359.9877810973901,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -32.48057640717473,
+            "azimuth" : 250.02835782893027,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 27.46124857182006,
+            "azimuth" : 45.08244668746813,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 28.5355305094479,
+            "azimuth" : 187.93391250785334,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 54.771940816147996,
+        "azimuth" : 131.70733970576094,
+        "compass" : "SE"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 67.59345374086635,
+            "azimuth" : 26.197691288602503,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -12.278366791935811,
+            "azimuth" : 263.1220472966646,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.8796278914275183,
+            "azimuth" : 359.561014924702,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 69.5775517361184,
+            "azimuth" : 145.62369427722643,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -50.17513441119413,
+            "azimuth" : 348.10096849435354,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -15.005298555113798,
+            "azimuth" : 154.28829344956085,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 66.56047877889281,
+        "azimuth" : 1.0482491711704527,
+        "compass" : "N"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 67.9628887377299,
+            "azimuth" : 24.27951004566752,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -13.138404211212512,
+            "azimuth" : 263.09861179700323,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.8738244632657683,
+            "azimuth" : 359.5569913071902,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 70.05078245619337,
+            "azimuth" : 147.57854651235573,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -50.34495811564233,
+            "azimuth" : 349.1176599322534,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -14.630890262216822,
+            "azimuth" : 154.08630857196337,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -66.56109550132236,
+        "azimuth" : 179.02392836380864,
+        "compass" : "S"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 32.29106682537841,
+            "azimuth" : 66.13441812608262,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 32.421168857216145,
+            "azimuth" : 262.03184608825006,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 1.0360398056547984,
+            "azimuth" : 0.012689228329670793,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 31.546971915566115,
+            "azimuth" : 109.75107110979613,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -26.698250372035258,
+            "azimuth" : 314.5446580312557,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -28.65096121441137,
+            "azimuth" : 172.60414510892687,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 45.35744374338864,
+        "azimuth" : 270.00217692259747,
+        "compass" : "W"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -69.98693737913086,
+            "azimuth" : 2.027384943529061,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 23.248520751884488,
+            "azimuth" : 97.31687428716134,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 0.10427297364418386,
+            "azimuth" : 0.09869374452354847,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -73.08972110812631,
+            "azimuth" : 185.4907271062555,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 51.131891027227404,
+            "azimuth" : 359.17684755086236,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 10.610593706380364,
+            "azimuth" : 207.34514683514266,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 66.98595134282021,
+        "azimuth" : 178.12841917493353,
+        "compass" : "S"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 0,
+      "longitude" : 180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -8.483839064698227,
+            "azimuth" : 69.76911129673768,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 74.81563383758494,
+            "azimuth" : 243.46460185697305,
+            "compass" : "SW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 1.2440529020012792,
+            "azimuth" : 0.43002465854697114,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -9.352401918204079,
+            "azimuth" : 106.89459594868198,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 6.25423403496052,
+            "azimuth" : 309.0039964713925,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -25.78910878207765,
+            "azimuth" : 195.60674815201344,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 6.822177150288696,
+        "azimuth" : 66.51069926448682,
+        "compass" : "NE"
+      },
+      "text" : "0.0° N, 180.0° E"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -4.547068715391035,
+            "azimuth" : 310.0458703903282,
+            "compass" : "NW"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -24.74738650731617,
+            "azimuth" : 68.62414129894525,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 50.38931309536301,
+            "azimuth" : 359.980841917017,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -34.18523387796335,
+            "azimuth" : 286.5772543404597,
+            "compass" : "W"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 50.99511813651687,
+            "azimuth" : 86.68438801523172,
+            "compass" : "E"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -22.090570283076605,
+            "azimuth" : 187.52208979613224,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 12.46328181232542,
+        "azimuth" : 153.8304451411707,
+        "compass" : "SE"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 57.952430446799816,
+            "azimuth" : 161.51042331688737,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -12.98937441001207,
+            "azimuth" : 275.39577630140127,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.46913886591728,
+            "azimuth" : 359.29551613613023,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 21.502901219677057,
+            "azimuth" : 167.77452241246624,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 0.6654453195300467,
+            "azimuth" : 352.4117939853475,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -57.06209457228433,
+            "azimuth" : 129.5836417982417,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 62.43311533563985,
+        "azimuth" : 179.0990017395478,
+        "compass" : "S"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 58.118520727295426,
+            "azimuth" : 163.0158104681533,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -13.531814586789533,
+            "azimuth" : 276.08186430159435,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.46249123678115,
+            "azimuth" : 359.28916174585254,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 21.61275346463472,
+            "azimuth" : 168.65250858515668,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 0.6066666177174956,
+            "azimuth" : 353.0801303192375,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -56.6471580486723,
+            "azimuth" : 129.72693840722576,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -62.433350553889674,
+        "azimuth" : 0.8389471278570191,
+        "compass" : "N"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 37.0129461553951,
+            "azimuth" : 104.4999100815096,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 14.268419394527672,
+            "azimuth" : 239.60858112269858,
+            "compass" : "SW"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.648472344310235,
+            "azimuth" : 0.020443229838716517,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 6.173651008467446,
+            "azimuth" : 126.21733700731173,
+            "compass" : "SE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 11.864236271558937,
+            "azimuth" : 319.42566608600345,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -77.97528180040865,
+            "azimuth" : 147.16516542100698,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 26.60165593086997,
+        "azimuth" : 231.80151423848483,
+        "compass" : "SW"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -18.997025487101332,
+            "azimuth" : 0.7336742047960372,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 9.059918286259245,
+            "azimuth" : 112.65622623629497,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 50.56512984098593,
+            "azimuth" : 0.1553236653064197,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -55.80439705083562,
+            "azimuth" : 357.1614564386729,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 77.87161129255374,
+            "azimuth" : 182.45924219128858,
+            "compass" : "S"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -34.31488575793695,
+            "azimuth" : 213.14703346696228,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 15.99561175486241,
+        "azimuth" : 179.23893501306705,
+        "compass" : "S"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : 51,
+      "longitude" : -180,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 9.959711919633333,
+            "azimuth" : 70.43107272051762,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 31.091841888468238,
+            "azimuth" : 195.88134157484708,
+            "compass" : "S"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : 51.87965165850882,
+            "azimuth" : 0.6963298024554647,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -18.97250347476679,
+            "azimuth" : 93.28355450377438,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 33.62491067862456,
+            "azimuth" : 291.92580032939446,
+            "compass" : "W"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : -71.3942797313626,
+            "azimuth" : 229.39708890560166,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 22.47720647314798,
+        "azimuth" : 80.23383115714061,
+        "compass" : "E"
+      },
+      "text" : "51.0° N, 180.0° W"
+    },
+    {
+      "date" : 818287200,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -38.949332051807964,
+            "azimuth" : 259.2587569067734,
+            "compass" : "W"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -16.647534267012766,
+            "azimuth" : 118.1473817207753,
+            "compass" : "SE"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -45.62464484176501,
+            "azimuth" : 359.9809705083707,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -10.07927240658657,
+            "azimuth" : 233.72837459818538,
+            "compass" : "SW"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -6.788301575227273,
+            "azimuth" : 39.32839371065656,
+            "compass" : "NE"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 72.37755737327093,
+            "azimuth" : 203.44044673983237,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 58.04361648703465,
+        "azimuth" : 54.71891864094837,
+        "compass" : "NE"
+      },
+      "text" : "45.0° S, 179.9° E"
+    },
+    {
+      "date" : 740620800,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 24.309693284066636,
+            "azimuth" : 10.743941892335881,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -3.8092179389480587,
+            "azimuth" : 256.5596516988077,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -44.53979186948631,
+            "azimuth" : 359.38524413599396,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.01766102543706,
+            "azimuth" : 23.42334804879124,
+            "compass" : "NE"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -80.41131919174467,
+            "azimuth" : 233.20613214761588,
+            "compass" : "SW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 25.615467641905855,
+            "azimuth" : 152.34882146815568,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 21.56276462494766,
+        "azimuth" : 0.5469857791565266,
+        "compass" : "N"
+      },
+      "text" : "45.0° S, 179.9° E"
+    },
+    {
+      "date" : 756475200,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 24.419233910568405,
+            "azimuth" : 9.85843237685231,
+            "compass" : "N"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : -4.404217387019915,
+            "azimuth" : 255.93662930424537,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -44.546366402191246,
+            "azimuth" : 359.3795122364796,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 60.252291536440026,
+            "azimuth" : 21.837168845942763,
+            "compass" : "N"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -80.89048974771329,
+            "azimuth" : 230.30647603813887,
+            "compass" : "SW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 25.89975340857748,
+            "azimuth" : 152.00267646461873,
+            "compass" : "SE"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -21.56406417416047,
+        "azimuth" : 179.68119957435928,
+        "compass" : "S"
+      },
+      "text" : "45.0° S, 179.9° E"
+    },
+    {
+      "date" : 732596760,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : 7.7558195998024955,
+            "azimuth" : 51.3653176340803,
+            "compass" : "NE"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 27.57316560935345,
+            "azimuth" : 289.6030760713538,
+            "compass" : "W"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -44.36491706713863,
+            "azimuth" : 0.019298998662540215,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 34.94033068671761,
+            "azimuth" : 78.39323334569251,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -49.46767700473033,
+            "azimuth" : 281.19902580570204,
+            "compass" : "W"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 16.090064956063735,
+            "azimuth" : 173.3004334371611,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 30.262146343391002,
+        "azimuth" : 305.6978406499421,
+        "compass" : "NW"
+      },
+      "text" : "45.0° S, 179.9° E"
+    },
+    {
+      "date" : 3124137600,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -64.99441165695505,
+            "azimuth" : 178.58106121775003,
+            "compass" : "S"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 21.144828841858693,
+            "azimuth" : 77.91656023303345,
+            "compass" : "E"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -45.44874981918946,
+            "azimuth" : 0.1395595224461779,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : -28.1487299202648,
+            "azimuth" : 181.9174378183091,
+            "compass" : "S"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : 6.25919232879874,
+            "azimuth" : 359.5586368571176,
+            "compass" : "N"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 48.36692788419141,
+            "azimuth" : 222.77381422099538,
+            "compass" : "SW"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : 67.98892914691801,
+        "azimuth" : 2.1981065302540888,
+        "compass" : "N"
+      },
+      "text" : "45.0° S, 179.9° E"
+    },
+    {
+      "date" : -1595136600,
+      "latitude" : -45,
+      "longitude" : 179.9,
+      "probes" : [
+        {
+          "dec" : 20,
+          "horizontal" : {
+            "altitude" : -20.322852614090742,
+            "azimuth" : 81.63764871509515,
+            "compass" : "E"
+          },
+          "ra" : 100
+        },
+        {
+          "dec" : -6.719892,
+          "horizontal" : {
+            "altitude" : 49.94712377761533,
+            "azimuth" : 338.80514765164133,
+            "compass" : "N"
+          },
+          "ra" : 347.3193375
+        }
+      ],
+      "stars" : [
+        {
+          "apparent" : {
+            "altitude" : -44.130727900516646,
+            "azimuth" : 0.6011735669643732,
+            "compass" : "N"
+          },
+          "name" : "Polaris"
+        },
+        {
+          "apparent" : {
+            "altitude" : 5.1349800624588955,
+            "azimuth" : 108.6654200870846,
+            "compass" : "E"
+          },
+          "name" : "Sirius"
+        },
+        {
+          "apparent" : {
+            "altitude" : -21.481832727004036,
+            "azimuth" : 303.88490017663423,
+            "compass" : "NW"
+          },
+          "name" : "Vega"
+        },
+        {
+          "apparent" : {
+            "altitude" : 17.862142116916818,
+            "azimuth" : 194.78717540313164,
+            "compass" : "S"
+          },
+          "name" : "Hadar"
+        }
+      ],
+      "sun" : {
+        "altitude" : -11.359800675123418,
+        "azimuth" : 68.28677104850848,
+        "compass" : "E"
+      },
+      "text" : "45.0° S, 179.9° E"
+    }
+  ]
+}
