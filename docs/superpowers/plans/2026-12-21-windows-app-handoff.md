@@ -15,7 +15,34 @@ Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows
 - Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
 
 ## What is next
-- Plan 4: view models, then the WinUI 3 app. Outline: `CollimationBuddy.ViewModels` (platform-free net8.0, xUnit) holds the Swift `LocalSession` and `ControlSurface` logic; `CollimationBuddy.App` holds the views (about 3,600 Swift lines in `Packages/CollimationKit/Sources/CollimationUI`). Do the view models first; then the app.
+Plan 4 is split in two. Write a proper plan for each (superpowers:writing-plans) before executing.
+
+### Plan 4a: `CollimationBuddy.ViewModels` (do this first)
+Platform-free net8.0, xUnit, no UI. A port of the Swift `LocalSession` and `ControlSurface` logic.
+- A session object that runs frame source, analyser, guidance, focus, seeing, exposure assistant, recording and history.
+- Mount panel state over `MountCoordinator`, with the Wi-Fi-bound connector and the "iPhone" connect-timeout wording fixed.
+- Settings, profiles, spoken guidance and voice command gating as view models.
+- Commands as `CommunityToolkit.Mvvm` relay commands; all state changes marshalled to one UI context.
+- Window close and app exit call `Stop` and `DisconnectAsync`, so no jog is left running.
+- The coordinator fires `OnChange` per log line, so view models coalesce updates.
+
+Rough tasks:
+1. Project, solution entries, CI and a UI-context abstraction.
+2. Session state and the analysis pipeline over `SyntheticFrameSource`.
+3. Guidance, focus, seeing and exposure view models.
+4. Mount view models, connector binding and shutdown safety.
+5. Settings, profiles, history and recording view models.
+6. Spoken guidance and voice commands, plus Help text parity and docs.
+
+Review focus:
+- Shutdown with a live mount; frames arriving after stop; NaN measurements reaching the UI.
+- A UI thread that blocks on session calls (the coordinator deadlocks on `.Wait()`).
+
+### Plan 4b: `CollimationBuddy.App` (WinUI 3, after 4a)
+- The `CollimationUI` views, about 3,600 Swift lines in `Packages/CollimationKit/Sources/CollimationUI`: live image with overlays, guidance, focus meter, mount, camera, settings, history and Help.
+- Unpackaged, shipped as a portable zip. CI builds the app and runs the view-model tests; no screenshot tests.
+
+### Later
 - Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (P/Invoke into `ASICamera2.dll`).
 - Order of work from the spec: simulated session with the UI, then the mount (done), then UVC, then ZWO. Each is its own feature branch.
 
