@@ -36,7 +36,7 @@ struct SimObservation: Encodable {
     let starY: Double
     /// How many times moveStar has been called so far.
     let calls: Int
-    /// `positions()` as [azimuth, altitude] while connected, else absent.
+    /// `positions()` as [azimuth, altitude] after a command step while connected, else absent.
     let positions: [Double]?
     /// `isSlewDone` as [azimuth, altitude] while connected, else absent.
     let slewDone: [Bool]?
@@ -147,7 +147,9 @@ func runSimScript(_ id: String, _ steps: [SimStep]) async throws -> SimFixture {
         let star = (x: await recorder.x, y: await recorder.y, calls: await recorder.calls)
         var positions: [Double]?
         var done: [Bool]?
-        if connected {
+        // Time-only steps are not queried: positions() and isSlewDone() would sync, and the next command
+        // must be the one that integrates the elapsed time.
+        if connected && step.op != "advance" {
             let p = try await mount.positions()
             positions = [p[.azimuth] ?? 0, p[.altitude] ?? 0]
             done = [try await mount.isSlewDone(.azimuth), try await mount.isSlewDone(.altitude)]

@@ -47,13 +47,17 @@
       "log" : [
 
       ],
-      "positions" : [
-        0.9888888888888889,
-        0
-      ],
-      "slewDone" : [
-        false,
-        true
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
       ],
       "starX" : 0,
       "starY" : 0,
@@ -64,26 +68,6 @@
     },
     {
       "calls" : 1,
-      "log" : [
-
-      ],
-      "positions" : [
-        0.98,
-        0
-      ],
-      "slewDone" : [
-        true,
-        true
-      ],
-      "starX" : 3382.8934348292705,
-      "starY" : 1231.272515972407,
-      "step" : {
-        "op" : "advance",
-        "value" : 1
-      }
-    },
-    {
-      "calls" : 2,
       "log" : [
         "AZ goto 0.0200"
       ],
@@ -96,7 +80,7 @@
         true
       ],
       "starX" : 6089.208182692687,
-      "starY" : 2216.2905287503327,
+      "starY" : 2216.290528750333,
       "step" : {
         "axis" : "azimuth",
         "op" : "goto",
@@ -104,47 +88,31 @@
       }
     },
     {
-      "calls" : 2,
+      "calls" : 1,
       "log" : [
 
       ],
-      "positions" : [
-        0.9911111111111112,
-        0
-      ],
-      "slewDone" : [
-        false,
-        true
-      ],
       "starX" : 6089.208182692687,
-      "starY" : 2216.2905287503327,
+      "starY" : 2216.290528750333,
       "step" : {
         "op" : "advance",
         "value" : 1
       }
     },
     {
-      "calls" : 3,
+      "calls" : 1,
       "log" : [
 
       ],
-      "positions" : [
-        0.013333333333333334,
-        0
-      ],
-      "slewDone" : [
-        false,
-        true
-      ],
-      "starX" : 2706.3147478634164,
-      "starY" : 985.0180127779256,
+      "starX" : 6089.208182692687,
+      "starY" : 2216.290528750333,
       "step" : {
         "op" : "advance",
         "value" : 2
       }
     },
     {
-      "calls" : 4,
+      "calls" : 2,
       "log" : [
         "ALT goto 0.5000"
       ],
@@ -156,8 +124,8 @@
         false,
         false
       ],
-      "starX" : -4059.4721217951246,
-      "starY" : -1477.5270191668885,
+      "starX" : -4059.4721217951237,
+      "starY" : -1477.5270191668883,
       "step" : {
         "axis" : "altitude",
         "op" : "goto",
@@ -165,47 +133,31 @@
       }
     },
     {
-      "calls" : 4,
+      "calls" : 2,
       "log" : [
 
       ],
-      "positions" : [
-        0.02,
-        0.3333333333333333
-      ],
-      "slewDone" : [
-        true,
-        false
-      ],
-      "starX" : -4059.4721217951246,
-      "starY" : -1477.5270191668885,
+      "starX" : -4059.4721217951237,
+      "starY" : -1477.5270191668883,
       "step" : {
         "op" : "advance",
         "value" : 30
       }
     },
     {
-      "calls" : 5,
+      "calls" : 2,
       "log" : [
 
       ],
-      "positions" : [
-        0.02,
-        0.5
-      ],
-      "slewDone" : [
-        true,
-        true
-      ],
-      "starX" : -51731.980450688214,
-      "starY" : 95664.95047120788,
+      "starX" : -4059.4721217951237,
+      "starY" : -1477.5270191668883,
       "step" : {
         "op" : "advance",
         "value" : 40
       }
     },
     {
-      "calls" : 6,
+      "calls" : 3,
       "log" : [
 
       ],

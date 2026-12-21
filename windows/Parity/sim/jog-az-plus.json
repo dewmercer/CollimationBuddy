@@ -48,14 +48,6 @@
       "log" : [
 
       ],
-      "positions" : [
-        0.0007407407407407407,
-        0
-      ],
-      "slewDone" : [
-        true,
-        true
-      ],
       "starX" : 0,
       "starY" : 0,
       "step" : {
@@ -87,14 +79,6 @@
       "calls" : 1,
       "log" : [
 
-      ],
-      "positions" : [
-        0.0007407407407407407,
-        0
-      ],
-      "slewDone" : [
-        true,
-        true
       ],
       "starX" : -225.52622898861802,
       "starY" : -82.08483439816048,

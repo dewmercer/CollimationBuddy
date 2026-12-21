@@ -325,6 +325,11 @@ public class SimulatedMountTests
         await throwing.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 9, None);
         rig.Clock.Advance(1);
         await throwing.StopAllAsync();
+        // The swallowed failure must still have cleared the motion.
+        await throwing.PingAsync(None);
+        double before = (await throwing.PositionsAsync(None))[MountAxis.Azimuth];
+        rig.Clock.Advance(5);
+        Assert.Equal(before, (await throwing.PositionsAsync(None))[MountAxis.Azimuth]);
         await throwing.DisconnectAsync();
     }
 
@@ -463,5 +468,79 @@ public class SimulatedMountTests
         }
         Assert.True(Volatile.Read(ref calls) >= 3);
         await mount.DisconnectAsync();
+    }
+
+    /// <summary>Stop takes effect even though moveStar throws, then rethrows the failure.</summary>
+    [Fact]
+    public async Task StopWorksWhenMoveStarThrows()
+    {
+        var clock = new VirtualMountClock();
+        bool fail = false;
+        var mount = new SimulatedMount(_ => fail ? throw new InvalidOperationException("boom") : Task.CompletedTask,
+            clock: clock, tickInterval: null);
+        await mount.ConnectAsync(None);
+        await mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 5, None);
+        clock.Advance(1);
+        fail = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => mount.StopAsync(MountAxis.Azimuth, None));
+        fail = false;
+        double a = (await mount.PositionsAsync(None))[MountAxis.Azimuth];
+        clock.Advance(10);
+        Assert.Equal(a, (await mount.PositionsAsync(None))[MountAxis.Azimuth]);
+        Near(480.0 / 1_296_000, a);
+    }
+
+    /// <summary>A Disconnect that interleaves with a suspended Move leaves no motion behind, Move throws NotConnected, and a reconnect starts at rest.</summary>
+    [Fact]
+    public async Task DisconnectRacingMoveLeavesNoMotion()
+    {
+        var clock = new VirtualMountClock();
+        var gate = new TaskCompletionSource();
+        var entered = new TaskCompletionSource();
+        int moves = 0;
+        var mount = new SimulatedMount(async _ =>
+        {
+            Interlocked.Increment(ref moves);
+            entered.TrySetResult();
+            await gate.Task;
+        }, clock: clock, tickInterval: null);
+        await mount.ConnectAsync(None);
+        await mount.MoveAsync(MountAxis.Altitude, MoveDirection.Positive, 9, None);
+        clock.Advance(1);
+        // Suspends inside moveStar (the sync of the second move).
+        Task move = mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 5, None);
+        await entered.Task.WaitAsync(Patience);
+        // Disconnect while the move is suspended in moveStar (dt is 0 for it, so it does not block on the gate).
+        await mount.DisconnectAsync();
+        gate.SetResult();
+        var e = await Assert.ThrowsAsync<MountException>(() => move.WaitAsync(Patience));
+        Assert.Equal(MountErrorKind.NotConnected, e.Kind);
+        await mount.ConnectAsync(None);
+        clock.Advance(10);
+        int before = Volatile.Read(ref moves);
+        await mount.SyncAsync();
+        Assert.Equal(before, Volatile.Read(ref moves));
+    }
+
+    /// <summary>Goto, Advance, StopAll: the star moved by exactly the elapsed time (Goto and StopAll both sync).</summary>
+    [Fact]
+    public async Task CommandsIntegrateTheElapsedTime()
+    {
+        var rig = new Rig();
+        await rig.ConnectAsync();
+        await rig.Mount.GotoAsync(MountAxis.Azimuth, 0.5, None);
+        rig.Clock.Advance(1);
+        await rig.Mount.StopAllAsync();
+        double turn = SlewRate.Speed(9) * 0.25;
+        double a = 200 * Math.PI / 180;
+        Near(Math.Cos(a) * turn, rig.Total.X);
+        Near(Math.Sin(a) * turn, rig.Total.Y);
+        // A following Goto also integrates what elapsed before it.
+        await rig.Mount.GotoAsync(MountAxis.Altitude, 0.5, None);
+        rig.Clock.Advance(1);
+        await rig.Mount.GotoAsync(MountAxis.Azimuth, 0.1, None);
+        double b = 115 * Math.PI / 180;
+        Near(Math.Cos(a) * turn + Math.Cos(b) * turn, rig.Total.X);
+        Near(Math.Sin(a) * turn + Math.Sin(b) * turn, rig.Total.Y);
     }
 }

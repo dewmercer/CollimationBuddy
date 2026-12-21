@@ -49,7 +49,8 @@ public class SimParityTests
         var total = Point2.Zero;
         int calls = 0;
         var mount = new SimulatedMount(p => { total += p; calls++; return Task.CompletedTask; }, clock: clock, tickInterval: null);
-        var texts = new List<string>();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var log = mount.Log.GetAsyncEnumerator(cts.Token);
         var obs = doc.RootElement.GetProperty("observations");
         Assert.True(obs.GetArrayLength() > 3);
         int n = 0;
@@ -77,7 +78,14 @@ public class SimParityTests
                 default: throw new InvalidDataException($"{at}: unknown op {op}");
             }
             var expectedLog = o.GetProperty("log").EnumerateArray().Select(e => e.GetString()!).ToList();
-            texts.AddRange(expectedLog);
+            // The new log lines of this step, compared per step.
+            var gotLog = new List<string>();
+            for (int k = 0; k < expectedLog.Count; k++)
+            {
+                Assert.True(await log.MoveNextAsync(), $"{at}: log ended early");
+                gotLog.Add(log.Current.Text);
+            }
+            Assert.Equal(expectedLog, gotLog);
             Near(o.GetProperty("starX").GetDouble(), total.X, at + " starX");
             Near(o.GetProperty("starY").GetDouble(), total.Y, at + " starY");
             Assert.Equal(o.GetProperty("calls").GetInt32(), calls);
@@ -91,13 +99,5 @@ public class SimParityTests
                 Assert.Equal(done[1].GetBoolean(), await mount.IsSlewDoneAsync(MountAxis.Altitude, none));
             }
         }
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var got = new List<string>();
-        await foreach (var e in mount.Log.WithCancellation(cts.Token))
-        {
-            got.Add(e.Text);
-            if (got.Count == texts.Count) break;
-        }
-        Assert.Equal(texts, got);
     }
 }

@@ -48,14 +48,6 @@
       "log" : [
 
       ],
-      "positions" : [
-        0,
-        0.9998611111111111
-      ],
-      "slewDone" : [
-        true,
-        true
-      ],
       "starX" : 0,
       "starY" : 0,
       "step" : {

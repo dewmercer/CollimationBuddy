@@ -118,7 +118,10 @@ public sealed class SimulatedMount : IMountController
     public IAsyncEnumerable<string> ConnectionLost => lost;
 
     /// <inheritdoc/>
-    /// <remarks>Fails with "timed out" when not answering, and with "simulated failure" while <see cref="FailNextConnects"/> attempts remain.</remarks>
+    /// <remarks>
+    /// Fails with "timed out" when not answering, and with "simulated failure" while <see cref="FailNextConnects"/> attempts remain.
+    /// Callers should pass <see cref="CancellationToken.None"/> for stop calls: a cancelled token makes <see cref="StopAsync"/> throw before stopping.
+    /// </remarks>
     public Task<string> ConnectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -132,6 +135,8 @@ public sealed class SimulatedMount : IMountController
                 throw MountException.ConnectionFailed("simulated failure");
             }
             connected = true;
+            // Deviation from Swift: a fresh connection starts at rest, even if a command that raced a disconnect left motion behind.
+            ClearMotion();
             lastUpdate = clock.Now;
             Note("Simulated mount connected");
             if (tickInterval is double interval && tickerCancel is null)
@@ -160,23 +165,28 @@ public sealed class SimulatedMount : IMountController
     }
 
     /// <inheritdoc/>
-    /// <remarks>A rate of 0 stops the axis. Any goto on the axis is cancelled.</remarks>
-    public async Task MoveAsync(MountAxis axis, MoveDirection direction, int rate, CancellationToken cancellationToken)
+    /// <remarks>
+    /// A rate of 0 stops the axis. Any goto on the axis is cancelled. The motion is applied even when the
+    /// <c>moveStar</c> callback fails (so a stop always takes effect); the failure is then rethrown.
+    /// Deviation from Swift: when a disconnect raced the command, it throws NotConnected instead of setting motion on a disconnected mount.
+    /// Pass <see cref="CancellationToken.None"/> for stop calls: a cancelled token throws before stopping.
+    /// </remarks>
+    public Task MoveAsync(MountAxis axis, MoveDirection direction, int rate, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         RequireConnected();
-        await SyncAsync().ConfigureAwait(false);
-        lock (gate)
+        return SyncThenApplyAsync(() =>
         {
             int i = (int)axis;
             gotoTargets[i] = null;
             rates[i] = rate == 0 ? 0 : SlewRate.Speed(rate) * (int)direction;
             string what = rate == 0 ? "stop" : $"{(direction == MoveDirection.Positive ? "+" : "\u2212")} rate {rate.ToString(CultureInfo.InvariantCulture)}";
             Note($"{axis.ShortName()} {what}");
-        }
+        });
     }
 
     /// <inheritdoc/>
+    /// <remarks>Pass <see cref="CancellationToken.None"/>: a cancelled token makes this throw before stopping.</remarks>
     public Task StopAsync(MountAxis axis, CancellationToken cancellationToken) =>
         MoveAsync(axis, MoveDirection.Positive, 0, cancellationToken);
 
@@ -226,18 +236,17 @@ public sealed class SimulatedMount : IMountController
     /// Deviation from Swift: a NaN or infinite <paramref name="position"/> is ignored apart from the log line
     /// (Swift would turn the axis forever); the axis keeps its motion cancelled and the goto never starts.
     /// </remarks>
-    public async Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken)
+    public Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         RequireConnected();
-        await SyncAsync().ConfigureAwait(false);
-        lock (gate)
+        return SyncThenApplyAsync(() =>
         {
             int i = (int)axis;
             rates[i] = 0;
             gotoTargets[i] = double.IsFinite(position) ? position * FullTurn : null;
             Note($"{axis.ShortName()} goto {position.ToString("F4", CultureInfo.InvariantCulture)}");
-        }
+        });
     }
 
     /// <inheritdoc/>
@@ -311,6 +320,32 @@ public sealed class SimulatedMount : IMountController
 
     /// <summary>Both axes in Swift's <c>allCases</c> order.</summary>
     private static readonly MountAxis[] AllAxes = { MountAxis.Azimuth, MountAxis.Altitude };
+
+    /// <summary>
+    /// Swift's "sync, then change state" for a command: integrates the motion, then (even when <c>moveStar</c> failed)
+    /// applies <paramref name="apply"/> under the lock, then rethrows the callback's failure.
+    /// </summary>
+    /// <param name="apply">The state change; runs under the lock.</param>
+    /// <returns>A task that completes when done.</returns>
+    /// <exception cref="MountException">NotConnected, when a disconnect raced the command (deviation from Swift).</exception>
+    private async Task SyncThenApplyAsync(Action apply)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? failure = null;
+        try
+        {
+            await SyncAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);
+        }
+        lock (gate)
+        {
+            if (!connected) throw MountException.NotConnected();
+            apply();
+        }
+        failure?.Throw();
+    }
 
     /// <summary>Throws when not connected.</summary>
     /// <exception cref="MountException">NotConnected, when there is no connection.</exception>
