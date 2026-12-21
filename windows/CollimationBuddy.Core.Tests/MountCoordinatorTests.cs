@@ -803,9 +803,27 @@ public class MountCoordinatorTests
         MountCoordinator c = rig.Coordinator;
         c.Tuning = c.Tuning with { ReconnectFor = 1e9 };
         await rig.Connect();
+        // The virtual clock's sleeps return at once, so the reconnect loop can retry hundreds of times before the
+        // test looks and push the drop line out of the 200-line log: catch it as it is appended (OnChange runs
+        // synchronously inside the append) instead of searching the log afterwards.
+        const string dropLine = "Connection lost: SkyPortal stopped answering. Reconnecting\u2026";
+        var dropIds = new HashSet<int>(); // ids, since later changes also see the line as the newest
+        c.OnChange += () =>
+        {
+            IReadOnlyList<MountLogEntry> log = c.Log;
+            if (log.Count > 0 && log[^1].Text == dropLine)
+            {
+                lock (dropIds) dropIds.Add(log[^1].Id);
+            }
+        };
+        int DropLines()
+        {
+            lock (dropIds) return dropIds.Count;
+        }
         rig.Mount.SetAnswering(false); // WiFi gone without the socket closing
         await WaitFor("the heartbeat to notice", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting, rig.Clock);
-        Assert.Contains(c.Log, e => e.Text == "Connection lost: SkyPortal stopped answering. Reconnecting\u2026");
+        await WaitFor("the drop line", () => DropLines() > 0, rig.Clock);
+        Assert.Equal(1, DropLines());
         rig.Mount.SetAnswering(true);
         await WaitFor("reconnection", () => c.State.Connection.IsConnected, rig.Clock);
         await c.DisconnectAsync();
