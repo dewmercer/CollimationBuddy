@@ -197,6 +197,9 @@ public sealed partial class MountCoordinator
     /// <summary>The disconnect still stopping and disconnecting the old controller, awaited by a later one; never faults.</summary>
     private Task? pendingTeardown;
 
+    /// <summary>True when a motor may still run: a stop was not confirmed, or the link dropped while moving. A confirmed stop of both axes clears it.</summary>
+    private bool stopOwed;
+
     /// <summary>
     /// Day mode asked for tracking off: redone after a reconnect. Follows the current observing mode through
     /// <see cref="SetTrackingAsync"/>, even while disconnected or reconnecting.
@@ -327,12 +330,13 @@ public sealed partial class MountCoordinator
     }
 
     /// <summary>Stops the automation and both axes, then disconnects. Harmless when not connected.</summary>
-    /// <returns>A task that completes when disconnected; it never faults.</returns>
-    public Task DisconnectAsync() => OnScheduler(() =>
+    /// <returns>True when nothing is left moving; false when a motor may still run because no stop was confirmed. It never faults.</returns>
+    public Task<bool> DisconnectAsync() => OnScheduler(async () =>
     {
         session++;
         jogEpoch++;
-        return TearDownAsync();
+        await TearDownAsync();
+        return !stopOwed;
     });
 
     /// <summary>
@@ -404,19 +408,22 @@ public sealed partial class MountCoordinator
         if (c is null) return pendingTeardown ?? Task.CompletedTask;
         controller = null;
         StopConnectionTasks();
-        Task teardown = FinishTearDownAsync(c);
+        // Without a link no stop can be confirmed; whether one is needed was settled when it dropped.
+        Task teardown = FinishTearDownAsync(c, linkWasUp: state.Connection.IsConnected);
         pendingTeardown = teardown;
         return teardown;
     }
 
     /// <summary>Stops both axes (so no jog is left running), disconnects, then shows Disconnected unless a newer connect took over.</summary>
     /// <param name="c">The controller being let go.</param>
+    /// <param name="linkWasUp">Whether it was connected, so that a stop should have been confirmed.</param>
     /// <returns>A task that never faults.</returns>
-    private async Task FinishTearDownAsync(IMountController c)
+    private async Task FinishTearDownAsync(IMountController c, bool linkWasUp)
     {
         try
         {
-            await SafeStopAllAsync(c);
+            bool owed = stopOwed;
+            if (!await SafeStopAllAsync(c) && !linkWasUp) stopOwed = owed;
             await SafeDisconnectAsync(c);
             if (controller is not null) return; // a newer connect owns the state
             Mutate(s => s with { Connection = MountConnection.Disconnected });
@@ -604,6 +611,7 @@ public sealed partial class MountCoordinator
         }
         if (!state.Connection.IsConnected) return;
         bool keepCentered = state.KeepCentered;
+        if (state.Activity.Kind != MountActivityKind.Idle) stopOwed = true;
         CancelActivity();
         Cancel(ref jogWatchdogCancel);
         jogMove = null;
@@ -974,6 +982,13 @@ public sealed partial class MountCoordinator
     private Task OnScheduler(Func<Task> body) =>
         Task.Factory.StartNew(body, CancellationToken.None, TaskCreationOptions.DenyChildAttach, scheduler).Unwrap();
 
+    /// <summary>Starts an asynchronous body with a result on the scheduler; its continuations stay there.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="body">The body.</param>
+    /// <returns>The body's result.</returns>
+    private Task<T> OnScheduler<T>(Func<Task<T>> body) =>
+        Task.Factory.StartNew(body, CancellationToken.None, TaskCreationOptions.DenyChildAttach, scheduler).Unwrap();
+
     /// <summary>
     /// The guarded state mutation (Swift's <c>didSet</c>): replaces the state and raises <see cref="OnChange"/>
     /// when it changed. Call on the scheduler only.
@@ -1031,17 +1046,20 @@ public sealed partial class MountCoordinator
 
     /// <summary>Stop-all that never throws, even when the controller breaks its contract.</summary>
     /// <param name="c">The controller.</param>
-    /// <returns>A task that never faults.</returns>
-    private static async Task SafeStopAllAsync(IMountController c)
+    /// <returns>True when both stops were confirmed; a task that never faults.</returns>
+    private async Task<bool> SafeStopAllAsync(IMountController c)
     {
+        bool stopped = false;
         try
         {
-            await c.StopAllAsync();
+            stopped = await c.StopAllAsync();
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             // Best effort, as the contract says.
         }
+        stopOwed = !stopped;
+        return stopped;
     }
 
     /// <summary>Disconnect that never throws, even when the controller breaks its contract.</summary>

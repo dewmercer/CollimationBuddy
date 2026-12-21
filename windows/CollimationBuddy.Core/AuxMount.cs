@@ -275,17 +275,24 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
 
     /// <inheritdoc/>
     /// <remarks>Tries each axis in turn; a failure is logged as "Stop &lt;axis&gt; failed: &lt;message&gt;".</remarks>
-    public async Task StopAllAsync()
+    public async Task<bool> StopAllAsync()
     {
-        foreach (MountAxis axis in AllAxes)
+        // Deviation from Swift, which queues the second stop only when the first is answered: on a silent link other
+        // waiting requests then got between them, and the altitude motor ran on for seconds more.
+        bool[] stopped = await Task.WhenAll(TryStopAsync(MountAxis.Azimuth), TryStopAsync(MountAxis.Altitude)).ConfigureAwait(false);
+        return stopped.All(s => s);
+
+        async Task<bool> TryStopAsync(MountAxis axis)
         {
             try
             {
                 await StopAsync(axis, CancellationToken.None).ConfigureAwait(false);
+                return true;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 lock (gate) Note(MountLogEntry.LineKind.Error, $"Stop {axis.ShortName()} failed: {ex.Message}");
+                return false;
             }
         }
     }
