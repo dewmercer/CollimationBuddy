@@ -2,7 +2,7 @@
 // Purpose:
 //   Tests for MountCoordinator, ported from Swift's MountAutomationTests, StarSearchTests and
 //   StarSlewTests (MountTests.swift), plus the review-focus cases: a controller that throws on
-//   everything, failed connects, drops during a reconnect, a calibration or a goto, the generation
+//   everything, failed connects, drops during a connect, a reconnect, a calibration or a goto, the generation
 //   guard, jog stops that must reach the mount, a star measurement that is missing, throws or is not a
 //   finite number, parallel calibration responses, Stop during each automation, the threading contract
 //   and concurrent callers. Everything runs on a VirtualMountClock with a SimulatedMount that has no
@@ -499,6 +499,9 @@ public class MountCoordinatorTests
         /// <summary>How many times the coordinator measured the star.</summary>
         private int measurements;
 
+        /// <summary>OnChange calls seen while an automation activity was showing.</summary>
+        private int automationChanges;
+
         /// <summary>Creates the rig.</summary>
         /// <param name="heartbeat">Heartbeat interval in seconds, or null for none (Swift's default for the rig).</param>
         /// <param name="scheduler">The coordinator's scheduler, or null for its own.</param>
@@ -523,7 +526,21 @@ public class MountCoordinatorTests
                 clock: CheckedClock,
                 scheduler: scheduler);
             Coordinator.Tuning = Coordinator.Tuning with { Heartbeat = heartbeat };
+            // Raised synchronously on the scheduler inside the activity change, so an automation that finishes
+            // before the test thread looks is still counted (IsAutomating alone would race).
+            MountCoordinator coordinator = Coordinator;
+            Coordinator.OnChange += () =>
+            {
+                MountActivityKind kind = coordinator.State.Activity.Kind;
+                if (kind != MountActivityKind.Idle && kind != MountActivityKind.Jogging) Interlocked.Increment(ref automationChanges);
+            };
         }
+
+        /// <summary>
+        /// OnChange calls seen while calibrating, recentering, searching or slewing. Take it before starting
+        /// something, then wait for it to grow: that proves an automation started, however quickly it ended.
+        /// </summary>
+        public int AutomationChanges => Volatile.Read(ref automationChanges);
 
         /// <summary>The coordinator's clock: <see cref="Clock"/>, checking every sleep.</summary>
         public CheckedClock CheckedClock { get; }
@@ -1455,8 +1472,9 @@ public class MountCoordinatorTests
 
         // Move the star well off center and recenter.
         rig.Field.Move(new Point2(-180, 90));
+        int before = rig.AutomationChanges;
         await c.Recenter();
-        Assert.True(c.IsAutomating);
+        await WaitFor("recentering to start", () => rig.AutomationChanges > before);
         await WaitFor("recentering", () => !c.IsAutomating);
         Assert.Null(c.State.Message);
         Assert.True((await rig.Measure()).Offset.Length <= Centered);
@@ -1466,8 +1484,9 @@ public class MountCoordinatorTests
         rig.Field.Move(new Point2(0, 120));
         await c.Observe(await rig.Measure());
         rig.Clock.Advance(2);
+        before = rig.AutomationChanges;
         await c.Observe(await rig.Measure());
-        Assert.True(c.IsAutomating, "Keep centered should recenter");
+        await WaitFor("keep-centered to recenter", () => rig.AutomationChanges > before);
         await WaitFor("keep-centered to finish", () => !c.IsAutomating);
         Assert.True((await rig.Measure()).Offset.Length <= Centered);
         Assert.Equal(0, rig.CheckedClock.Bad);
@@ -1488,8 +1507,9 @@ public class MountCoordinatorTests
         Assert.False(c.IsAutomating, "Keep centered is off");
         await c.Observe(await rig.Measure(), recenterBeyond: 0.06);
         rig.Clock.Advance(2);
+        int before = rig.AutomationChanges;
         await c.Observe(await rig.Measure(), recenterBeyond: 0.06);
-        Assert.True(c.IsAutomating, "Should recenter beyond the caller's threshold");
+        await WaitFor("the recenter beyond the caller's threshold to start", () => rig.AutomationChanges > before);
         await WaitFor("recentering to finish", () => !c.IsAutomating);
         Assert.True((await rig.Measure()).Offset.Length <= Centered);
     }
@@ -1526,8 +1546,9 @@ public class MountCoordinatorTests
         await c.Observe(await rig.Seen());
         Assert.False(c.IsAutomating, "waits a moment first");
         rig.Clock.Advance(2);
+        int before = rig.AutomationChanges;
         await c.Observe(await rig.Seen());
-        Assert.True(c.IsAutomating, "should go looking");
+        await WaitFor("the search to start", () => rig.AutomationChanges > before);
         await WaitFor("the search", () => !c.IsAutomating);
         Assert.Null(c.State.Message);
         Assert.True((await rig.Measure()).Offset.Length <= Centered);
@@ -1581,8 +1602,9 @@ public class MountCoordinatorTests
         Point2 start = (await rig.Measure()).Offset;
         await c.Observe(await rig.Seen());
         rig.Clock.Advance(4);
+        int before = rig.AutomationChanges;
         await c.Observe(await rig.Seen());
-        Assert.True(c.IsAutomating);
+        await WaitFor("the search to start", () => rig.AutomationChanges > before);
         await WaitFor("the search to give up", () => !c.IsAutomating);
         Assert.Equal("Could not find the star nearby. Move it back into view and try again.", c.State.Message);
         Assert.True(((await rig.Measure()).Offset - start).Length < 5, "back where it started");
@@ -1603,8 +1625,9 @@ public class MountCoordinatorTests
         await rig.Connect();
         IReadOnlyDictionary<MountAxis, double> start = (await c.AxisPositionsAsync())!;
         Assert.True(Math.Abs(start[MountAxis.Azimuth]) < 1e-9 && Math.Abs(start[MountAxis.Altitude]) < 1e-9);
+        int before = rig.AutomationChanges;
         await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.1, [MountAxis.Altitude] = 0.95 }, "Vega"); // altitude the short way: backwards
-        Assert.True(c.IsAutomating);
+        await WaitFor("the slew to start", () => rig.AutomationChanges > before);
         await WaitFor("the slew", () => !c.IsAutomating);
         IReadOnlyDictionary<MountAxis, double> end = (await c.AxisPositionsAsync())!;
         Assert.True(Math.Abs(end[MountAxis.Azimuth] - 0.1) < 1e-6, $"{end[MountAxis.Azimuth]}");
@@ -1930,8 +1953,9 @@ public class MountCoordinatorTests
         Assert.False(c.IsAutomating);
         Assert.Equal(MountActivityKind.Jogging, c.State.Activity.Kind);
         gate.SetResult();
+        int before = rig.AutomationChanges;
         await c.Recenter();
-        Assert.True(c.IsAutomating);
+        await WaitFor("the recenter to start", () => rig.AutomationChanges > before);
         Assert.NotEqual(MountActivityKind.Jogging, c.State.Activity.Kind);
         await WaitFor("the recenter", () => !c.IsAutomating);
         // The endless jog ran in virtual time, so the star may be far away now: only the stops matter here.
@@ -2093,5 +2117,219 @@ public class MountCoordinatorTests
         Assert.Contains(30.0, sleeps);
         Assert.All(sleeps, s => Assert.True(s <= 30, $"{s}"));
         await rig.AssertStill();
+    }
+
+    /// <summary>
+    /// A ConnectionLost raised while the controller is still inside its ConnectAsync (state Connecting, then
+    /// Reconnecting) is not dropped: it is replayed once the connect succeeds, both for the first connect and for
+    /// a reconnect attempt, so the coordinator reconnects again and ends up really connected.
+    /// </summary>
+    [Fact]
+    public async Task ConnectionLostDuringConnectIsReplayed()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        var dropping = new LostDuringConnectController(rig.Mount, dropOnConnects: 2);
+        await c.ConnectAsync(dropping, simulated: true, stopTracking: false);
+        await WaitFor("the replayed drops to be handled", () => dropping.Connects == 3 && c.State.Connection.Kind == MountConnectionKind.Connected, rig.Clock);
+        Assert.Equal(2, rig.LogCount("Connection lost: Fake drop. Reconnecting\u2026"));
+        Assert.Equal(2, rig.LogCount("Reconnected after 1 attempt"));
+        Assert.Equal("Reconnected to the mount.", c.State.Message);
+        await Settle(rig.Clock);
+        Assert.Equal(3, dropping.Connects);
+        Assert.Equal(MountConnectionKind.Connected, c.State.Connection.Kind);
+    }
+
+    /// <summary>
+    /// Wraps a controller; during each of its first connects it raises ConnectionLost and returns only after the
+    /// coordinator's reader has handled that item (it asked for the next one), so the drop is always seen while
+    /// the coordinator is still connecting.
+    /// </summary>
+    internal sealed class LostDuringConnectController : IMountController
+    {
+        /// <summary>The real controller.</summary>
+        private readonly IMountController inner;
+
+        /// <summary>The hand-off ConnectionLost stream.</summary>
+        private readonly HandOffStream lost = new();
+
+        /// <summary>How many of the first connects raise a drop; 0 or more.</summary>
+        private readonly int dropOnConnects;
+
+        /// <summary>Backing field of <see cref="Connects"/>.</summary>
+        private int connects;
+
+        /// <summary>Wraps a controller.</summary>
+        /// <param name="inner">The controller.</param>
+        /// <param name="dropOnConnects">How many of the first connects raise a drop; 0 or more.</param>
+        public LostDuringConnectController(IMountController inner, int dropOnConnects)
+        {
+            this.inner = inner;
+            this.dropOnConnects = dropOnConnects;
+        }
+
+        /// <summary>How many connects succeeded so far.</summary>
+        public int Connects => Volatile.Read(ref connects);
+
+        /// <inheritdoc/>
+        public IAsyncEnumerable<MountLogEntry> Log => inner.Log;
+
+        /// <inheritdoc/>
+        public IAsyncEnumerable<string> ConnectionLost => lost;
+
+        /// <inheritdoc/>
+        public async Task<string> ConnectAsync(CancellationToken cancellationToken)
+        {
+            string description = await inner.ConnectAsync(cancellationToken);
+            if (Interlocked.Increment(ref connects) <= dropOnConnects) await lost.HandOverAsync("Fake drop.");
+            return description;
+        }
+
+        /// <inheritdoc/>
+        public Task DisconnectAsync() => inner.DisconnectAsync();
+
+        /// <inheritdoc/>
+        public Task MoveAsync(MountAxis axis, MoveDirection direction, int rate, CancellationToken cancellationToken) =>
+            inner.MoveAsync(axis, direction, rate, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task StopAsync(MountAxis axis, CancellationToken cancellationToken) => inner.StopAsync(axis, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task StopAllAsync() => inner.StopAllAsync();
+
+        /// <inheritdoc/>
+        public Task StopTrackingAsync(CancellationToken cancellationToken) => inner.StopTrackingAsync(cancellationToken);
+
+        /// <inheritdoc/>
+        public Task<IReadOnlyDictionary<MountAxis, double>> PositionsAsync(CancellationToken cancellationToken) => inner.PositionsAsync(cancellationToken);
+
+        /// <inheritdoc/>
+        public Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken) => inner.GotoAsync(axis, position, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task<bool> IsSlewDoneAsync(MountAxis axis, CancellationToken cancellationToken) => inner.IsSlewDoneAsync(axis, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task PingAsync(CancellationToken cancellationToken) => inner.PingAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// A single-reader stream whose <see cref="HandOverAsync"/> completes only once the reader has handled the
+    /// item (it asked for the next one, or stopped reading).
+    /// </summary>
+    internal sealed class HandOffStream : IAsyncEnumerable<string>
+    {
+        /// <summary>Guards the fields below.</summary>
+        private readonly object gate = new();
+
+        /// <summary>An item handed over before the reader asked for it, or null.</summary>
+        private string? pending;
+
+        /// <summary>Completed once <see cref="pending"/> has been handled, or null.</summary>
+        private TaskCompletionSource? pendingHandled;
+
+        /// <summary>The reader waiting for an item, or null.</summary>
+        private TaskCompletionSource<bool>? waiter;
+
+        /// <summary>The item given to the reader last, or null.</summary>
+        private string? current;
+
+        /// <summary>Completed once the item given out last has been handled, or null.</summary>
+        private TaskCompletionSource? handled;
+
+        /// <summary>Gives the reader an item and waits until it has handled it. One hand-over at a time.</summary>
+        /// <param name="item">The item.</param>
+        /// <returns>A task that completes once the reader asks for the next item or stops reading.</returns>
+        public Task HandOverAsync(string item)
+        {
+            var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<bool>? reader;
+            lock (gate)
+            {
+                reader = waiter;
+                waiter = null;
+                if (reader is null)
+                {
+                    pending = item;
+                    pendingHandled = done;
+                }
+                else
+                {
+                    current = item;
+                    handled = done;
+                }
+            }
+            reader?.TrySetResult(true);
+            return done.Task;
+        }
+
+        /// <inheritdoc/>
+        public IAsyncEnumerator<string> GetAsyncEnumerator(CancellationToken cancellationToken = default) => new Reader(this, cancellationToken);
+
+        /// <summary>Asks for the next item; the previous one counts as handled.</summary>
+        /// <param name="token">Cancels the wait.</param>
+        /// <returns>True with an item; cancelled when <paramref name="token"/> fires first.</returns>
+        private ValueTask<bool> NextAsync(CancellationToken token)
+        {
+            TaskCompletionSource? previous;
+            TaskCompletionSource<bool>? wait = null;
+            lock (gate)
+            {
+                previous = handled;
+                handled = null;
+                if (pending is string item)
+                {
+                    current = item;
+                    handled = pendingHandled;
+                    pending = null;
+                    pendingHandled = null;
+                }
+                else
+                {
+                    wait = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    waiter = wait;
+                }
+            }
+            previous?.TrySetResult();
+            if (wait is null) return new ValueTask<bool>(true);
+            token.Register(() => wait.TrySetCanceled(token));
+            return new ValueTask<bool>(wait.Task);
+        }
+
+        /// <summary>Stops reading: an item in hand counts as handled.</summary>
+        private void Finish()
+        {
+            TaskCompletionSource? previous;
+            lock (gate)
+            {
+                previous = handled;
+                handled = null;
+                waiter = null;
+            }
+            previous?.TrySetResult();
+        }
+
+        /// <summary>The item given to the reader last.</summary>
+        private string Current => current ?? "";
+
+        /// <summary>The enumerator of one read.</summary>
+        /// <param name="owner">The stream.</param>
+        /// <param name="token">Cancels the read.</param>
+        private sealed class Reader(HandOffStream owner, CancellationToken token) : IAsyncEnumerator<string>
+        {
+            /// <inheritdoc/>
+            public string Current => owner.Current;
+
+            /// <inheritdoc/>
+            public ValueTask<bool> MoveNextAsync() => owner.NextAsync(token);
+
+            /// <inheritdoc/>
+            public ValueTask DisposeAsync()
+            {
+                owner.Finish();
+                return ValueTask.CompletedTask;
+            }
+        }
     }
 }

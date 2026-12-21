@@ -292,7 +292,7 @@ public class AuxMountTests
     }
 
     /// <summary>
-    /// Swift quirk kept: after a timeout the next reply with the same source and command is dropped even
+    /// Known Swift bug kept (port rule); fix in both: after a timeout the next reply with the same source and command is dropped even
     /// when it answers a newer request (the protocol has no request ids). When the old reply never comes,
     /// that newer request times out too and re-arms the stale key, so every later request with the same key
     /// times out the same way; other keys work, and a reconnect clears the key.

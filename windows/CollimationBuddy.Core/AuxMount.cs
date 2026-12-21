@@ -86,7 +86,11 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
     /// <summary>
     /// The source and command of a request that timed out (or was cancelled while waiting): its reply may
     /// still come, and the protocol has no request ids, so the next such reply is dropped rather than taken
-    /// as the answer to a newer request. At worst that newer request times out too.
+    /// as the answer to a newer request.
+    /// KNOWN SWIFT BUG, kept under the port rule: when the old reply never comes, the newer request times out
+    /// too and each timeout re-arms the key, so that (motor, command) stays poisoned until a reconnect. The
+    /// heartbeat self-heals only the AZM GET_VER key (its timeouts drop the link and the reconnect clears it).
+    /// To be fixed in Swift and C# together.
     /// </summary>
     private (byte From, byte Command)? staleReply;
 

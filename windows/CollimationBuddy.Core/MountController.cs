@@ -86,10 +86,17 @@ public sealed class MountException : Exception, IEquatable<MountException>
 /// <summary>A telescope mount the app can drive (port of Swift <c>MountController</c>).</summary>
 public interface IMountController
 {
-    /// <summary>Diagnostic log of everything sent and received.</summary>
+    /// <summary>
+    /// Diagnostic log of everything sent and received. Single consumer: each item goes to one reader. While a
+    /// <see cref="MountCoordinator"/> owns the controller it is that reader; read <see cref="MountCoordinator.Log"/> instead.
+    /// </summary>
     IAsyncEnumerable<MountLogEntry> Log { get; }
 
-    /// <summary>Yields a reason when an established connection drops by itself (not after <see cref="DisconnectAsync"/>).</summary>
+    /// <summary>
+    /// Yields a reason when an established connection drops by itself (not after <see cref="DisconnectAsync"/>).
+    /// Single consumer: each item goes to one reader. While a
+    /// <see cref="MountCoordinator"/> owns the controller it is that reader; read <see cref="MountCoordinator.Log"/> instead.
+    /// </summary>
     IAsyncEnumerable<string> ConnectionLost { get; }
 
     /// <summary>Connects and checks both motors answer.</summary>
@@ -167,8 +174,9 @@ public interface IMountController
 /// <summary>
 /// A bounded, drop-oldest, thread-safe event buffer (Swift <c>AsyncStream</c> with
 /// <c>.bufferingNewest(capacity)</c>). Items published before anyone reads are buffered (the newest
-/// <c>capacity</c> kept); readers get them in order; <see cref="Publish"/> never blocks or throws. Several
-/// readers may enumerate in turn (or concurrently, each item going to one of them).
+/// <c>capacity</c> kept); readers get them in order; <see cref="Publish"/> never blocks or throws. Meant for one
+/// reader at a time: readers in turn each get what the previous one left, and concurrent readers split the items
+/// between them (none sees them all), so do not read concurrently when every item matters.
 /// </summary>
 /// <typeparam name="T">The event type.</typeparam>
 public sealed class MountEventStream<T> : IAsyncEnumerable<T>

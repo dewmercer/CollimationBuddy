@@ -206,8 +206,13 @@ func auxPositionsFixture() -> AuxPositionsFixture {
 /// - Throws: File system or encoding errors.
 func exportAux(to root: URL) throws {
     let dir = root.appendingPathComponent("aux")
-    try? FileManager.default.removeItem(at: dir)
-    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    // Only the top-level aux/*.json files are this exporter's: aux/search and aux/calibration belong to
+    // exportAuxAutomation, and removeStaleFixtures sweeps stale files out of those subfolders.
+    let fm = FileManager.default
+    for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasSuffix(".json") {
+        try fm.removeItem(at: dir.appendingPathComponent(name))
+    }
+    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
     let encoder = fixtureEncoder()
     var index: [String] = []
     func write<T: Encodable>(_ id: String, _ value: T) throws {

@@ -120,7 +120,6 @@ public sealed class SimulatedMount : IMountController
     /// <inheritdoc/>
     /// <remarks>
     /// Fails with "timed out" when not answering, and with "simulated failure" while <see cref="FailNextConnects"/> attempts remain.
-    /// Callers should pass <see cref="CancellationToken.None"/> for stop calls: a cancelled token makes <see cref="StopAsync"/> throw before stopping.
     /// </remarks>
     public Task<string> ConnectAsync(CancellationToken cancellationToken)
     {

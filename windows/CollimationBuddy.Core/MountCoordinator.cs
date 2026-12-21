@@ -203,6 +203,13 @@ public sealed partial class MountCoordinator
     /// </summary>
     private bool wantsTrackingOff;
 
+    /// <summary>
+    /// The reason of a ConnectionLost from the current controller that came while the state was still Connecting or
+    /// Reconnecting (its ConnectAsync not yet returned); null when none. Cleared before each connect attempt and
+    /// replayed by <see cref="ReplayLostWhileConnecting"/> once the attempt succeeds, so the drop is not lost.
+    /// </summary>
+    private string? lostWhileConnecting;
+
     /// <summary>The running automation (calibration, recentering, search, slew), or null; set by the automation half.</summary>
     private volatile Task? activity;
 
@@ -364,9 +371,11 @@ public sealed partial class MountCoordinator
         _ = ReadConnectionLostAsync(c, streams.Token);
         try
         {
+            lostWhileConnecting = null;
             string description = await c.ConnectAsync(CancellationToken.None);
             if (!ReferenceEquals(controller, c) || session != mine) return;
             Mutate(s => s with { Connection = MountConnection.Connected(description) });
+            if (ReplayLostWhileConnecting(c)) return;
             if (stopTracking) await SetTrackingCoreAsync(false);
             if (ReferenceEquals(controller, c) && session == mine) StartHeartbeat(c);
         }
@@ -580,13 +589,20 @@ public sealed partial class MountCoordinator
 
     /// <summary>
     /// The connection dropped by itself: forgets the automation and the jog (the link is down, so no stop is sent),
-    /// shows Reconnecting and starts a reconnect task for this drop. Ignored unless connected with this controller.
+    /// shows Reconnecting and starts a reconnect task for this drop. Ignored unless it comes from the current controller;
+    /// while that controller is still connecting it is kept and replayed once the connect succeeds.
     /// </summary>
     /// <param name="c">The controller that dropped.</param>
     /// <param name="reason">Why, shown in the state and the log.</param>
     private void ConnectionLostCore(IMountController c, string reason)
     {
-        if (!ReferenceEquals(controller, c) || !state.Connection.IsConnected) return;
+        if (!ReferenceEquals(controller, c)) return;
+        if (state.Connection.Kind is MountConnectionKind.Connecting or MountConnectionKind.Reconnecting)
+        {
+            lostWhileConnecting = reason; // the connect in progress replays it when it succeeds
+            return;
+        }
+        if (!state.Connection.IsConnected) return;
         bool keepCentered = state.KeepCentered;
         CancelActivity();
         Cancel(ref jogWatchdogCancel);
@@ -603,6 +619,20 @@ public sealed partial class MountCoordinator
         var cancel = new CancellationTokenSource();
         reconnectCancel = cancel;
         _ = ReconnectLoopAsync(c, reason, keepCentered, generation, cancel.Token);
+    }
+
+    /// <summary>
+    /// Handles a ConnectionLost that came while <paramref name="c"/> was still connecting, now that the state shows
+    /// Connected; deviation from Swift, which drops such an event.
+    /// </summary>
+    /// <param name="c">The controller that just connected.</param>
+    /// <returns>True when a drop was replayed (a reconnect task now owns the state); false when there was none.</returns>
+    private bool ReplayLostWhileConnecting(IMountController c)
+    {
+        if (lostWhileConnecting is not string reason) return false;
+        lostWhileConnecting = null;
+        ConnectionLostCore(c, reason);
+        return true;
     }
 
     /// <summary>Retries the connection with backoff until it works, a newer event takes over, or time runs out; never throws.</summary>
@@ -637,10 +667,12 @@ public sealed partial class MountCoordinator
                 if (!Owns(c, token)) return; // deviation: never connect a controller the user let go meanwhile
                 try
                 {
+                    lostWhileConnecting = null;
                     string description = await c.ConnectAsync(CancellationToken.None);
                     if (!Owns(c, token)) return;
                     Mutate(s => s with { Connection = MountConnection.Connected(description) });
                     Append(new MountLogEntry(0, MountLogEntry.LineKind.Info, $"Reconnected after {attempt} attempt{(attempt == 1 ? "" : "s")}"));
+                    if (ReplayLostWhileConnecting(c)) return; // that drop starts its own reconnect task
                     // The link can drop again during these awaits; a newer drop then owns the state and its
                     // own reconnect task, so this one stops.
                     await SafeStopAllAsync(c); // nothing should be moving after a drop
