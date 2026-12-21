@@ -43,6 +43,12 @@ internal sealed class ScriptedFrameSource : IFrameSource, ICameraErrorReporting
     /// <summary>When set, applying waits for it.</summary>
     public TaskCompletionSource? ApplyGate { get; set; }
 
+    /// <summary>When true, a gated apply cannot be cancelled: the driver hangs.</summary>
+    public bool IgnoresCancellation { get; set; }
+
+    /// <summary>When set, stopping fails with it.</summary>
+    public Exception? StopError { get; set; }
+
     /// <inheritdoc/>
     public Exception? LastError { get; private set; }
 
@@ -67,7 +73,7 @@ internal sealed class ScriptedFrameSource : IFrameSource, ICameraErrorReporting
     public async Task<(CameraSettings Settings, CameraCapabilities Capabilities)> ApplyAsync(CameraSettings settings, CancellationToken cancellationToken = default)
     {
         Record($"apply {settings.Iso}");
-        if (ApplyGate is { } gate) await gate.Task;
+        if (ApplyGate is { } gate) await gate.Task.WaitAsync(IgnoresCancellation ? CancellationToken.None : cancellationToken);
         if (ApplyError is { } e) throw e;
         Applied = Capabilities.Clamped(settings);
         return (Applied, Capabilities);
@@ -79,7 +85,7 @@ internal sealed class ScriptedFrameSource : IFrameSource, ICameraErrorReporting
         Record("stop");
         channel?.Writer.TryComplete();
         channel = null;
-        return Task.CompletedTask;
+        return StopError is { } e ? Task.FromException(e) : Task.CompletedTask;
     }
 
     /// <summary>Notes a call.</summary>

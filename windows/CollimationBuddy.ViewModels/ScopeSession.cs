@@ -17,18 +17,20 @@ namespace CollimationBuddy.ViewModels;
 /// </summary>
 public sealed partial class ScopeSession : ObservableObject
 {
-    /// <summary>Shown for as long as the app runs on stand-in profiles.</summary>
-    private const string ProfilesUnreadable =
-        "Your telescope profiles could not be read, so changes will not be saved. Close other copies of the app and start it again.";
+    /// <summary>Shown when changes could not be written.</summary>
+    private const string SaveProblem = "Your last changes could not be saved. The app will try again.";
 
     /// <summary>What the app provides.</summary>
     private readonly SessionServices services;
 
     /// <summary>Does the file work, in order.</summary>
-    private readonly BackgroundSaver saver = new();
+    private readonly BackgroundSaver saver;
 
     /// <summary>False when <see cref="profileStore"/> is a stand-in that must not replace the real file.</summary>
     private readonly bool canSaveProfiles;
+
+    /// <summary>False when <see cref="preferences"/> began as a stand-in that must not replace the real file.</summary>
+    private readonly bool canSavePreferences;
 
     /// <summary>The time all measured intervals count from.</summary>
     private readonly long origin;
@@ -48,10 +50,12 @@ public sealed partial class ScopeSession : ObservableObject
     private ScopeSession(SessionServices services, LoadedData loaded)
     {
         this.services = services;
+        saver = new BackgroundSaver { SaveFailed = () => services.Ui.Post(ShowSaveProblem) };
         origin = services.Time.GetTimestamp();
         profileStore = loaded.Profiles;
         canSaveProfiles = loaded.CanSaveProfiles;
         preferences = loaded.Preferences;
+        canSavePreferences = loaded.CanSavePreferences;
         history = loaded.History;
         profileStore.Select(profileStore.Active.Id); // a file can name an active profile that is gone
         usesSimulatedStar = preferences.UsesSimulatedStar ?? services.SimulatedByDefault;
@@ -74,8 +78,10 @@ public sealed partial class ScopeSession : ObservableObject
     /// <param name="Profiles">The telescope profiles.</param>
     /// <param name="CanSaveProfiles">Whether they may be saved.</param>
     /// <param name="Preferences">The preferences.</param>
+    /// <param name="CanSavePreferences">Whether they may be saved.</param>
     /// <param name="History">The collimation history.</param>
-    private sealed record LoadedData(ProfileStore Profiles, bool CanSaveProfiles, SessionPreferences Preferences, HistoryStore History);
+    private sealed record LoadedData(ProfileStore Profiles, bool CanSaveProfiles, SessionPreferences Preferences, bool CanSavePreferences,
+        HistoryStore History);
 
     /// <summary>An error or notice for the user, or null.</summary>
     public string? StatusMessage { get => statusMessage; private set => SetProperty(ref statusMessage, value); }
@@ -107,7 +113,8 @@ public sealed partial class ScopeSession : ObservableObject
         LoadedData loaded = await Task.Run(() =>
         {
             var (profiles, canSave) = ProfileLoader.Load(services.Store);
-            return new LoadedData(profiles, canSave, SessionPreferences.Load(services.Store), new HistoryStore(services.HistoryDirectory));
+            SessionPreferences loadedPreferences = SessionPreferences.Load(services.Store, out bool canSavePreferences);
+            return new LoadedData(profiles, canSave, loadedPreferences, canSavePreferences, new HistoryStore(services.HistoryDirectory));
         });
         return new ScopeSession(services, loaded);
     }
@@ -131,11 +138,28 @@ public sealed partial class ScopeSession : ObservableObject
     }
 
     /// <summary>Waits until everything saved so far is on disk.</summary>
-    /// <returns>A task that completes then.</returns>
-    internal Task FlushAsync() => saver.FlushAsync();
+    /// <returns>A task that completes then: false when something could not be written.</returns>
+    internal Task<bool> FlushAsync() => saver.FlushAsync();
 
     /// <summary>Removes the last message, back to any standing notice.</summary>
-    private void ClearStatus() => StatusMessage = canSaveProfiles ? null : ProfilesUnreadable;
+    private void ClearStatus()
+    {
+        string? unread = (canSaveProfiles, canSavePreferences) switch
+        {
+            (true, true) => null,
+            (false, true) => "telescope profiles",
+            (true, false) => "settings",
+            (false, false) => "telescope profiles and settings",
+        };
+        StatusMessage = unread is null ? null
+            : $"Your {unread} could not be read, so changes will not be saved. Close other copies of the app and start it again.";
+    }
+
+    /// <summary>Tells the user that changes could not be written.</summary>
+    private void ShowSaveProblem()
+    {
+        if (!IsClosing) StatusMessage = SaveProblem;
+    }
 
     /// <summary>Changes the active profile and saves.</summary>
     /// <param name="change">Makes the new profile from the current one.</param>
@@ -163,6 +187,7 @@ public sealed partial class ScopeSession : ObservableObject
         SessionPreferences after = change(preferences);
         if (after == preferences) return;
         preferences = after;
+        if (!canSavePreferences) return;
         saver.Enqueue("preferences", () => after.Save(services.Store));
     }
 }

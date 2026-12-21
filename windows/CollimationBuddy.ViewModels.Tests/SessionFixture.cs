@@ -60,6 +60,9 @@ internal sealed class SessionFixture : IDisposable, IFeedback, IJpegEncoder, ILo
     public Func<Task<(GeoLocation? Location, string? Problem)>> Locate { get; set; } =
         () => Task.FromResult<(GeoLocation?, string?)>((new GeoLocation(51.5, -0.1), null));
 
+    /// <summary>Told the token of each location request.</summary>
+    public Action<CancellationToken>? OnLocate { get; set; }
+
     /// <summary>Where history is kept.</summary>
     public string HistoryDirectory => Path.Combine(folder, "History");
 
@@ -164,7 +167,11 @@ internal sealed class SessionFixture : IDisposable, IFeedback, IJpegEncoder, ILo
     }
 
     /// <inheritdoc/>
-    public Task<(GeoLocation? Location, string? Problem)> RequestAsync(CancellationToken cancellationToken) => Locate();
+    public Task<(GeoLocation? Location, string? Problem)> RequestAsync(CancellationToken cancellationToken)
+    {
+        OnLocate?.Invoke(cancellationToken);
+        return Locate();
+    }
 
     /// <inheritdoc/>
     public void Dispose()

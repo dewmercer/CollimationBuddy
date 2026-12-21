@@ -186,4 +186,39 @@ public class SessionStarsTests
         await late;
         Assert.Empty(s.StarGuide.SyncedStars);
     });
+
+    /// <summary>A mount that comes back after a drop may have been switched off, so its syncs are gone.</summary>
+    /// <param name="synced">Whether there was a sync to lose.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ADropForgetsTheSyncs(bool synced) => Run(async f =>
+    {
+        var (s, mount) = await Ready(f);
+        string star = s.StarGuide.Suggestions[0].Name;
+        if (synced) await s.SyncOnStarAsync(star);
+        mount.Lost.Publish("The WiFi dropped.");
+        await WaitFor(() => mount.Calls.Count(c => c == "connect") == 2 && s.Mount.Connection.IsConnected, "the reconnect");
+        Assert.Empty(s.StarGuide.SyncedStars);
+        Assert.Equal(synced ? "The connection to the mount was lost, so sync on a star again before slewing." : null, s.StarGuide.Message);
+        s.SlewToStar(star);
+        Assert.StartsWith("Sync first:", s.StarGuide.Message);
+        await Task.Delay(20);
+        Assert.DoesNotContain("goto", mount.Calls);
+    });
+
+    /// <summary>A Sun that cannot be placed counts as up.</summary>
+    [Fact]
+    public Task NoSlewWhenTheSunCannotBePlaced() => Run(async f =>
+    {
+        var (s, mount) = await Ready(f);
+        string star = s.StarGuide.Suggestions[0].Name;
+        await s.SyncOnStarAsync(star);
+        f.Locate = () => Task.FromResult<(GeoLocation?, string?)>((new GeoLocation(double.NaN, 0), null));
+        await s.UpdateLocationAsync();
+        s.SlewToStar(star);
+        Assert.Equal("Slewing is off until the Sun is well below the horizon.", s.StarGuide.Message);
+        await Task.Delay(20);
+        Assert.DoesNotContain("goto", mount.Calls);
+    });
 }

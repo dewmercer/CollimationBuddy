@@ -130,6 +130,17 @@ public sealed partial class ScopeSession
         ShowSyncs();
     }
 
+    /// <summary>
+    /// The link dropped. The mount may be back with its positions reset, because its power was off, and a slew by the
+    /// old syncs would then go somewhere else.
+    /// </summary>
+    private void LoseStarSyncs()
+    {
+        bool hadSyncs = pointing.Syncs.Count > 0;
+        ForgetStarSyncs();
+        if (hadSyncs) Tell("The connection to the mount was lost, so sync on a star again before slewing.");
+    }
+
     /// <summary>Updates the suggestions now and every 30 seconds until the session closes. Never faults.</summary>
     /// <returns>A task that completes when the session closes.</returns>
     private async Task KeepStarsFreshAsync()

@@ -49,7 +49,7 @@ Review focus:
 What 4a leaves for 4b:
 - Implement `IFeedback` (sounds), `IJpegEncoder` and `ILocationProvider`, and give `SessionServices` the folders, the version and `CreateCamera`. Until Plan 5, `CreateCamera` can give a source that fails with `CameraMissingException`, with `SimulatedByDefault` on.
 - Create the `UiContext` on the UI thread, then `ScopeSession.CreateAsync`, then `Activate` when the window shows.
-- On window close: cancel the close, await `ShutdownAsync` (at most 5 seconds), then close. Do the same on session end.
+- On window close: cancel the close, await `ShutdownAsync` (at most 5 seconds), then close. Do the same on session end. It returns what went wrong (`ShutdownProblems`): on `Mount`, tell the user before closing that the mount may still be moving, and to stop it with the hand control or its power switch; on `Saving`, that the last changes were not saved.
 - Panels raise `PropertyChanged` with an empty name, which means "read everything again". Two-way bindings can write straight to their properties.
 - Arrow buttons call `BeginJog` on press and `EndJog` on release, on lost pointer capture and when the window is deactivated.
 - Still to port: overlay drawing, star inset, sparkline and night tint. Help text uses `**bold**` as its only markup.

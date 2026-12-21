@@ -51,7 +51,7 @@ public sealed partial class ScopeSession
     private bool logUpdateWaiting;
 
     /// <summary>The shutdown, once asked for.</summary>
-    private Task<bool>? shutdown;
+    private Task<ShutdownProblems>? shutdown;
 
     /// <summary>Backs <see cref="Mount"/>.</summary>
     private MountState mount = new();
@@ -187,12 +187,12 @@ public sealed partial class ScopeSession
     /// gone nothing can stop a moving mount. Stops the motors, disconnects, stops the camera, ends a recording and
     /// saves. Afterwards the session changes nothing more. Further calls give the same task.
     /// </summary>
-    /// <returns>True when everything ended; false when the mount, the camera or the disk did not answer within 5 seconds.</returns>
-    public Task<bool> ShutdownAsync()
+    /// <returns>What did not end cleanly within 5 seconds. Show <see cref="ShutdownProblems.Mount"/> before closing.</returns>
+    public Task<ShutdownProblems> ShutdownAsync()
     {
         services.Ui.VerifyAccess();
         if (shutdown is not null) return shutdown;
-        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource<ShutdownProblems>(TaskCreationOptions.RunContinuationsAsynchronously);
         shutdown = done.Task;
         _ = CloseAsync(done);
         return shutdown;
@@ -201,43 +201,55 @@ public sealed partial class ScopeSession
     /// <summary>The shutdown. Never faults.</summary>
     /// <param name="done">Completed with the result.</param>
     /// <returns>A task that completes when done.</returns>
-    private async Task CloseAsync(TaskCompletionSource<bool> done)
+    private async Task CloseAsync(TaskCompletionSource<ShutdownProblems> done)
     {
-        bool clean = false;
-        try
-        {
-            logger.EndSession();
-            starsCancel.Cancel();
-            Task mountStopped = StopAndDisconnectAsync(); // first: the motors matter most
-            Task recorded = SetRecordingAsync(false);
-            Stop();
-            Task everything = FinishAsync(Task.WhenAll(mountStopped, recorded, sourceCalls, saver.FlushAsync()));
-            using var limit = new CancellationTokenSource();
-            clean = await Task.WhenAny(everything, Task.Delay(TimeSpan.FromSeconds(ShutdownSeconds), services.Time, limit.Token)) == everything;
-            limit.Cancel();
-        }
-        catch (Exception e) when (e is not OutOfMemoryException) { } // close anyway, and say it was not clean
+        // First, because the motors matter most. Nothing below may keep this from running, so each step fails alone.
+        Task<bool> mountStopped = coordinator.DisconnectAsync();
+        Attempt(starsCancel.Cancel);
+        Attempt(logger.EndSession);
+        Attempt(Stop);
+        _ = SetRecordingAsync(false); // it cannot throw here; only the files count, not the counter on screen
+        Task<bool> recorded = Succeeds(recordingsEnded);
+        Task<bool> cameraStopped = Succeeds(sourceCalls);
+        Task<bool> saved = saver.FlushAsync();
+
+        using var limit = new CancellationTokenSource();
+        Task timeUp = Task.Delay(TimeSpan.FromSeconds(ShutdownSeconds), services.Time, limit.Token);
+        await Task.WhenAny(Task.WhenAll(mountStopped, recorded, cameraStopped, saved), timeUp);
+        // What stopping the mount may have changed.
+        if (!timeUp.IsCompleted) await Task.WhenAny(saved = saver.FlushAsync(), timeUp);
+        limit.Cancel();
+
+        ShutdownProblems problems = Unless(mountStopped, ShutdownProblems.Mount) | Unless(cameraStopped, ShutdownProblems.Camera)
+            | Unless(recorded, ShutdownProblems.Recording) | Unless(saved, ShutdownProblems.Saving);
         coordinator.OnChange -= MountChanged;
-        done.SetResult(clean);
+        done.SetResult(problems);
 
-        async Task StopAndDisconnectAsync()
+        static void Attempt(Action step)
         {
-            Task stopped = coordinator.Stop();
-            Task disconnected = coordinator.DisconnectAsync(); // sent without waiting, so a slow stop cannot hold it up
-            await Task.WhenAll(stopped, disconnected);
+            try { step(); }
+            catch (Exception e) when (e is not OutOfMemoryException) { } // a failing screen, for example
         }
 
-        async Task FinishAsync(Task ended)
+        static async Task<bool> Succeeds(Task work)
         {
-            await ended;
-            await saver.FlushAsync(); // what stopping the mount may have saved
+            try
+            {
+                await work;
+                return true;
+            }
+            catch (Exception e) when (e is not OutOfMemoryException) { return false; }
         }
+
+        static ShutdownProblems Unless(Task<bool> ended, ShutdownProblems problem) =>
+            ended is { IsCompletedSuccessfully: true, Result: true } ? ShutdownProblems.None : problem;
     }
 
     /// <summary>The coordinator's state, calibration or log changed. Called on the UI thread, for every log line.</summary>
     private void MountChanged()
     {
         bool wasMoving = !MountIsIdle;
+        if (coordinator.State.Connection.Kind == MountConnectionKind.Reconnecting && Mount.Connection.IsConnected) LoseStarSyncs();
         Mount = coordinator.State;
         if (wasMoving && MountIsIdle) ResetEstimate(); // measure only frames taken after the move
         if (!ReferenceEquals(coordinator.Log, MountLog)) UpdateMountLog();
@@ -288,9 +300,15 @@ public sealed partial class ScopeSession
         savedMountCalibration = calibration;
         UpdateActiveProfile(p => p with { MountCalibration = calibration });
         calibrationChanges++;
-        try { await change(); }
+        bool changed = false;
+        try
+        {
+            await change();
+            changed = true;
+        }
         catch (Exception e) when (e is not OutOfMemoryException) { }
         calibrationChanges--;
+        if (changed) SaveMountCalibration(); // one that finished just before the change
     }
 
     /// <summary>Recenters before a screw-calibration measurement, when the mount can. Frames taken while it moves are not measured.</summary>

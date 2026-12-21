@@ -20,6 +20,9 @@ public sealed partial class ScopeSession
     /// <summary>Smooths the measurements.</summary>
     private readonly RollingEstimator estimator = new();
 
+    /// <summary>The longest a new source waits for the old one to stop, seconds.</summary>
+    private const double SourceReleaseSeconds = 5;
+
     /// <summary>The camera or simulated star.</summary>
     private IFrameSource source;
 
@@ -130,10 +133,9 @@ public sealed partial class ScopeSession
         isOpen = false;
         pendingSettings = null; // the next start uses CameraSettings
         statusIsCameraProblem = false; // the next start clears the message
+        _ = StopSourceAsync(source); // before anything on screen changes, so a failing screen cannot leave it running
         ClearPicture();
         ResetMeasurements();
-        IFrameSource stopping = source;
-        _ = StopSourceAsync(stopping);
     }
 
     /// <summary>Changes the camera settings.</summary>
@@ -171,6 +173,8 @@ public sealed partial class ScopeSession
         if (Mount.Connection.Kind != MountConnectionKind.Disconnected) DisconnectMount(); // the mount kind follows the star
         bool wasRunning = runCancel is not null || retryCancel is not null;
         Stop();
+        // A driver that hangs may keep the old source from ever stopping; the new one does not wait for that.
+        sourceCalls = Task.WhenAny(sourceCalls, Task.Delay(TimeSpan.FromSeconds(SourceReleaseSeconds), services.Time));
         PersistCameraSettings(); // under the source being left
         UsesSimulatedStar = enabled;
         UpdatePreferences(p => p with { UsesSimulatedStar = enabled });
@@ -314,23 +318,24 @@ public sealed partial class ScopeSession
     /// <summary>Starts sending waiting settings to the camera, unless that is already happening.</summary>
     private void ApplyPendingSettings()
     {
-        if (!isOpen || pendingSettings is null || applyingIn == generation) return;
+        if (!isOpen || runCancel is null || pendingSettings is null || applyingIn == generation) return;
         applyingIn = generation;
-        _ = ApplyAsync(source, generation);
+        _ = ApplyAsync(source, generation, runCancel.Token);
     }
 
     /// <summary>Sends settings until none are waiting; those replaced in the meantime are skipped. Never faults.</summary>
     /// <param name="camera">The source.</param>
     /// <param name="gen">The generation it belongs to.</param>
+    /// <param name="token">Cancelled when the run is stopped.</param>
     /// <returns>A task that completes when done.</returns>
-    private async Task ApplyAsync(IFrameSource camera, int gen)
+    private async Task ApplyAsync(IFrameSource camera, int gen, CancellationToken token)
     {
         while (gen == generation && isOpen && pendingSettings is { } next)
         {
             pendingSettings = null;
             try
             {
-                var (applied, capabilities) = await CallSource(() => camera.ApplyAsync(next));
+                var (applied, capabilities) = await CallSource(() => camera.ApplyAsync(next, token));
                 if (gen != generation) return;
                 CameraCapabilities = capabilities;
                 if (pendingSettings is null)

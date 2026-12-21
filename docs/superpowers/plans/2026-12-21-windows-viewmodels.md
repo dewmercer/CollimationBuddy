@@ -99,7 +99,7 @@
 **Files:** Create `ScopeSession.Mount.cs`, `WifiConnector.cs`, `SessionMountTests.cs`, `WifiConnectorTests.cs`; modify `AuxMount.cs` and the two expectations in `AuxMountTests.cs`.
 
 **Interfaces (produces):**
-- `Mount`, `MountLog`; `ConnectMount`, `DisconnectMount`, `Jog(JogDirection?)`, `SetJogRate`, `StopMount`, `CalibrateMount`, `ClearMountCalibration`, `Recenter`, `SetKeepCentered`, `ProbeMount`, `SetObservingMode`; `Task<bool> ShutdownAsync()` (true when clean).
+- `Mount`, `MountLog`; `ConnectMount`, `DisconnectMount`, `Jog(JogDirection?)`, `SetJogRate`, `StopMount`, `CalibrateMount`, `ClearMountCalibration`, `Recenter`, `SetKeepCentered`, `ProbeMount`, `SetObservingMode`; `Task<ShutdownProblems> ShutdownAsync()` (`None` when clean).
 - `WifiConnector(Func<IReadOnlyList<(IPAddress Address, int PrefixLength)>>? addresses = null)` with `Task<Stream> ConnectAsync(string host, int port, CancellationToken)`; the default lists IPv4 addresses of `Wireless80211` adapters that are up.
 
 - [ ] **Step 1: Failing session tests.** Simulated connect, calibrate, recenter and jog on `VirtualMountClock`. `measureStar` waits for the third new frame and gives null after `3 + 4 × exposure` seconds. Samples during a move are dropped, and moving to idle resets the estimate even when updates are coalesced. 1,000 log lines cause at most one `MountLog` change per 100 ms. Day mode stops tracking. Auto-recenter uses 0.06 while collimating.

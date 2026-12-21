@@ -20,6 +20,9 @@ public sealed partial class ScopeSession
     /// <summary>Goes up with every request, so a folder made for an older one is let go.</summary>
     private int recordingRequest;
 
+    /// <summary>Completes when the frames of every ended recording are on disk.</summary>
+    private Task recordingsEnded = Task.CompletedTask;
+
     /// <summary>Backs <see cref="RecordedFrames"/>.</summary>
     private int? recordedFrames;
 
@@ -37,10 +40,10 @@ public sealed partial class ScopeSession
         int request = ++recordingRequest;
         if (!enabled)
         {
-            FrameRecorder? ending = recorder;
+            if (recorder is { } ending) recordingsEnded = Task.WhenAll(recordingsEnded, ending.FinishAsync());
             recorder = null;
             RecordedFrames = null;
-            if (ending is not null) await ending.FinishAsync();
+            await recordingsEnded;
             return;
         }
         var info = new RecordingInfo(services.AppVersion, "Windows PC", preferences.ObservingMode, UsesSimulatedStar, services.Time.GetUtcNow());

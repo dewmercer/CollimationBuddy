@@ -125,9 +125,14 @@ public class FoundationTests
         var log = new List<string>();
         using var gate = new ManualResetEventSlim();
         Task<int> first = saver.RunAsync(() => { gate.Wait(); log.Add("first"); return Environment.CurrentManagedThreadId; });
-        saver.Enqueue("a", () => log.Add("a1"));
-        saver.Enqueue("b", () => log.Add("b"));
-        saver.Enqueue("a", () => log.Add("a2"));
+        bool Note(string what)
+        {
+            log.Add(what);
+            return true;
+        }
+        saver.Enqueue("a", () => Note("a1"));
+        saver.Enqueue("b", () => Note("b"));
+        saver.Enqueue("a", () => Note("a2"));
         gate.Set();
         await saver.FlushAsync();
         Assert.True(first.IsCompletedSuccessfully);
@@ -144,5 +149,72 @@ public class FoundationTests
         Assert.Equal(5, await saver.RunAsync(() => 5));
         await saver.FlushAsync();
         Assert.Equal(6, await saver.RunAsync(() => 6)); // works again after going idle
+    }
+
+    /// <summary>A write that fails for a moment, as while a virus scanner holds the file, is repeated at once.</summary>
+    [Fact]
+    public async Task SaverRepeatsAWriteThatFailedForAMoment()
+    {
+        int tries = 0, reports = 0;
+        var saver = new BackgroundSaver { SaveFailed = () => reports++ };
+        saver.Enqueue("a", () => ++tries == 3);
+        Assert.True(await saver.FlushAsync());
+        Assert.Equal((3, 0), (tries, reports));
+    }
+
+    /// <summary>A write that keeps failing is reported once and kept for the next save or flush.</summary>
+    [Fact]
+    public async Task SaverKeepsAWriteThatFailed()
+    {
+        bool broken = true;
+        int reports = 0;
+        var saved = new List<string>();
+        var saver = new BackgroundSaver { SaveFailed = () => reports++ };
+        bool Save(string what)
+        {
+            if (broken) return false;
+            saved.Add(what);
+            return true;
+        }
+        saver.Enqueue("a", () => Save("a1"));
+        Assert.False(await saver.FlushAsync());
+        Assert.Equal(1, reports);
+        saver.Enqueue("a", () => Save("a2")); // newer than the one kept
+        Assert.False(await saver.FlushAsync());
+        broken = false;
+        Assert.True(await saver.FlushAsync());
+        Assert.Equal(new[] { "a2" }, saved);
+        Assert.True(await saver.FlushAsync());
+        Assert.Single(saved);
+    }
+
+    /// <summary>Running out of memory in one job reaches its caller and does not end the saving.</summary>
+    [Fact]
+    public async Task SaverSurvivesRunningOutOfMemory()
+    {
+        var saver = new BackgroundSaver();
+        await Assert.ThrowsAsync<OutOfMemoryException>(() =>
+            saver.RunAsync<int>(() => throw new OutOfMemoryException()).WaitAsync(TimeSpan.FromSeconds(5)));
+        bool first = true;
+        saver.Enqueue("a", () =>
+        {
+            if (!first) return true;
+            first = false;
+            throw new OutOfMemoryException();
+        });
+        Assert.Equal(5, await saver.RunAsync(() => 5).WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(await saver.FlushAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>Damaged profiles that cannot be set aside must not be replaced later.</summary>
+    [Fact]
+    public void ProfilesThatCannotBeSetAsideAreNotOverwritten()
+    {
+        var store = new MemoryStore();
+        store.Set("setupProfiles", Encoding.UTF8.GetBytes("{\"version\":99}"));
+        store.FailSet = key => key == "setupProfiles.unreadable";
+        Assert.False(ProfileLoader.Load(store).CanSave);
+        store.FailSet = null;
+        Assert.True(ProfileLoader.Load(store).CanSave);
     }
 }

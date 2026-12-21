@@ -111,7 +111,7 @@ public static class ProfilePersistence
     internal const string Key = "setupProfiles";
 
     /// <summary>The key where bytes that could not be read as a profile store are kept before a fresh store replaces them.</summary>
-    internal const string UnreadableKey = Key + ".unreadable";
+    public const string UnreadableKey = Key + ".unreadable";
 
     /// <summary>The name of the first profile.</summary>
     public const string FirstProfileName = "My Telescope";

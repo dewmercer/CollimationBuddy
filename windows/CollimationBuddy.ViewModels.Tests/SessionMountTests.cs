@@ -78,7 +78,7 @@ public class SessionMountTests
         s.Jog(JogDirection.Right);
         await WaitFor(() => star.Scene.StarOffset.X > before.X + 5, "the jog");
         await WaitFor(() => s.Mount.Activity.Kind == MountActivityKind.Idle, "the dead-man stop");
-        Assert.True(await s.ShutdownAsync());
+        Assert.Equal(ShutdownProblems.None, await s.ShutdownAsync());
     });
 
     /// <summary>A star measurement uses the third new frame, and gives up in time when no star shows.</summary>
@@ -277,6 +277,32 @@ public class SessionMountTests
         Assert.Null(ProfileLoader.Load(f.Store).Profiles.Active.MountCalibration);
     });
 
+    /// <summary>A calibration that finishes just as the picture is turned was measured in the old picture, so it turns too.</summary>
+    [Fact]
+    public Task RotationReachesACalibrationThatJustFinished() => Run(async f =>
+    {
+        var (s, _) = await Connect(f);
+        Task finished = s.Coordinator.SetCalibration(Calibration); // on its way when the picture is turned
+        s.RotateImage();
+        await finished;
+        MountCalibration turned = Calibration.Transformed(ImageRotation.Clockwise90.Transform());
+        await WaitFor(() => s.Coordinator.Calibration == turned, "the turn");
+        await WaitFor(() => s.ProfileMountCalibration == turned, "the profile");
+    });
+
+    /// <summary>A mount moving by the old directions is stopped when the picture is turned.</summary>
+    [Fact]
+    public Task RotationStopsTheMount() => Run(async f =>
+    {
+        f.MountClock = new SystemMountClock();
+        var (s, mount) = await Connect(f);
+        s.Jog(JogDirection.Left);
+        await WaitFor(() => s.Mount.Activity.Kind == MountActivityKind.Jogging);
+        s.RotateImage();
+        await WaitFor(() => mount.Calls.Contains("stop all"), "the stop"); // the dead-man timer sends a plain stop
+        Assert.Equal(MountActivityKind.Idle, s.Mount.Activity.Kind);
+    });
+
     #endregion
 
     #region Shutdown
@@ -346,9 +372,9 @@ public class SessionMountTests
         }
         s.SetSoundCues(false);
 
-        Task<bool> closing = s.ShutdownAsync();
+        Task<ShutdownProblems> closing = s.ShutdownAsync();
         Assert.Same(closing, s.ShutdownAsync());
-        Assert.True(await closing);
+        Assert.Equal(ShutdownProblems.None, await closing);
         List<string> calls = mount.Calls.ToList();
         // A cancelled goto may send one more stop after the disconnect; what matters is a stop between the last motion and it.
         int moved = Math.Max(calls.LastIndexOf("move"), calls.LastIndexOf("goto"));
@@ -373,13 +399,15 @@ public class SessionMountTests
         var (s, mount) = await Connect(f);
         mount.NeverAnswers = true;
         s.SetSoundCues(false);
-        Task<bool> closing = s.ShutdownAsync();
+        Task<ShutdownProblems> closing = s.ShutdownAsync();
         await WaitFor(() => mount.Calls.Contains("stop all"));
+        await Task.Delay(20);
+        Assert.Single(mount.Calls, "stop all"); // a second one would only hold up the queue of a slow link
         f.Time.Advance(TimeSpan.FromSeconds(4.9));
         await Task.Delay(50);
         Assert.False(closing.IsCompleted);
         f.Time.Advance(TimeSpan.FromSeconds(0.2));
-        Assert.False(await closing);
+        Assert.Equal(ShutdownProblems.Mount, await closing);
         Assert.False(SessionPreferences.Load(f.Store).SoundCues);
         Assert.False(f.Camera.IsRunning);
     });
@@ -395,13 +423,109 @@ public class SessionMountTests
         try
         {
             s.SetSoundCues(false);
-            Task<bool> closing = s.ShutdownAsync();
+            Task<ShutdownProblems> closing = s.ShutdownAsync();
             await WaitFor(() => mount.Calls.Contains("disconnect"));
             await Task.Delay(50);
             f.Time.Advance(TimeSpan.FromSeconds(5.1));
-            Assert.False(await closing.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(ShutdownProblems.Saving, await closing.WaitAsync(TimeSpan.FromSeconds(5)));
         }
         finally { stuck.Set(); }
+    });
+
+    /// <summary>A screen that fails while the window closes keeps neither the motors nor the camera running.</summary>
+    [Fact]
+    public Task ShutdownSurvivesAFailingScreen() => Run(async f =>
+    {
+        f.MountClock = new SystemMountClock();
+        var (s, mount) = await Connect(f);
+        await s.SetRecordingAsync(true);
+        await f.Feed(s, 1);
+        s.Jog(JogDirection.Left);
+        await WaitFor(() => mount.Calls.Contains("move"));
+        s.PropertyChanged += (_, _) => throw new InvalidOperationException("The window is gone.");
+        Assert.Equal(ShutdownProblems.None, await s.ShutdownAsync());
+        Assert.Equal(new[] { "stop all", "disconnect" }, mount.Calls.TakeLast(2));
+        Assert.False(f.Camera.IsRunning);
+    });
+
+    /// <summary>Whatever listens to the location request being cancelled cannot keep the motors running either.</summary>
+    [Fact]
+    public Task ShutdownSurvivesAFailingCancellation() => Run(async f =>
+    {
+        var (s, mount) = await Connect(f);
+        f.OnLocate = token => token.Register(() => throw new InvalidOperationException("The sensor is gone."));
+        await s.UpdateLocationAsync();
+        Assert.Equal(ShutdownProblems.None, await s.ShutdownAsync());
+        Assert.Equal(new[] { "stop all", "disconnect" }, mount.Calls.TakeLast(2));
+        Assert.False(f.Camera.IsRunning);
+    });
+
+    /// <summary>When the link was lost while the mount moved, nobody can say that it stopped.</summary>
+    /// <param name="moving">Whether an arrow was held.</param>
+    /// <param name="expected">What is reported.</param>
+    [Theory]
+    [InlineData(true, ShutdownProblems.Mount)]
+    [InlineData(false, ShutdownProblems.None)]
+    public Task ShutdownReportsAMountItCannotReach(bool moving, ShutdownProblems expected) => Run(async f =>
+    {
+        f.MountClock = new SystemMountClock();
+        var (s, mount) = await Connect(f);
+        if (moving)
+        {
+            s.Jog(JogDirection.Left);
+            await WaitFor(() => mount.Calls.Contains("move"));
+        }
+        mount.LinkDown = true;
+        mount.Lost.Publish("The WiFi dropped.");
+        await WaitFor(() => s.Mount.Connection.Kind == MountConnectionKind.Reconnecting);
+        Assert.Equal(expected, await s.ShutdownAsync());
+    });
+
+    /// <summary>A camera that fails to stop is reported, and what stopping the mount changed is saved all the same.</summary>
+    [Fact]
+    public Task ShutdownSavesTheLastChangesAfterACameraFailure() => Run(async f =>
+    {
+        var (s, _) = await Connect(f);
+        await s.FlushAsync();
+        f.Camera.StopError = new IOException("unplugged");
+        f.Store.BeforeSet = () => Thread.Sleep(100);
+        s.Coordinator.OnChange += () =>
+        {
+            if (s.Coordinator.State.Connection.Kind == MountConnectionKind.Disconnected) s.SetSoundCues(false);
+        };
+        Assert.Equal(ShutdownProblems.Camera, await s.ShutdownAsync());
+        Assert.False(SessionPreferences.Load(f.Store).SoundCues);
+    });
+
+    /// <summary>Changes that cannot be written are reported.</summary>
+    [Fact]
+    public Task ShutdownReportsUnsavedChanges() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        f.Store.FailSet = _ => true;
+        s.SetSoundCues(false);
+        Assert.Equal(ShutdownProblems.Saving, await s.ShutdownAsync());
+    });
+
+    /// <summary>A recording turned off just before closing is written to the end.</summary>
+    [Fact]
+    public Task ShutdownWaitsForARecordingThatJustEnded() => Run(async f =>
+    {
+        AnalysisResult result = RingAnalyzer.Analyze(SessionFixture.Dark());
+        f.Analyze = (image, _, _) => (image, result);
+        ScopeSession s = await f.StartAsync();
+        await s.SetRecordingAsync(true);
+        var noise = new byte[2000 * 1500];
+        new Random(1).NextBytes(noise);
+        for (int i = 0; i < 10; i++)
+        {
+            f.Time.Advance(TimeSpan.FromSeconds(0.4));
+            await f.FeedOne(s, new LumaImage(2000, 1500, noise));
+        }
+        Assert.Equal(10, s.RecordedFrames);
+        _ = s.SetRecordingAsync(false);
+        Assert.Equal(ShutdownProblems.None, await s.ShutdownAsync());
+        Assert.Equal(10, FrameRecording.Load(Assert.Single(Directory.GetDirectories(f.RecordingsDirectory))).Frames.Count);
     });
 
     #endregion

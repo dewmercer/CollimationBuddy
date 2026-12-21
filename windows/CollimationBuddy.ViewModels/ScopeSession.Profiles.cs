@@ -65,8 +65,8 @@ public sealed partial class ScopeSession
         PersistCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
         if (!MountIsIdle) StopMount(); // it is moving by the old directions
-        if (profileStore.Active.MountCalibration is { } old)
-            _ = ChangeMountCalibrationAsync(old.Transformed(delta), () => coordinator.TransformCalibration(delta));
+        // Also without a saved calibration: one may be finishing right now, measured in the old picture.
+        _ = ChangeMountCalibrationAsync(profileStore.Active.MountCalibration?.Transformed(delta), () => coordinator.TransformCalibration(delta));
         calibrator = null; // measurements in the old orientation no longer apply
         ResetEstimate();
         detector.Reset();

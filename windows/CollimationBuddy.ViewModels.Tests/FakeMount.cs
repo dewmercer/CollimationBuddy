@@ -26,6 +26,9 @@ internal sealed class FakeMount : IMountController
     /// <summary>When true, no stop or disconnect ever completes.</summary>
     public bool NeverAnswers { get; set; }
 
+    /// <summary>When true, no stop is confirmed and connecting fails, as when the WiFi is gone.</summary>
+    public bool LinkDown { get; set; }
+
     /// <summary>Whether gotos finish.</summary>
     public bool Arrives { get; set; } = true;
 
@@ -51,6 +54,7 @@ internal sealed class FakeMount : IMountController
     public Task<string> ConnectAsync(CancellationToken cancellationToken)
     {
         Record("connect");
+        if (LinkDown) return Task.FromException<string>(MountException.ConnectionFailed("no WiFi"));
         return ConnectGate?.Task ?? Task.FromResult("AZM 1.0, ALT 1.0");
     }
 
@@ -77,10 +81,11 @@ internal sealed class FakeMount : IMountController
     }
 
     /// <inheritdoc/>
-    public Task StopAllAsync()
+    public async Task<bool> StopAllAsync()
     {
         Record("stop all");
-        return Answer();
+        await Answer();
+        return !LinkDown;
     }
 
     /// <inheritdoc/>

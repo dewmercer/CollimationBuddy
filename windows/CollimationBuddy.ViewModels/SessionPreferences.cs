@@ -65,8 +65,18 @@ public sealed record SessionPreferences
     /// <summary>Loads the preferences, with out-of-range values corrected. Does file I/O; keep it off the UI thread.</summary>
     /// <param name="store">Where they are kept.</param>
     /// <returns>The saved preferences, or the defaults when there are none that can be read.</returns>
-    public static SessionPreferences Load(IKeyValueStore store)
+    public static SessionPreferences Load(IKeyValueStore store) => Load(store, out _);
+
+    /// <summary>Loads the preferences as <see cref="Load(IKeyValueStore)"/> does, and says whether they may be saved.</summary>
+    /// <param name="store">Where they are kept.</param>
+    /// <param name="canSave">
+    /// False when saved preferences exist but cannot be read now (locked, access denied): these are then a stand-in,
+    /// and saving them would overwrite the real ones.
+    /// </param>
+    /// <returns>The saved preferences, or the defaults when there are none that can be read.</returns>
+    public static SessionPreferences Load(IKeyValueStore store, out bool canSave)
     {
+        canSave = true;
         ArgumentNullException.ThrowIfNull(store);
         try
         {
@@ -77,6 +87,7 @@ public sealed record SessionPreferences
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException
             or InvalidOperationException or NotSupportedException or FormatException)
         {
+            canSave = e is not (IOException or UnauthorizedAccessException); // damaged ones may be replaced
             return new SessionPreferences();
         }
     }
@@ -125,22 +136,22 @@ public static class ProfileLoader
     /// <param name="store">Where they are kept.</param>
     /// <returns>
     /// The profiles, and whether they may be saved. When the saved profiles exist but cannot be read now (locked,
-    /// access denied) the profiles are a stand-in, and saving them would overwrite the real ones.
+    /// access denied), or are damaged and could not be set aside, the profiles are a stand-in, and saving them would overwrite the real ones.
     /// </returns>
     public static (ProfileStore Profiles, bool CanSave) Load(IKeyValueStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
         var watched = new WatchedStore(store);
         ProfileStore profiles = ProfilePersistence.Load(watched, DefaultOrientation);
-        return (profiles, !watched.ReadFailed);
+        return (profiles, !watched.MustNotSave);
     }
 
-    /// <summary>Passes calls on and remembers whether a read failed.</summary>
+    /// <summary>Passes calls on and remembers whether the real profiles are still in the way of a save.</summary>
     /// <param name="inner">The real store.</param>
     private sealed class WatchedStore(IKeyValueStore inner) : IKeyValueStore
     {
-        /// <summary>True once a read has thrown.</summary>
-        public bool ReadFailed { get; private set; }
+        /// <summary>True once a read, or setting damaged profiles aside, has failed.</summary>
+        public bool MustNotSave { get; private set; }
 
         /// <inheritdoc/>
         public byte[]? Get(string key)
@@ -148,12 +159,20 @@ public static class ProfileLoader
             try { return inner.Get(key); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                ReadFailed = true;
+                MustNotSave = true;
                 throw;
             }
         }
 
         /// <inheritdoc/>
-        public void Set(string key, byte[] value) => inner.Set(key, value);
+        public void Set(string key, byte[] value)
+        {
+            try { inner.Set(key, value); }
+            catch (Exception e) when (key == ProfilePersistence.UnreadableKey && e is (IOException or UnauthorizedAccessException))
+            {
+                MustNotSave = true;
+                throw;
+            }
+        }
     }
 }

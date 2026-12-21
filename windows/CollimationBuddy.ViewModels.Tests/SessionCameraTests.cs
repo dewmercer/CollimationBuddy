@@ -292,22 +292,77 @@ public class SessionCameraTests
     public Task FirstStartFollowsTheApp(bool simulated) => Run(async f =>
         Assert.Equal(simulated, (await f.CreateAsync(simulated)).UsesSimulatedStar));
 
-    /// <summary>Profiles that could not be read are never overwritten, and the user is told for as long as it is so.</summary>
-    [Fact]
-    public Task UnreadableProfilesAreLeftAlone() => Run(async f =>
+    /// <summary>Files that could not be read are never overwritten, and the user is told for as long as it is so.</summary>
+    /// <param name="locked">The key that cannot be read; null for all.</param>
+    /// <param name="what">What the notice names.</param>
+    [Theory]
+    [InlineData("setupProfiles", "telescope profiles")]
+    [InlineData(SessionPreferences.Key, "settings")]
+    [InlineData(null, "telescope profiles and settings")]
+    public Task UnreadableFilesAreLeftAlone(string? locked, string what) => Run(async f =>
     {
         ProfileLoader.Load(f.Store);
-        byte[] real = f.Store.Values["setupProfiles"];
-        f.Store.Locked = true;
+        new SessionPreferences { JogRate = 7 }.Save(f.Store);
+        var real = new Dictionary<string, byte[]>(f.Store.Values);
+        f.Store.LockedKey = locked;
+        f.Store.Locked = locked is null;
         ScopeSession s = await f.StartAsync();
+        f.Store.LockedKey = null;
         f.Store.Locked = false;
-        const string notice = "Your telescope profiles could not be read, so changes will not be saved. Close other copies of the app and start it again.";
+        string notice = $"Your {what} could not be read, so changes will not be saved. Close other copies of the app and start it again.";
         Assert.Equal(notice, s.StatusMessage);
         s.SetCameraSettings(s.CameraSettings with { Iso = 100 });
+        s.SetSoundCues(false);
         await f.Feed(s, 1);
-        await s.FlushAsync();
-        Assert.Same(real, f.Store.Values["setupProfiles"]);
+        Assert.True(await s.FlushAsync());
+        foreach (string key in locked is null ? real.Keys.ToArray() : new[] { locked }) Assert.Same(real[key], f.Store.Values[key]);
         Assert.Equal(notice, s.StatusMessage);
+    });
+
+    /// <summary>A change that cannot be written is reported and written later.</summary>
+    [Fact]
+    public Task AFailedSaveIsShownAndRepeated() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        await s.FlushAsync();
+        f.Store.FailSet = key => key == SessionPreferences.Key;
+        s.SetSoundCues(false);
+        await WaitFor(() => s.StatusMessage == "Your last changes could not be saved. The app will try again.", "the message");
+        f.Store.FailSet = null;
+        s.SetCameraSettings(s.CameraSettings with { Iso = 100 }); // saves the profile, and the settings with it
+        await WaitFor(() => !SessionPreferences.Load(f.Store).SoundCues, "the settings");
+        Assert.True(await s.FlushAsync());
+    });
+
+    /// <summary>A camera whose driver hangs does not keep the simulated star from starting.</summary>
+    [Fact]
+    public Task AHungCameraCanBeLeft() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        f.Camera.IgnoresCancellation = true;
+        f.Camera.ApplyGate = new TaskCompletionSource();
+        s.SetCameraSettings(s.CameraSettings with { Iso = 100 });
+        await WaitFor(() => f.Camera.Calls.Contains("apply 100"));
+        s.SetUsesSimulatedStar(true);
+        f.Time.Advance(TimeSpan.FromSeconds(4.9));
+        await Task.Delay(20);
+        Assert.False(f.ScriptedStar.IsRunning); // it gets a fair chance to finish
+        f.Time.Advance(TimeSpan.FromSeconds(0.2));
+        await WaitFor(() => f.ScriptedStar.IsRunning, "the star");
+        await f.Feed(s, 1);
+    });
+
+    /// <summary>Leaving a camera cancels settings it is still busy with.</summary>
+    [Fact]
+    public Task LeavingACameraCancelsItsSettings() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        f.Camera.ApplyGate = new TaskCompletionSource(); // never set
+        s.SetCameraSettings(s.CameraSettings with { Iso = 100 });
+        await WaitFor(() => f.Camera.Calls.Contains("apply 100"));
+        s.SetUsesSimulatedStar(true);
+        await WaitFor(() => f.ScriptedStar.IsRunning, "the star");
+        Assert.Null(s.StatusMessage);
     });
 
     /// <summary>The real simulated star runs through the whole pipeline.</summary>
