@@ -684,7 +684,7 @@ public class AuxMountTests
         var never = new TaskCompletionSource<Stream>();
         var mount = new AuxMount("h", 1, (_, _, _) => never.Task, connectTimeout: 0.2);
         MountException error = await ThrowsKindAsync(MountErrorKind.ConnectionFailed, () => mount.ConnectAsync(None));
-        Assert.Equal(MountException.ConnectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"), error);
+        Assert.Equal(MountException.ConnectionFailed("timed out. Is this PC joined to the SkyPortal WiFi?"), error);
 
         // A stream that turns up after the timeout is disposed, not leaked.
         var stream = new StubStream(ignoresCancel: false);
@@ -846,7 +846,7 @@ public class AuxMountTests
         }, connectTimeout: 0.2);
 
         MountException error = await ThrowsKindAsync(MountErrorKind.ConnectionFailed, () => mount.ConnectAsync(None));
-        Assert.Equal(MountException.ConnectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"), error);
+        Assert.Equal(MountException.ConnectionFailed("timed out. Is this PC joined to the SkyPortal WiFi?"), error);
         await stub.Disposed.WaitAsync(Patience);
     }
 

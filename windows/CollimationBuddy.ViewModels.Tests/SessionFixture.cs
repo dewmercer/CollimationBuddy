@@ -27,7 +27,7 @@ internal sealed class SessionFixture : IDisposable, IFeedback, IJpegEncoder, ILo
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 21, 22, 0, 0, TimeSpan.Zero));
 
     /// <summary>The mount's clock.</summary>
-    public VirtualMountClock MountClock { get; } = new();
+    public IMountClock MountClock { get; set; } = new VirtualMountClock();
 
     /// <summary>The saved settings.</summary>
     public MemoryStore Store { get; } = new();

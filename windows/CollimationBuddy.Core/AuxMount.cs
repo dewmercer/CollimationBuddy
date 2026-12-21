@@ -32,8 +32,8 @@ namespace CollimationBuddy.Core;
 /// </summary>
 public sealed class AuxMount : IMountController, IAsyncDisposable
 {
-    /// <summary>The error text Swift gives when the TCP connect times out (kept verbatim; plan 4 should reword "iPhone" for Windows).</summary>
-    internal const string ConnectTimeoutText = "timed out. Is this iPhone joined to the SkyPortal WiFi?";
+    /// <summary>The error text when the TCP connect times out (Swift says "this iPhone").</summary>
+    internal const string ConnectTimeoutText = "timed out. Is this PC joined to the SkyPortal WiFi?";
 
     /// <summary>The reason <see cref="ConnectionLost"/> yields when the connection drops by itself.</summary>
     internal const string LostText = "The SkyPortal connection closed.";

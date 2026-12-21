@@ -53,7 +53,7 @@ public sealed partial class ScopeSession
     private void LogHistory()
     {
         // A stand-in profile's id is never seen again, so nothing is logged under it.
-        bool canLog = !UsesSimulatedStar && calibrator is null && canSaveProfiles;
+        bool canLog = !UsesSimulatedStar && calibrator is null && MountIsIdle && canSaveProfiles;
         foreach (SessionLogAction action in logger.Observe(Estimate, Seeing?.Rating, calibrator is null && detector.IsCollimated, canLog, services.Time.GetUtcNow()))
         {
             SessionLogEntry entry = action.Entry;

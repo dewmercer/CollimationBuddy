@@ -32,7 +32,7 @@ public sealed partial class ScopeSession
     public async Task SetRecordingAsync(bool enabled)
     {
         services.Ui.VerifyAccess();
-        if (enabled == wantsRecording) return;
+        if (enabled == wantsRecording || (enabled && IsClosing)) return;
         wantsRecording = enabled;
         int request = ++recordingRequest;
         if (!enabled)

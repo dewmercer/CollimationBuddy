@@ -59,6 +59,12 @@ public sealed partial class ScopeSession : ObservableObject
         source = MakeSource();
         LoadCalibrations();
         PublishProfiles();
+        savedMountCalibration = profileStore.Active.MountCalibration;
+        coordinator = new MountCoordinator(savedMountCalibration, MeasureStarAsync, () => (CameraSettings.Zoom, CameraSettings.Lens),
+            services.MountClock, services.Ui.Scheduler);
+        coordinator.OnChange += MountChanged;
+        mount = coordinator.State;
+        _ = coordinator.SetJogRate(preferences.JogRate);
         RefreshGuidance();
         ClearStatus();
     }
@@ -97,6 +103,7 @@ public sealed partial class ScopeSession : ObservableObject
     public void Activate()
     {
         services.Ui.VerifyAccess();
+        if (IsClosing) return;
         Start();
         logger.StartSession(profileStore.ActiveID);
     }

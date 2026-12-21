@@ -64,6 +64,9 @@ public sealed partial class ScopeSession
         UpdateActiveProfile(p => p with { Orientation = orientation });
         PersistCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
+        if (!MountIsIdle) StopMount(); // it is moving by the old directions
+        if (profileStore.Active.MountCalibration is { } old)
+            _ = ChangeMountCalibrationAsync(old.Transformed(delta), () => coordinator.TransformCalibration(delta));
         calibrator = null; // measurements in the old orientation no longer apply
         ResetEstimate();
         detector.Reset();
@@ -104,6 +107,8 @@ public sealed partial class ScopeSession
         LoadCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
         if (!UsesSimulatedStar) SetCameraSettings(profileStore.Active.CameraSettings);
+        MountCalibration? calibration = profileStore.Active.MountCalibration;
+        _ = ChangeMountCalibrationAsync(calibration, () => coordinator.SetCalibration(calibration)); // also stops the mount
         ResetMeasurements();
     }
 }

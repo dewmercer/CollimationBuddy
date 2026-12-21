@@ -81,6 +81,7 @@ public sealed partial class ScopeSession
         ResetEstimate();
         detector.Reset();
         RefreshGuidance();
+        RecenterForScrewStep(); // measure the baseline with the star centred
     }
 
     /// <summary>The user finished turning the screw the wizard asked for; ignored at any other time.</summary>
@@ -92,6 +93,7 @@ public sealed partial class ScopeSession
         wizard.ConfirmTurn();
         ResetEstimate(); // measure only frames taken after the turn
         RefreshGuidance();
+        RecenterForScrewStep(); // a turn moves the star
     }
 
     /// <summary>Leaves the wizard without changing the calibration.</summary>

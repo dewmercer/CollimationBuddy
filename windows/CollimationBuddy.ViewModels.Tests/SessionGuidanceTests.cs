@@ -98,7 +98,7 @@ public class SessionGuidanceTests
         s.SetTolerance(CollimationTolerance.Strict);
         s.Stop();
         s.Start();
-        await WaitFor(() => f.Camera.IsRunning);
+        await WaitFor(() => f.Camera.Starts == 2 && f.Camera.IsRunning); // not the run being stopped
         await f.Feed(s, 4, shadow);
         Assert.Empty(s.Guidance.Instructions);
         await f.Feed(s, 1, shadow);

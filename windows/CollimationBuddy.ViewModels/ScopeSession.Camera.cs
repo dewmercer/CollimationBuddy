@@ -111,7 +111,7 @@ public sealed partial class ScopeSession
     public void Start()
     {
         services.Ui.VerifyAccess();
-        if (runCancel is not null) return;
+        if (runCancel is not null || IsClosing) return;
         CancelRetry();
         // A retry keeps showing why the camera isn't running until frames arrive.
         if (!statusIsCameraProblem) ClearStatus();
@@ -168,6 +168,7 @@ public sealed partial class ScopeSession
     {
         services.Ui.VerifyAccess();
         if (enabled == UsesSimulatedStar) return;
+        if (Mount.Connection.Kind != MountConnectionKind.Disconnected) DisconnectMount(); // the mount kind follows the star
         bool wasRunning = runCancel is not null || retryCancel is not null;
         Stop();
         PersistCameraSettings(); // under the source being left
@@ -175,6 +176,7 @@ public sealed partial class ScopeSession
         UpdatePreferences(p => p with { UsesSimulatedStar = enabled });
         CameraSettings = enabled ? preferences.SimulatedCamera : profileStore.Active.CameraSettings;
         CameraCapabilities = null;
+        _ = coordinator.RefreshCalibrationState(); // zoom and lens may differ
         source = MakeSource();
         if (wasRunning) Start();
     }
@@ -360,6 +362,7 @@ public sealed partial class ScopeSession
     /// <returns>A task that completes when the frame has been handled.</returns>
     private async Task ProcessAsync(CapturedFrame frame, int gen)
     {
+        int number = ++framesDequeued;
         AnalysisMode mode = AnalysisMode;
         ImageOrientation orientation = ImageOrientation;
         var analyze = services.Analyze ?? Analyze;
@@ -369,8 +372,13 @@ public sealed partial class ScopeSession
 
         double now = Elapsed;
         LatestImage = image;
-        estimator.Add(result);
-        Estimate = estimator.Current;
+        if (MountIsIdle)
+        {
+            estimator.Add(result);
+            Estimate = estimator.Current;
+        }
+        else ResetEstimate(); // the scope is moving, so the frame is smeared
+        ReportStar(result, number);
         if (lastFrameTime is { } last)
         {
             double fps = 1 / Math.Max(now - last, 0.001);
@@ -378,8 +386,11 @@ public sealed partial class ScopeSession
         }
         lastFrameTime = now;
         LatestResult = result;
-        MeasureFocusAndSeeing(result, frame.Timestamp);
-        Record(image, result);
+        if (MountIsIdle)
+        {
+            MeasureFocusAndSeeing(result, frame.Timestamp);
+            Record(image, result);
+        }
         UpdateGuidance();
         RunAutoExposure(result, now);
     }
@@ -412,6 +423,7 @@ public sealed partial class ScopeSession
     {
         ResetEstimate();
         ResetFocusAndSeeing();
+        _ = coordinator.RefreshCalibrationState();
     }
 
     /// <summary>Forgets the smoothed measurement, so only later frames count.</summary>

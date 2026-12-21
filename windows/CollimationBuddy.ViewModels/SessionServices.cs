@@ -78,8 +78,8 @@ public sealed class SessionServices
     /// <summary>The mount's time source.</summary>
     public IMountClock MountClock { get; init; } = new SystemMountClock();
 
-    /// <summary>Makes the controller for a real mount; called for each connect.</summary>
-    public required Func<IMountController> CreateMount { get; init; }
+    /// <summary>Makes the controller for a real mount; called for each connect. SkyPortal over Wi-Fi unless changed.</summary>
+    public Func<IMountController> CreateMount { get; init; } = static () => new AuxMount(connector: new WifiConnector().ConnectAsync);
 
     /// <summary>Sounds and other cues.</summary>
     public required IFeedback Feedback { get; init; }
