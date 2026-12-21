@@ -1,11 +1,8 @@
 # .github/workflows/windows.yml
 #
 # Purpose:
-#   Windows portability check. Builds the Swift targets that do not depend on Apple-only
-#   frameworks on a Windows runner. There is no Windows app yet, and CollimationCore still
-#   imports CoreGraphics and ImageIO, so today this job is expected to fail; it is marked
-#   non-blocking so a red result tracks the porting work without stopping pull requests.
-#   Remove continue-on-error once the build passes, so it then guards the port.
+#   Builds and tests the .NET solution in windows/ (the Windows port) on a Windows runner.
+#   Blocking: a failing test fails the workflow.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -26,43 +23,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  portable-build:
-    name: Build portable targets
+  core-tests:
+    name: Core tests
     runs-on: windows-latest
-    timeout-minutes: 45
-    # Informational until the Core target builds without Apple frameworks.
-    continue-on-error: true
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Installed with winget rather than a third-party action: the repository only allows
-      # actions pinned to a commit SHA, and the usual Swift setup action pulls in unpinned ones.
-      - name: Install Swift
-        shell: pwsh
-        run: |
-          winget install --id Swift.Toolchain --silent --accept-package-agreements --accept-source-agreements
-          # Where the installer put things varies, so look for swift.exe and add its folder (and
-          # the Swift runtime folder that sits beside the toolchain) to this job's PATH.
-          $roots = @("$env:LOCALAPPDATA\Programs\Swift", "$env:ProgramFiles\Swift", "C:\Library")
-          $swift = Get-ChildItem -Path $roots -Recurse -Filter swift.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $swift) { throw "swift.exe not found after installing" }
-          Write-Host "Found $($swift.FullName)"
-          Add-Content -Path $env:GITHUB_PATH -Value $swift.DirectoryName
-          $env:Path = "$($swift.DirectoryName);$env:Path"
-          # The compiler finds the Windows standard library through SDKROOT.
-          $sdk = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Platforms" -Recurse -Directory -Filter Windows.sdk -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $sdk) { throw "Windows.sdk not found after installing" }
-          Write-Host "SDKROOT $($sdk.FullName)"
-          Add-Content -Path $env:GITHUB_ENV -Value "SDKROOT=$($sdk.FullName)"
-          # The compiled package manifest is run as a program and needs the Swift runtime DLLs.
-          $runtime = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Runtimes" -Recurse -Directory -Filter bin -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $runtime) { throw "Swift runtime folder not found after installing" }
-          Write-Host "Runtime $($runtime.FullName)"
-          Add-Content -Path $env:GITHUB_PATH -Value $runtime.FullName
-          $env:Path = "$($runtime.FullName);$env:Path"
-          swift --version
-      - name: Build CollimationCore
-        shell: pwsh
-        working-directory: Packages/CollimationKit
-        run: swift build --target CollimationCore
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run dotnet test
+        run: dotnet test windows/CollimationBuddy.sln -c Release

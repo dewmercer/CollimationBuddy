@@ -9,7 +9,7 @@ Collimation Buddy: an iOS/macOS app that guides SCT collimation from an iPhone a
 - UI tests: `xcodebuild test -scheme CollimationBuddy -destination 'platform=iOS Simulator,name=iPhone 17'`. They use a simulated star and mount (launch args `-uiTestReset -appRole scopeCamera -useSimulatedStar YES`). RemoteFlow and SidebarLayout skip themselves on iPhone; run the iPad Pro 11" simulator for those.
 - `project.yml` is the source of truth: run `xcodegen generate` after changing it, never edit the `.xcodeproj` by hand. New files inside `Packages/CollimationKit` need no regeneration.
 - Git hooks: `git config core.hooksPath .githooks` (`pre-commit` blocks secrets, big files, whitespace errors and SwiftLint errors; `commit-msg` enforces a short subject; `pre-push` runs the package tests before pushing `main`; `post-merge` and `post-checkout` remind you to run `xcodegen generate`). CI (`.github/workflows`) also fails when the committed `.xcodeproj` differs from what `xcodegen generate` produces.
-- Workflows: `ci` (package tests, project sync, iOS and macOS builds), `codeql`, `dependency-review`, `lint` (ShellCheck and SwiftLint; rules in `.swiftlint.yml`, errors fail, warnings don't; `brew install swiftlint` to run locally), `ui-tests` (weekly, on demand, or a PR labelled `ui-tests`), `windows` (non-blocking Swift build of the portable targets; expected to fail until CollimationCore stops importing CoreGraphics and ImageIO).
+- Workflows: `ci` (package tests, project sync, iOS and macOS builds), `codeql`, `dependency-review`, `lint` (ShellCheck and SwiftLint; rules in `.swiftlint.yml`, errors fail, warnings don't; `brew install swiftlint` to run locally), `ui-tests` (weekly, on demand, or a PR labelled `ui-tests`), `windows` (blocking: builds and tests the .NET solution in `windows/` with `dotnet test`; the `ci` workflow also checks that the fixtures in `windows/Parity` are current).
 - SourceKit often shows stale "no such module" or "no member" errors; trust the compiler output.
 
 ## Conventions
@@ -18,6 +18,7 @@ Collimation Buddy: an iOS/macOS app that guides SCT collimation from an iPhone a
 - New `SessionState` fields are optional or have defaults. Raise `RemoteLink.protocolVersion` when old and new builds can't talk to each other.
 - Swift 6 traps at run time when a closure written in a `@MainActor` context is called on another queue. Create system callbacks (permission requests, Speech/AVAudio handlers, taps) in `nonisolated` functions and hop back with `Task { @MainActor in … }`.
 - Mount tests run in virtual time (`VirtualMountClock`); don't add real sleeps.
+- A change to the Swift `RingAnalyzer` (or its inputs) needs the C# port in `windows/CollimationBuddy.Core` and the fixtures in `windows/Parity` regenerated in the same commit: `swift run --package-path windows/Parity/Export ParityExport export windows/Parity`.
 - When camera support changes (a camera family added or removed, or one tested on real hardware), update the **Supported cameras** table in README.md.
 - When a feature changes what the user sees, update the matching topic in `CollimationUI/HelpView.swift`, in the same plain, instruction-like style.
 - Commits: one feature per commit on a `feature/<slug>` branch, merged into `main` with `--no-ff -m "Merge feature/<slug>"`. Commit subjects are short imperative sentences ("Rate the seeing live").

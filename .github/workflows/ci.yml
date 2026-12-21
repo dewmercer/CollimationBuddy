@@ -3,6 +3,8 @@
 # Purpose:
 #   Continuous integration: runs the CollimationKit package tests, checks that the committed
 #   Xcode project matches project.yml, and builds both apps (iOS and macOS) without signing.
+#   It also checks that the Windows parity fixtures in windows/Parity match what the Swift
+#   exporter produces.
 #   UI tests are not run here: they need booted simulators and take too long for every push.
 #
 # Copyright (c) 2026 David Mercer
@@ -63,6 +65,24 @@ jobs:
           xcodegen generate
           if ! git diff --exit-code -- CollimationBuddy.xcodeproj; then
             echo "::error::CollimationBuddy.xcodeproj is out of date. Run 'xcodegen generate' and commit the result."
+            exit 1
+          fi
+
+  parity-fixtures-current:
+    name: Parity fixtures are current
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode
+        run: .github/scripts/select-xcode.sh
+      - name: Regenerate and compare
+        run: |
+          swift run --package-path windows/Parity/Export ParityExport export windows/Parity
+          if ! git diff --exit-code -- windows/Parity || [ -n "$(git status --porcelain windows/Parity)" ]; then
+            echo "::error::windows/Parity is out of date. Regenerate it with the exporter and commit the result."
             exit 1
           fi
 
