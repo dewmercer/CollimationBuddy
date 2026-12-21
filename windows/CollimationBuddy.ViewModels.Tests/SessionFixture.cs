@@ -115,9 +115,19 @@ internal sealed class SessionFixture : IDisposable, IFeedback, IJpegEncoder, ILo
     /// <returns>A task that completes when it is on screen.</returns>
     public async Task FeedOne(ScopeSession session, LumaImage image)
     {
-        LumaImage? before = session.LatestImage; // equal results keep their object, pictures never do
-        (session.UsesSimulatedStar ? ScriptedStar : Camera).Push(image, Time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0);
-        await UiThread.WaitFor(() => !ReferenceEquals(session.LatestImage, before), "the frame to be analysed");
+        // Equal results keep their object, but every picture is new, so the picture tells when the frame was handled.
+        var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ScopeSession.LatestImage)) shown.TrySetResult();
+        }
+        session.PropertyChanged += Changed;
+        try
+        {
+            (session.UsesSimulatedStar ? ScriptedStar : Camera).Push(image, Time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0);
+            await shown.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally { session.PropertyChanged -= Changed; }
     }
 
     /// <summary>A defocused star.</summary>

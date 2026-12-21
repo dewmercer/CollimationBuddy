@@ -52,10 +52,13 @@ public sealed partial class ScopeSession : ObservableObject
         profileStore = loaded.Profiles;
         canSaveProfiles = loaded.CanSaveProfiles;
         preferences = loaded.Preferences;
+        history = loaded.History;
+        profileStore.Select(profileStore.Active.Id); // a file can name an active profile that is gone
         usesSimulatedStar = preferences.UsesSimulatedStar ?? services.SimulatedByDefault;
         cameraSettings = usesSimulatedStar ? preferences.SimulatedCamera : profileStore.Active.CameraSettings;
         source = MakeSource();
         LoadCalibrations();
+        PublishProfiles();
         RefreshGuidance();
         ClearStatus();
     }
@@ -64,7 +67,8 @@ public sealed partial class ScopeSession : ObservableObject
     /// <param name="Profiles">The telescope profiles.</param>
     /// <param name="CanSaveProfiles">Whether they may be saved.</param>
     /// <param name="Preferences">The preferences.</param>
-    private sealed record LoadedData(ProfileStore Profiles, bool CanSaveProfiles, SessionPreferences Preferences);
+    /// <param name="History">The collimation history.</param>
+    private sealed record LoadedData(ProfileStore Profiles, bool CanSaveProfiles, SessionPreferences Preferences, HistoryStore History);
 
     /// <summary>An error or notice for the user, or null.</summary>
     public string? StatusMessage { get => statusMessage; private set => SetProperty(ref statusMessage, value); }
@@ -84,16 +88,17 @@ public sealed partial class ScopeSession : ObservableObject
         LoadedData loaded = await Task.Run(() =>
         {
             var (profiles, canSave) = ProfileLoader.Load(services.Store);
-            return new LoadedData(profiles, canSave, SessionPreferences.Load(services.Store));
+            return new LoadedData(profiles, canSave, SessionPreferences.Load(services.Store), new HistoryStore(services.HistoryDirectory));
         });
         return new ScopeSession(services, loaded);
     }
 
-    /// <summary>The window is on screen: starts the camera.</summary>
+    /// <summary>The window is on screen: starts the camera and a history session.</summary>
     public void Activate()
     {
         services.Ui.VerifyAccess();
         Start();
+        logger.StartSession(profileStore.ActiveID);
     }
 
     /// <summary>Waits until everything saved so far is on disk.</summary>

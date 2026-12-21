@@ -204,6 +204,7 @@ public sealed partial class ScopeSession
             else services.Feedback.Step();
         }
         if (calibrator is null && detector.Update(Estimate, Threshold, Elapsed)) services.Feedback.Collimated(SoundCues);
+        LogHistory();
         RefreshGuidance();
     }
 

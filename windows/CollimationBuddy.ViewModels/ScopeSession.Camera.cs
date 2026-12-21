@@ -361,11 +361,11 @@ public sealed partial class ScopeSession
     private async Task ProcessAsync(CapturedFrame frame, int gen)
     {
         AnalysisMode mode = AnalysisMode;
-        ImageOrientation orientation = profileStore.Active.Orientation;
+        ImageOrientation orientation = ImageOrientation;
         var analyze = services.Analyze ?? Analyze;
         var (image, result) = await Task.Run(() => analyze(frame.Image, orientation, mode));
         // Drop it if the camera was stopped or switched, or the mode or orientation changed, during the analysis.
-        if (gen != generation || mode != AnalysisMode || orientation != profileStore.Active.Orientation) return;
+        if (gen != generation || mode != AnalysisMode || orientation != ImageOrientation) return;
 
         double now = Elapsed;
         LatestImage = image;
@@ -379,6 +379,7 @@ public sealed partial class ScopeSession
         lastFrameTime = now;
         LatestResult = result;
         MeasureFocusAndSeeing(result, frame.Timestamp);
+        Record(image, result);
         UpdateGuidance();
         RunAutoExposure(result, now);
     }
