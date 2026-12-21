@@ -167,9 +167,10 @@ public class RingAnalyzerEdgeCaseTests
         var r = RingAnalyzer.Analyze(img, AnalysisMode.Fine);
         Assert.True(r.Quality.HasFlag(AnalysisQuality.NearEdge));
         Assert.False(r.IsUsable);
-        // The fine-mode guard (maxR > 4 fails with the centroid, pulled inward by the clipped Gaussian, within 4 px of the border) returns before any
-        // measurement, so Fine stays null and no later PoorFit flag is set (without the guard the
-        // analysis goes on and ends in PoorFit); this pins that path, not the component-touches-edge flag.
+        // This star is close enough to the border that the fine analyser's "maxR > 4" room check fails (the centroid is
+        // pulled inward by the clipped Gaussian but stays within 4 px of the border). That check returns before any
+        // measurement, so Fine stays null and PoorFit is not set; without it the analysis would go on and end in
+        // PoorFit. The test pins that guard path, not the flag for a component that touches the edge.
         Assert.Null(r.Fine);
         Assert.False(r.Quality.HasFlag(AnalysisQuality.PoorFit));
         Assert.Equal(AnalysisMode.Fine, r.Mode);

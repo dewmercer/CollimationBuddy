@@ -149,13 +149,17 @@ public static class SlewRate
 /// </summary>
 public sealed record MountCalibration
 {
+    /// <summary>Backing store of <see cref="Responses"/>: a read-only wrapper around a private copy.</summary>
+    private readonly IReadOnlyDictionary<MountAxis, Point2> responses =
+        new System.Collections.ObjectModel.ReadOnlyDictionary<MountAxis, Point2>(new Dictionary<MountAxis, Point2>());
+
     /// <summary>Creates a calibration.</summary>
-    /// <param name="responses">Image pixels per second for each axis at <paramref name="rate"/>.</param>
+    /// <param name="responses">Image pixels per second for each axis at <paramref name="rate"/>; copied.</param>
     /// <param name="rate">The slew rate used, 1 to 9.</param>
     /// <param name="zoom">Camera zoom at calibration time; positive.</param>
     /// <param name="lens">Camera lens at calibration time.</param>
     /// <param name="date">When it was calibrated.</param>
-    [JsonConstructor]
+    /// <exception cref="ArgumentNullException">When <paramref name="responses"/> is null.</exception>
     public MountCalibration(Dictionary<MountAxis, Point2> responses, int rate, double zoom, CameraLens lens, DateTimeOffset date)
     {
         Responses = responses;
@@ -165,6 +169,13 @@ public sealed record MountCalibration
         Date = date;
     }
 
+    /// <summary>
+    /// Used by the JSON reader, which then sets every property; going through setters lets
+    /// <see cref="JsonRequiredAttribute"/> reject a missing key and the null guard reject a null, as Swift does.
+    /// </summary>
+    [JsonConstructor]
+    private MountCalibration() { }
+
     /// <summary>Creates a calibration dated now.</summary>
     /// <param name="responses">Image pixels per second for each axis at <paramref name="rate"/>.</param>
     /// <param name="rate">The slew rate used, 1 to 9.</param>
@@ -173,19 +184,31 @@ public sealed record MountCalibration
     public MountCalibration(Dictionary<MountAxis, Point2> responses, int rate, double zoom, CameraLens lens)
         : this(responses, rate, zoom, lens, DateTimeOffset.UtcNow) { }
 
-    /// <summary>Image pixels per second for each axis at <see cref="Rate"/>.</summary>
-    public Dictionary<MountAxis, Point2> Responses { get; init; }
+    /// <summary>Image pixels per second for each axis at <see cref="Rate"/>. Copied on set; read-only.</summary>
+    /// <exception cref="ArgumentNullException">When set to null (also when the JSON value is null).</exception>
+    [JsonRequired]
+    [JsonConverter(typeof(MountResponsesJsonConverter))]
+    public IReadOnlyDictionary<MountAxis, Point2> Responses
+    {
+        get => responses;
+        init => responses = new System.Collections.ObjectModel.ReadOnlyDictionary<MountAxis, Point2>(
+            new Dictionary<MountAxis, Point2>(value ?? throw new ArgumentNullException(nameof(value))));
+    }
 
     /// <summary>The slew rate used, 1 to 9.</summary>
+    [JsonRequired]
     public int Rate { get; init; }
 
     /// <summary>Camera zoom at calibration time; pixel scale changes with zoom.</summary>
+    [JsonRequired]
     public double Zoom { get; init; }
 
     /// <summary>Camera lens at calibration time.</summary>
+    [JsonRequired]
     public CameraLens Lens { get; init; }
 
     /// <summary>When it was calibrated.</summary>
+    [JsonRequired]
     public DateTimeOffset Date { get; init; }
 
     /// <summary>
@@ -244,6 +267,35 @@ public sealed record MountCalibration
     /// <returns>The hash code.</returns>
     public override int GetHashCode() =>
         HashCode.Combine(Rate, Zoom, Lens, Date, Responses.Aggregate(0, (h, kv) => h ^ HashCode.Combine(kv.Key, kv.Value)));
+}
+
+/// <summary>Reads and writes mount responses as Swift's flat array <c>[axis, point, ...]</c>; null is rejected.</summary>
+public sealed class MountResponsesJsonConverter : JsonConverter<IReadOnlyDictionary<MountAxis, Point2>>
+{
+    /// <summary>The flat-array reader and writer shared with other Swift dictionaries.</summary>
+    private static readonly SwiftDictionaryConverter<MountAxis, Point2> Inner = new();
+
+    /// <summary>Also called for JSON null, so null is rejected with a <see cref="JsonException"/>.</summary>
+    public override bool HandleNull => true;
+
+    /// <summary>Reads <c>[k1, v1, k2, v2]</c>.</summary>
+    /// <param name="reader">The reader, positioned at the array start.</param>
+    /// <param name="typeToConvert">Ignored.</param>
+    /// <param name="options">Options used for keys and values.</param>
+    /// <returns>The responses (empty for <c>[]</c>).</returns>
+    /// <exception cref="JsonException">When the value is null or not an array, the array has an odd length, or an element is invalid.</exception>
+    public override IReadOnlyDictionary<MountAxis, Point2> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null) throw new JsonException("Mount responses must not be null.");
+        return Inner.Read(ref reader, typeof(Dictionary<MountAxis, Point2>), options);
+    }
+
+    /// <summary>Writes axes and responses alternately.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="value">The responses.</param>
+    /// <param name="options">Options used for keys and values.</param>
+    public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<MountAxis, Point2> value, JsonSerializerOptions options) =>
+        Inner.Write(writer, new Dictionary<MountAxis, Point2>(value), options);
 }
 
 /// <summary>One timed axis move.</summary>

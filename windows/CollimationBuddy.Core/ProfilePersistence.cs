@@ -156,7 +156,7 @@ public static class ProfilePersistence
     /// <summary>Saves the store.</summary>
     /// <param name="profiles">The store to save.</param>
     /// <param name="store">Where the profiles are kept.</param>
-    /// <returns>True when saved; false when the store could not be written (Swift's <c>try?</c> hides this).</returns>
+    /// <returns>True when saved; false when the store could not be encoded (a non-finite number) or written (Swift's <c>try?</c> hides both).</returns>
     public static bool Save(ProfileStore profiles, IKeyValueStore store)
     {
         ArgumentNullException.ThrowIfNull(profiles);
@@ -166,8 +166,10 @@ public static class ProfilePersistence
             store.Set(Key, JsonSerializer.SerializeToUtf8Bytes(profiles, SwiftJson.Options));
             return true;
         }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Decodes saved bytes.</summary>

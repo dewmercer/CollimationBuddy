@@ -279,4 +279,30 @@ public class MountTypesTests
         var now = new MountLogEntry(1, MountLogEntry.LineKind.Info, "hello");
         Assert.True(Math.Abs((DateTimeOffset.UtcNow - now.Time).TotalSeconds) < 5);
     }
+
+    /// <summary>A damaged calibration (missing keys, nulls) is rejected when read instead of loading half-empty.</summary>
+    /// <param name="json">The JSON.</param>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"responses\":null,\"rate\":3,\"zoom\":1,\"lens\":\"wide\",\"date\":0}")]
+    [InlineData("{\"rate\":3,\"zoom\":1,\"lens\":\"wide\",\"date\":0}")]
+    [InlineData("{\"responses\":[],\"zoom\":1,\"lens\":\"wide\",\"date\":0}")]
+    [InlineData("{\"responses\":[],\"rate\":3,\"lens\":\"wide\",\"date\":0}")]
+    [InlineData("{\"responses\":[],\"rate\":3,\"zoom\":1,\"date\":0}")]
+    [InlineData("{\"responses\":[],\"rate\":3,\"zoom\":1,\"lens\":\"wide\"}")]
+    public void MountCalibration_DamagedJson_IsRejected(string json) =>
+        Assert.ThrowsAny<Exception>(() => Parse<MountCalibration>(json));
+
+    /// <summary>The constructor copies the responses, and null is refused.</summary>
+    [Fact]
+    public void MountCalibration_CopiesResponses()
+    {
+        var source = Responses();
+        var cal = new MountCalibration(source, 3, 1, CameraLens.Wide);
+        source[MountAxis.Azimuth] = new Point2(99, 99);
+        source.Remove(MountAxis.Altitude);
+        Assert.Equal(Responses(), cal.Responses);
+        Assert.Throws<ArgumentNullException>(() => new MountCalibration(null!, 3, 1, CameraLens.Wide));
+        Assert.IsNotType<Dictionary<MountAxis, Point2>>(cal.Responses);
+    }
 }

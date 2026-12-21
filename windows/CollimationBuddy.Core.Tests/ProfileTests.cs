@@ -418,4 +418,36 @@ public class ProfileTests
         Assert.Null(kv.Get("other"));
         Assert.Null(new FileKeyValueStore(Path.Combine(dir, "gone", "deeper")).Get("k"));
     }
+
+    /// <summary>A profile store whose mountCalibration is damaged takes the backup-and-default path.</summary>
+    /// <param name="mountJson">The damaged mountCalibration value.</param>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"responses\":null,\"rate\":3,\"zoom\":1,\"lens\":\"wide\",\"date\":0}")]
+    [InlineData("{\"responses\":[\"azimuth\"],\"rate\":3,\"zoom\":1,\"lens\":\"wide\",\"date\":0}")]
+    public void Load_DamagedMountCalibration_BacksUpAndReturnsDefault(string mountJson)
+    {
+        var node = JsonNode.Parse(JsonSerializer.Serialize(MakeStore(), SwiftJson.Options))!;
+        node["profiles"]![0]!["mountCalibration"] = JsonNode.Parse(mountJson);
+        var bytes = Encoding.UTF8.GetBytes(node.ToJsonString());
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", bytes);
+        var loaded = ProfilePersistence.Load(kv);
+        Assert.Equal("My Telescope", loaded.Active.Name);
+        Assert.Null(loaded.Active.MountCalibration);
+        Assert.Equal(bytes, kv.Get("setupProfiles.unreadable"));
+    }
+
+    /// <summary>A store that cannot be encoded (a NaN setting) is not saved, Save returns false and the old value stays.</summary>
+    [Fact]
+    public void Save_NonFiniteValue_ReturnsFalseAndKeepsOldData()
+    {
+        var kv = new MemoryKeyValueStore();
+        var good = MakeStore();
+        Assert.True(ProfilePersistence.Save(good, kv));
+        var bad = new ProfileStore(new SetupProfile("Bad", cameraSettings: CameraSettings.Default with { Zoom = double.NaN }));
+        Assert.False(ProfilePersistence.Save(bad, kv));
+        Assert.Equal(good, ProfilePersistence.Load(kv));
+        Assert.False(ProfilePersistence.Save(new ProfileStore(new SetupProfile("Inf", cameraSettings: CameraSettings.Default with { Iso = double.PositiveInfinity })), kv));
+    }
 }

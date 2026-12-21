@@ -38,6 +38,9 @@ public sealed class HistoryStore
     /// <summary>True while history.json exists but could not be parsed and has not been copied aside yet.</summary>
     private bool corruptFilePending;
 
+    /// <summary>True while history.json exists but could not be read (locked, access denied); writes are skipped until it can be.</summary>
+    private bool loadFailed;
+
     /// <summary>Opens the store, creating the folder when missing and loading the entries.</summary>
     /// <param name="directory">The folder path.</param>
     /// <exception cref="ArgumentException">When <paramref name="directory"/> is null or empty.</exception>
@@ -46,7 +49,8 @@ public sealed class HistoryStore
         if (string.IsNullOrEmpty(directory)) throw new ArgumentException("A directory is required.", nameof(directory));
         this.directory = directory;
         try { Directory.CreateDirectory(directory); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-        all = LoadEntries();
+        all = new List<SessionLogEntry>();
+        Reload();
     }
 
     /// <summary>The standard folder: <c>%LOCALAPPDATA%\CollimationBuddy\History</c>.</summary>
@@ -63,28 +67,53 @@ public sealed class HistoryStore
     /// <returns>A snapshot ordered by start time, newest first.</returns>
     public IReadOnlyList<SessionLogEntry> Entries(Guid profileID)
     {
-        lock (gate) return all.Where(e => e.ProfileID == profileID).OrderByDescending(e => e.Started).ToList();
+        lock (gate)
+        {
+            EnsureLoaded();
+            return all.Where(e => e.ProfileID == profileID).OrderByDescending(e => e.Started).ToList();
+        }
     }
 
     /// <summary>Inserts or replaces by id. Pictures already saved stay marked (the caller's copy may predate them).</summary>
     /// <param name="entry">The entry.</param>
+    /// <returns>
+    /// True when the entry is on disk. False when it cannot be encoded (a non-finite number; nothing changes, so later
+    /// saves still work) or history.json cannot be read or written right now (the entry is kept in memory and written
+    /// with the next successful write).
+    /// </returns>
     /// <exception cref="ArgumentNullException">When <paramref name="entry"/> is null.</exception>
-    public void Save(SessionLogEntry entry)
+    public bool Save(SessionLogEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
         lock (gate)
         {
+            EnsureLoaded();
             int i = all.FindIndex(e => e.Id == entry.Id);
-            if (i >= 0)
+            var merged = i < 0 ? entry : entry with
             {
-                all[i] = entry with
-                {
-                    HasBeforePicture = entry.HasBeforePicture || all[i].HasBeforePicture,
-                    HasAfterPicture = entry.HasAfterPicture || all[i].HasAfterPicture,
-                };
-            }
-            else all.Add(entry);
-            Write();
+                HasBeforePicture = entry.HasBeforePicture || all[i].HasBeforePicture,
+                HasAfterPicture = entry.HasAfterPicture || all[i].HasAfterPicture,
+            };
+            if (!CanEncode(merged)) return false;
+            if (i >= 0) all[i] = merged;
+            else all.Add(merged);
+            return Write();
+        }
+    }
+
+    /// <summary>Whether an entry can be written as JSON (it cannot when a number is NaN or infinite).</summary>
+    /// <param name="entry">The entry.</param>
+    /// <returns>True when encoding succeeds.</returns>
+    private static bool CanEncode(SessionLogEntry entry)
+    {
+        try
+        {
+            JsonSerializer.SerializeToUtf8Bytes(entry, SwiftJson.Options);
+            return true;
+        }
+        catch (Exception e) when (e is ArgumentException or JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return false;
         }
     }
 
@@ -98,6 +127,7 @@ public sealed class HistoryStore
         ArgumentNullException.ThrowIfNull(jpeg);
         lock (gate)
         {
+            EnsureLoaded();
             int i = all.FindIndex(e => e.Id == id);
             if (i < 0) return;
             try { AtomicFile.WriteAllBytes(PicturePath(id, after), jpeg); }
@@ -128,6 +158,8 @@ public sealed class HistoryStore
     {
         lock (gate)
         {
+            EnsureLoaded();
+            if (loadFailed) return;
             RemovePictures(id);
             all.RemoveAll(e => e.Id == id);
             Write();
@@ -140,6 +172,8 @@ public sealed class HistoryStore
     {
         lock (gate)
         {
+            EnsureLoaded();
+            if (loadFailed) return;
             foreach (var e in all.Where(e => e.ProfileID == profileID)) RemovePictures(e.Id);
             all.RemoveAll(e => e.ProfileID == profileID);
             Write();
@@ -165,18 +199,20 @@ public sealed class HistoryStore
         }
     }
 
-    /// <summary>Writes history.json atomically; failures are ignored.</summary>
-    private void Write()
+    /// <summary>Tries again to read history.json when the last read failed, merging what it holds into memory.</summary>
+    private void EnsureLoaded()
     {
+        if (loadFailed) Reload();
+    }
+
+    /// <summary>Writes history.json atomically; failures are ignored (reported by the result).</summary>
+    /// <returns>True when the file was written; false when history.json could not be read first (it is then left alone), or encoding or writing failed.</returns>
+    private bool Write()
+    {
+        if (loadFailed && !Reload()) return false;
         var path = Path.Combine(directory, EntriesFileName);
         try
         {
-            if (corruptFilePending)
-            {
-                File.Copy(path, path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", System.Globalization.CultureInfo.InvariantCulture)
-                    + "-" + Guid.NewGuid().ToString("N")[..6]);
-                corruptFilePending = false;
-            }
             using var stream = new MemoryStream();
             using (var writer = new Utf8JsonWriter(stream))
             {
@@ -185,40 +221,60 @@ public sealed class HistoryStore
                 foreach (var raw in unreadable) raw.WriteTo(writer);
                 writer.WriteEndArray();
             }
+            if (corruptFilePending)
+            {
+                File.Copy(path, path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmssfff'Z'", System.Globalization.CultureInfo.InvariantCulture)
+                    + "-" + Guid.NewGuid().ToString("N")[..6]);
+                corruptFilePending = false;
+            }
             AtomicFile.WriteAllBytes(path, stream.ToArray());
+            return true;
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
-    /// <summary>Reads history.json, skipping entries that cannot be read.</summary>
-    /// <returns>The readable entries; empty when the file is missing or not a JSON array.</returns>
-    private List<SessionLogEntry> LoadEntries()
+    /// <summary>
+    /// Reads history.json and merges it into memory (entries already in memory win by id). An entry that cannot be read is
+    /// kept raw. A file that cannot be parsed is flagged to be copied aside before the next write. A missing file is an
+    /// empty history; a file that exists but cannot be read sets <see cref="loadFailed"/>.
+    /// </summary>
+    /// <returns>True when the file's state is known (read, or missing); false when it could not be read.</returns>
+    private bool Reload()
     {
-        var entries = new List<SessionLogEntry>();
         byte[] data;
         try { data = File.ReadAllBytes(Path.Combine(directory, EntriesFileName)); }
-        catch (IOException) { return entries; }
-        catch (UnauthorizedAccessException) { return entries; }
+        catch (FileNotFoundException) { loadFailed = false; return true; }
+        catch (DirectoryNotFoundException) { loadFailed = false; return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            loadFailed = true;
+            return false;
+        }
+        loadFailed = false;
+        var entries = new List<SessionLogEntry>();
+        var raws = new List<JsonElement>();
         try
         {
             using var doc = JsonDocument.Parse(data);
             if (doc.RootElement.ValueKind != JsonValueKind.Array)
             {
                 corruptFilePending = true;
-                return entries;
+                return true;
             }
             foreach (var element in doc.RootElement.EnumerateArray())
             {
                 try
                 {
                     if (element.Deserialize<SessionLogEntry>(SwiftJson.Options) is { } entry) entries.Add(entry);
-                    else unreadable.Add(element.Clone());
+                    else raws.Add(element.Clone());
                 }
                 catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException)
                 {
                     // Not returned, but kept for the next write.
-                    unreadable.Add(element.Clone());
+                    raws.Add(element.Clone());
                 }
             }
         }
@@ -226,9 +282,11 @@ public sealed class HistoryStore
         {
             // Not JSON (or truncated): nothing is trusted; the file is copied aside before the first write.
             corruptFilePending = true;
-            entries.Clear();
-            unreadable.Clear();
+            return true;
         }
-        return entries;
+        var known = all.Select(e => e.Id).ToHashSet();
+        all.AddRange(entries.Where(e => known.Add(e.Id)));
+        unreadable.AddRange(raws);
+        return true;
     }
 }

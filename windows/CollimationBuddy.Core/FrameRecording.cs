@@ -428,21 +428,32 @@ public sealed class FrameRecorder
         return true;
     }
 
-    /// <summary>Writes a frame's picture, then its line (so a line never names a missing picture).</summary>
+    /// <summary>
+    /// Writes a frame's picture, then its line (so a line never names a missing picture). The line is encoded first, so a
+    /// frame that cannot be encoded (a non-finite number) writes nothing; a picture whose line then fails is removed. Any
+    /// failure is counted in <see cref="FailedWrites"/> and never escapes, so the queue and <see cref="FinishAsync"/> do not fault.
+    /// </summary>
     /// <param name="image">The private copy of the frame.</param>
     /// <param name="record">The record to append.</param>
     private void Write(LumaImage image, RecordedFrame record)
     {
+        var picture = Path.Combine(Folder, record.File);
+        bool pictureWritten = false;
         try
         {
-            AtomicFile.WriteAllBytes(Path.Combine(Folder, record.File), Png.EncodeGray8(image));
             var line = JsonSerializer.SerializeToUtf8Bytes(record, FrameRecording.Options).Append((byte)'\n').ToArray();
+            AtomicFile.WriteAllBytes(picture, Png.EncodeGray8(image));
+            pictureWritten = true;
             using var stream = new FileStream(Path.Combine(Folder, FrameRecording.FramesFile), FileMode.Append, FileAccess.Write);
             stream.Write(line);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception)
         {
             Interlocked.Increment(ref failedWrites);
+            if (pictureWritten)
+            {
+                try { File.Delete(picture); } catch (Exception) { /* best effort: the picture is only an orphan */ }
+            }
         }
     }
 

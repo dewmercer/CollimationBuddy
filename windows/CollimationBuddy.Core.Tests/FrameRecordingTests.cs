@@ -417,4 +417,21 @@ public class FrameRecordingTests : IDisposable
             doc.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("frame-00001.png", doc.RootElement.GetProperty("file").GetString());
     }
+
+    /// <summary>A frame that cannot be encoded (a NaN in the result) is counted, leaves no picture, and never faults FinishAsync or later frames.</summary>
+    [Fact]
+    public async Task Recorder_NonFiniteResult_IsCountedWithoutOrphanPicture()
+    {
+        var result = FrameRecording.Load(Path.Combine(FixtureDir, "three-frames", "folder")).Frames[0].Record.Result;
+        var recorder = new FrameRecorder(NewTemp(), new RecordingInfo("t", "t", ObservingMode.Night, false));
+        var image = new LumaImage(4, 4, 9);
+        var t0 = DateTimeOffset.UtcNow;
+        Assert.True(recorder.Add(image, result with { Background = double.NaN }, AnalysisMode.Coarse, CameraSettings.Default, t0));
+        Assert.True(recorder.Add(image, result, AnalysisMode.Coarse, CameraSettings.Default, t0.AddSeconds(5)));
+        Assert.True(recorder.Add(image, result with { Peak = double.PositiveInfinity }, AnalysisMode.Coarse, CameraSettings.Default, t0.AddSeconds(10)));
+        await recorder.FinishAsync();
+        Assert.Equal(2, recorder.FailedWrites);
+        Assert.Equal(new[] { "frame-00002.png" }, Directory.GetFiles(recorder.Folder, "*.png").Select(Path.GetFileName).ToArray());
+        Assert.Single(File.ReadAllLines(Path.Combine(recorder.Folder, "frames.jsonl")));
+    }
 }

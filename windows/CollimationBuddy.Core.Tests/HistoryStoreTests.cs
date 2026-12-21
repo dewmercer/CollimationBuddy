@@ -318,4 +318,59 @@ public class HistoryStoreTests
         Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CollimationBuddy", "History"),
             HistoryStore.StandardDirectory());
     }
+
+    /// <summary>history.json that is locked at open loads nothing but is not replaced: after the lock goes, saving keeps the old entries.</summary>
+    [Fact]
+    public void HistoryStore_LockedFile_IsNotReplaced()
+    {
+        var dir = Dir();
+        var old1 = Entry(A, 1000);
+        var old2 = Entry(A, 2000, true);
+        var seed = new HistoryStore(dir);
+        seed.Save(old1);
+        seed.Save(old2);
+        var path = Path.Combine(dir, "history.json");
+        var before = File.ReadAllBytes(path);
+        HistoryStore store;
+        var added = Entry(A, 3000);
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            store = new HistoryStore(dir);
+            Assert.Empty(store.Entries(A));
+            Assert.False(store.Save(added));
+            store.Delete(old1.Id);
+            store.DeleteAll(A);
+        }
+        Assert.Equal(before, File.ReadAllBytes(path));
+        var later = Entry(A, 4000);
+        Assert.True(store.Save(later));
+        Assert.Equal(new[] { later, added, old2, old1 }, store.Entries(A));
+        Assert.Equal(new[] { later, added, old2, old1 }, new HistoryStore(dir).Entries(A));
+    }
+
+    /// <summary>A missing history.json is an empty history, not a failed read.</summary>
+    [Fact]
+    public void HistoryStore_MissingFile_IsNotAFailedRead()
+    {
+        var store = new HistoryStore(Dir());
+        Assert.True(store.Save(Entry(A, 1)));
+    }
+
+    /// <summary>An entry with a non-finite number is refused without breaking the store for later saves and deletes.</summary>
+    [Fact]
+    public void Save_NonFiniteEntry_ReturnsFalseAndStoreKeepsWorking()
+    {
+        var dir = Dir();
+        var store = new HistoryStore(dir);
+        var good = Entry(A, 1000);
+        Assert.True(store.Save(good));
+        var bad = good with { Id = Guid.NewGuid(), Before = new LoggedReading(AnalysisMode.Coarse, double.NaN, null) };
+        Assert.False(store.Save(bad));
+        Assert.False(store.Save(good with { Before = new LoggedReading(AnalysisMode.Coarse, double.PositiveInfinity, null) }));
+        var next = Entry(A, 2000);
+        Assert.True(store.Save(next));
+        store.Delete(next.Id);
+        Assert.Equal(new[] { good }, store.Entries(A));
+        Assert.Equal(new[] { good }, new HistoryStore(dir).Entries(A));
+    }
 }
