@@ -1,0 +1,49 @@
+[
+  {
+    "before" : {
+      "error" : 0.095000000000000001,
+      "mode" : "coarse",
+      "seeing" : "fair"
+    },
+    "hasAfterPicture" : false,
+    "hasBeforePicture" : false,
+    "id" : "AAAAAAAA-0000-0000-0000-000000000001",
+    "profileID" : "11111111-2222-3333-4444-555555555555",
+    "started" : 800000000.25
+  },
+  {
+    "after" : {
+      "error" : 0.0070000000000000001,
+      "mode" : "fine"
+    },
+    "before" : {
+      "error" : 0.095000000000000001,
+      "mode" : "coarse",
+      "seeing" : "fair"
+    },
+    "collimatedAt" : 800004200.25,
+    "hasAfterPicture" : false,
+    "hasBeforePicture" : false,
+    "id" : "AAAAAAAA-0000-0000-0000-000000000002",
+    "profileID" : "11111111-2222-3333-4444-555555555555",
+    "started" : 800003600.25
+  },
+  {
+    "after" : {
+      "error" : 0.0040000000000000001,
+      "mode" : "fine",
+      "seeing" : "good"
+    },
+    "before" : {
+      "error" : 0.040000000000000001,
+      "mode" : "fine",
+      "seeing" : "poor"
+    },
+    "collimatedAt" : 800007800.25,
+    "hasAfterPicture" : true,
+    "hasBeforePicture" : true,
+    "id" : "AAAAAAAA-0000-0000-0000-000000000003",
+    "profileID" : "66666666-7777-8888-9999-AAAAAAAAAAAA",
+    "started" : 800007200.25
+  }
+]

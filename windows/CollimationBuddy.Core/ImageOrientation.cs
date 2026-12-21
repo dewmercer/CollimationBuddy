@@ -133,6 +133,13 @@ public readonly record struct VectorTransform(int A, int B, int C, int D)
 
     /// <summary>Rotations and mirrors are orthogonal: the inverse is the transpose.</summary>
     public VectorTransform Inverse => new(A, C, B, D);
+
+    /// <summary>
+    /// Text for failure messages. Written by hand because the generated one prints <see cref="Inverse"/>,
+    /// which prints its own inverse, and so on until the stack overflows.
+    /// </summary>
+    /// <returns>The four entries.</returns>
+    public override string ToString() => $"VectorTransform {{ A = {A}, B = {B}, C = {C}, D = {D} }}";
 }
 
 /// <summary>

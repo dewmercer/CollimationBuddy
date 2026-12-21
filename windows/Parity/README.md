@@ -8,6 +8,7 @@ Frames and expected results that prove the C# `CollimationBuddy.Core` analyser m
 - `seeing/` holds the `SeeingMonitor` sequences (`index.json` lists them).
 - `guidance/` holds the guidance cases (`index.json` lists them): frame pipelines through the estimator, detector and solver, calibration wizard runs, detector sequences, solver grids and turn texts. Each file has a `kind`, its inputs and the Swift outputs.
 - `orientation/` holds the image orientation cases (`index.json` lists them): the 16 rotation and flip combinations applied to a 5x3 image and a vector, the rotation helpers, every orientation change and transformed calibrations.
+- `profiles/` holds the profile and history cases (`index.json` lists them): a profile store with two profiles, session log entries, and `history.json`, which describes the history directory `profiles/history/` that the Swift `HistoryStore` wrote (with `history.json` key-sorted for stable output). Flat-array `responses` are written in key order so the fixtures do not change between runs.
 
 All of these files are generated. Regenerate them from the repo root with:
 

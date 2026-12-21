@@ -186,4 +186,12 @@ public class ImageOrientationTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ImageRotation>("45", SwiftJson.Options));
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ImageRotation>("\"none\"", SwiftJson.Options));
     }
+
+    /// <summary>ToString on a transform and an orientation must not recurse through Inverse (it overflowed the stack in failure messages).</summary>
+    [Fact]
+    public void ToString_DoesNotRecurse()
+    {
+        Assert.Equal("VectorTransform { A = 0, B = -1, C = 1, D = 0 }", new VectorTransform(0, -1, 1, 0).ToString());
+        Assert.Contains("VectorTransform", new ImageOrientation().ToString());
+    }
 }

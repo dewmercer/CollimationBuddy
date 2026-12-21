@@ -1,0 +1,106 @@
+{
+  "id" : "store-two-profiles",
+  "kind" : "store",
+  "store" : {
+    "activeID" : "66666666-7777-8888-9999-AAAAAAAAAAAA",
+    "profiles" : [
+      {
+        "calibrations" : [
+          {
+            "date" : 800000000.25,
+            "mode" : "coarse",
+            "responses" : [
+              "a",
+              {
+                "x" : 1,
+                "y" : 0
+              },
+              "b",
+              {
+                "x" : 0,
+                "y" : 2
+              },
+              "c",
+              {
+                "x" : -1,
+                "y" : -1
+              }
+            ]
+          },
+          {
+            "date" : 800000100,
+            "mode" : "fine",
+            "responses" : [
+              "a",
+              {
+                "x" : 0.25,
+                "y" : 0.10000000000000001
+              },
+              "b",
+              {
+                "x" : -0.17000000000000001,
+                "y" : 0.20000000000000001
+              },
+              "c",
+              {
+                "x" : 0.029999999999999999,
+                "y" : -0.31
+              }
+            ]
+          }
+        ],
+        "cameraSettings" : {
+          "exposureDuration" : 0.02,
+          "iso" : 400,
+          "lens" : "wide",
+          "lensPosition" : 1,
+          "zoom" : 2
+        },
+        "id" : "11111111-2222-3333-4444-555555555555",
+        "mountCalibration" : {
+          "date" : 800000200.5,
+          "lens" : "wide",
+          "rate" : 3,
+          "responses" : [
+            "altitude",
+            {
+              "x" : 0,
+              "y" : -5
+            },
+            "azimuth",
+            {
+              "x" : 5,
+              "y" : 0
+            }
+          ],
+          "zoom" : 1.5
+        },
+        "name" : "My Telescope",
+        "orientation" : {
+          "flipHorizontal" : true,
+          "flipVertical" : false,
+          "rotation" : 180
+        }
+      },
+      {
+        "calibrations" : [
+
+        ],
+        "cameraSettings" : {
+          "exposureDuration" : 0.033333333333333333,
+          "iso" : 400,
+          "lens" : "wide",
+          "lensPosition" : 1,
+          "zoom" : 1
+        },
+        "id" : "66666666-7777-8888-9999-AAAAAAAAAAAA",
+        "name" : "Edge HD",
+        "orientation" : {
+          "flipHorizontal" : false,
+          "flipVertical" : false,
+          "rotation" : 0
+        }
+      }
+    ]
+  }
+}

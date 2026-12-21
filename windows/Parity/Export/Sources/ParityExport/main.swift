@@ -868,6 +868,161 @@ func exportOrientation(to root: URL) throws {
     print("orientation: \(files.count) cases")
 }
 
+// MARK: - Profiles
+
+/// Rewrites JSON the way the fixtures need it: keys sorted, pretty printed, and every flat-array dictionary
+/// under a `responses` key ordered by key (Swift writes those in hash order, which changes from run to run).
+/// - Parameter data: JSON written by a Swift encoder.
+/// - Returns: The canonical JSON, with the same content.
+/// - Throws: Errors from JSONSerialization when the data is not JSON.
+func canonicalJSON(_ data: Data) throws -> Data {
+    /// Recursively orders the flat-array dictionaries in a parsed JSON value.
+    /// - Parameter value: A value from JSONSerialization.
+    /// - Returns: The value with each `responses` array sorted by its keys.
+    func canonical(_ value: Any) -> Any {
+        if let array = value as? [Any] { return array.map(canonical) }
+        guard let object = value as? [String: Any] else { return value }
+        var out: [String: Any] = [:]
+        for (key, inner) in object {
+            if key == "responses", let flat = inner as? [Any] {
+                var pairs: [(String, Any)] = []
+                var i = 0
+                while i + 1 < flat.count {
+                    pairs.append((flat[i] as? String ?? "", canonical(flat[i + 1])))
+                    i += 2
+                }
+                out[key] = pairs.sorted { $0.0 < $1.0 }.flatMap { [$0.0 as Any, $0.1] }
+            } else {
+                out[key] = canonical(inner)
+            }
+        }
+        return out
+    }
+    let parsed = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+    return try JSONSerialization.data(withJSONObject: canonical(parsed), options: [.sortedKeys, .prettyPrinted, .fragmentsAllowed])
+}
+
+/// Fixed identifiers for the profile fixtures (random UUIDs would change on every run).
+enum ProfileIDs {
+    /// First profile.
+    static let first = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+    /// Second profile.
+    static let second = UUID(uuidString: "66666666-7777-8888-9999-AAAAAAAAAAAA")!
+}
+
+/// A ProfileStore with two profiles: the first has two calibrations, a flipped and turned orientation,
+/// changed camera settings and a mount calibration; the second is fresh. The second profile is active.
+/// - Returns: The store, with fixed ids and dates.
+/// - Throws: Errors from the store or from JSON.
+func profileStoreFixture() throws -> ProfileStore {
+    let coarse = ScrewCalibration(mode: .coarse, responses: [.a: Point2(1, 0), .b: Point2(0, 2), .c: Point2(-1, -1)],
+                                  date: Date(timeIntervalSinceReferenceDate: 800_000_000.25))
+    let fine = ScrewCalibration(mode: .fine, responses: [.a: Point2(0.25, 0.1), .b: Point2(-0.17, 0.2), .c: Point2(0.03, -0.31)],
+                                date: Date(timeIntervalSinceReferenceDate: 800_000_100))
+    let mount = MountCalibration(responses: [.azimuth: Point2(5, 0), .altitude: Point2(0, -5)], rate: 3, zoom: 1.5, lens: .wide,
+                                 date: Date(timeIntervalSinceReferenceDate: 800_000_200.5))
+    var camera = CameraSettings()
+    camera.zoom = 2
+    camera.exposureDuration = 0.02
+    var store = ProfileStore(first: SetupProfile(id: ProfileIDs.first, name: "My Telescope", calibrations: [coarse, fine],
+                                                 orientation: ImageOrientation(rotation: .upsideDown, flipHorizontal: true),
+                                                 cameraSettings: camera, mountCalibration: mount))
+    let created = try store.create(name: "Edge HD", orientation: ImageOrientation(rotation: .none))
+    let json = try String(decoding: JSONEncoder().encode(store), as: UTF8.self)
+        .replacingOccurrences(of: created.id.uuidString, with: ProfileIDs.second.uuidString)
+    return try JSONDecoder().decode(ProfileStore.self, from: Data(json.utf8))
+}
+
+/// The session log entries of the profile fixtures, in a fixed order.
+/// - Returns: Pairs of file id and entry: before only, collimated, and collimated with both pictures.
+func sessionEntryFixtures() -> [(id: String, entry: SessionLogEntry)] {
+    let t = Date(timeIntervalSinceReferenceDate: 800_000_000.25)
+    let before = LoggedReading(mode: .coarse, error: 0.095, seeing: .fair)
+    return [
+        ("entry-before-only", SessionLogEntry(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000001")!, profileID: ProfileIDs.first,
+                                              started: t, before: before)),
+        ("entry-collimated", SessionLogEntry(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000002")!, profileID: ProfileIDs.first,
+                                             started: t.addingTimeInterval(3600), before: before,
+                                             after: LoggedReading(mode: .fine, error: 0.007, seeing: nil),
+                                             collimatedAt: t.addingTimeInterval(4200))),
+        ("entry-pictures", SessionLogEntry(id: UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000003")!, profileID: ProfileIDs.second,
+                                           started: t.addingTimeInterval(7200), before: LoggedReading(mode: .fine, error: 0.04, seeing: .poor),
+                                           after: LoggedReading(mode: .fine, error: 0.004, seeing: .good),
+                                           collimatedAt: t.addingTimeInterval(7800), hasBeforePicture: true, hasAfterPicture: true))
+    ]
+}
+
+/// Writes a small history directory with the Swift HistoryStore: three entries over two profiles, and a
+/// before and after picture (not real JPEGs, just fixed bytes) for the last one. history.json is then
+/// rewritten with sorted keys so the fixture is stable; its content is what Swift wrote.
+/// - Parameter dir: The directory to fill (removed first).
+/// - Returns: The picture bytes written, as (entry id, after, bytes).
+/// - Throws: File system or JSON errors.
+func writeHistoryFixture(to dir: URL) throws -> [(id: UUID, after: Bool, bytes: [UInt8])] {
+    try? FileManager.default.removeItem(at: dir)
+    let store = HistoryStore(directory: dir)
+    var pictures: [(id: UUID, after: Bool, bytes: [UInt8])] = []
+    for (_, entry) in sessionEntryFixtures() {
+        var plain = entry
+        plain.hasBeforePicture = false
+        plain.hasAfterPicture = false
+        store.save(plain)
+        if entry.hasBeforePicture {
+            let bytes: [UInt8] = [0xFF, 0xD8, 0x01, 0x02, 0x03]
+            store.setPicture(Data(bytes), for: entry.id, after: false)
+            pictures.append((entry.id, false, bytes))
+        }
+        if entry.hasAfterPicture {
+            let bytes: [UInt8] = [0xFF, 0xD8, 0x04, 0x05, 0xFF, 0xD9]
+            store.setPicture(Data(bytes), for: entry.id, after: true)
+            pictures.append((entry.id, true, bytes))
+        }
+    }
+    let file = dir.appendingPathComponent("history.json")
+    try canonicalJSON(Data(contentsOf: file)).write(to: file)
+    return pictures
+}
+
+/// Parses encoded JSON into a Foundation value for embedding in a fixture body.
+/// - Parameter encodable: The value to encode with Swift's default JSONEncoder.
+/// - Returns: The parsed JSON.
+/// - Throws: Encoding or parsing errors.
+func jsonValue<T: Encodable>(_ encodable: T) throws -> Any {
+    try JSONSerialization.jsonObject(with: JSONEncoder().encode(encodable), options: [.fragmentsAllowed])
+}
+
+/// Writes windows/Parity/profiles/index.json, a `store-two-profiles.json` case, one `entry-*.json` per session
+/// log entry, a `history.json` case describing the Swift-written directory, and that directory (profiles/history/).
+/// - Parameter root: Output directory (windows/Parity).
+/// - Throws: File system or encoding errors.
+func exportProfiles(to root: URL) throws {
+    let dir = root.appendingPathComponent("profiles")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    var index: [String] = []
+
+    /// Writes one case file in canonical form and lists it in the index.
+    func write(_ id: String, _ body: [String: Any]) throws {
+        let data = try JSONSerialization.data(withJSONObject: body.merging(["id": id]) { a, _ in a })
+        try canonicalJSON(data).write(to: dir.appendingPathComponent("\(id).json"))
+        index.append(id)
+    }
+
+    try write("store-two-profiles", ["kind": "store", "store": jsonValue(profileStoreFixture())])
+    for (id, entry) in sessionEntryFixtures() { try write(id, ["kind": "entry", "entry": jsonValue(entry)]) }
+
+    let pictures = try writeHistoryFixture(to: dir.appendingPathComponent("history"))
+    let history = HistoryStore(directory: dir.appendingPathComponent("history"))
+    try write("history", [
+        "kind": "history", "directory": "history",
+        "firstProfileID": ProfileIDs.first.uuidString, "secondProfileID": ProfileIDs.second.uuidString,
+        "firstEntries": jsonValue(history.entries(for: ProfileIDs.first)),
+        "secondEntries": jsonValue(history.entries(for: ProfileIDs.second)),
+        "pictures": pictures.map { ["id": $0.id.uuidString, "after": $0.after, "bytes": $0.bytes.map { Int($0) }] as [String: Any] }
+    ])
+    try canonicalJSON(JSONEncoder().encode(index)).write(to: dir.appendingPathComponent("index.json"))
+    print("profiles: \(index.count) cases")
+}
+
 /// Writes every fixture under the given directory.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
@@ -876,6 +1031,7 @@ func export(to root: URL) throws {
     try exportSeeing(to: root)
     try exportGuidance(to: root)
     try exportOrientation(to: root)
+    try exportProfiles(to: root)
 }
 
 let args = CommandLine.arguments

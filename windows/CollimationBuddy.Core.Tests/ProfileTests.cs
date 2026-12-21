@@ -1,0 +1,323 @@
+// windows/CollimationBuddy.Core.Tests/ProfileTests.cs
+// Purpose:
+//   Tests for SetupProfiles.cs and ProfilePersistence.cs: the profile store rules (ported from
+//   SetupProfileTests.swift and ProfilePersistenceTests.swift without the legacy migration), the
+//   key-value stores, and loading corrupt, empty or odd saved data.
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
+using System.Text;
+using System.Text.Json;
+using CollimationBuddy.Core;
+
+namespace CollimationBuddy.Core.Tests;
+
+/// <summary>An in-memory key-value store for tests.</summary>
+internal sealed class MemoryKeyValueStore : IKeyValueStore
+{
+    /// <summary>The saved values by key.</summary>
+    public Dictionary<string, byte[]> Values { get; } = new();
+
+    /// <summary>Returns a saved value.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The bytes, or null when the key was never set.</returns>
+    public byte[]? Get(string key) => Values.TryGetValue(key, out var v) ? v : null;
+
+    /// <summary>Saves a value.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The bytes.</param>
+    public void Set(string key, byte[] value) => Values[key] = value;
+}
+
+/// <summary>Tests for the profile store, its persistence and the file key-value store.</summary>
+public class ProfileTests
+{
+    /// <summary>The calibration used by the Swift tests, with a fixed date (a "now" date has tick precision a JSON double cannot keep).</summary>
+    private static readonly ScrewCalibration Calibration = new(AnalysisMode.Coarse,
+        new Dictionary<ScrewID, Point2> { [ScrewID.A] = new(1, 0), [ScrewID.B] = new(0, 2), [ScrewID.C] = new(-1, -1) },
+        new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+
+    /// <summary>A store with one calibrated, turned profile.</summary>
+    /// <returns>The store.</returns>
+    private static ProfileStore MakeStore() =>
+        new(new SetupProfile("My Telescope", new[] { Calibration }, new ImageOrientation { Rotation = ImageRotation.UpsideDown }));
+
+    /// <summary>A fresh temporary directory path (not yet created).</summary>
+    /// <returns>The path.</returns>
+    private static string TempDir() => Path.Combine(Path.GetTempPath(), "cb-profile-" + Guid.NewGuid());
+
+    /// <summary>Create trims the name, starts fresh and becomes active.</summary>
+    [Fact]
+    public void Create_TrimsNameStartsFreshAndBecomesActive()
+    {
+        var store = MakeStore();
+        var created = store.Create("  Edge HD  ");
+        Assert.Equal(created.Id, store.ActiveID);
+        Assert.Equal("Edge HD", store.Active.Name);
+        Assert.Empty(store.Active.Calibrations);
+        Assert.Equal(new ImageOrientation(), store.Active.Orientation);
+        Assert.Equal(CameraSettings.Default, store.Active.CameraSettings);
+        Assert.Null(store.Active.MountCalibration);
+        Assert.Equal(2, store.Profiles.Count);
+    }
+
+    /// <summary>Create uses the given default orientation, as Load does.</summary>
+    [Fact]
+    public void Create_UsesGivenDefaultOrientation()
+    {
+        var store = MakeStore();
+        var unrotated = new ImageOrientation { Rotation = ImageRotation.None };
+        var created = store.Create("ZWO", unrotated);
+        Assert.Equal(unrotated, created.Orientation);
+        Assert.Equal(unrotated, store.Active.Orientation);
+        Assert.Equal(unrotated, ProfilePersistence.Load(new MemoryKeyValueStore(), unrotated).Active.Orientation);
+    }
+
+    /// <summary>Empty and duplicate names are refused and change nothing.</summary>
+    [Fact]
+    public void Create_RejectsEmptyAndDuplicateNames()
+    {
+        var store = MakeStore();
+        Assert.Equal(ProfileError.EmptyName, Assert.Throws<ProfileException>(() => store.Create("   ")).Error);
+        Assert.Equal(ProfileError.DuplicateName, Assert.Throws<ProfileException>(() => store.Create(" my telescope")).Error);
+        Assert.Single(store.Profiles);
+    }
+
+    /// <summary>The error messages are the Swift ones.</summary>
+    [Fact]
+    public void ProfileError_HasSwiftDescriptions()
+    {
+        Assert.Equal("Enter a name for the profile.", ProfileError.EmptyName.Description());
+        Assert.Equal("A profile with that name already exists.", ProfileError.DuplicateName.Description());
+        Assert.Equal("The last profile can't be deleted.", ProfileError.LastProfile.Description());
+        Assert.Equal("The last profile can't be deleted.", new ProfileException(ProfileError.LastProfile).Message);
+    }
+
+    /// <summary>Select switches and ignores unknown ids.</summary>
+    [Fact]
+    public void Select_SwitchesAndIgnoresUnknownIds()
+    {
+        var store = MakeStore();
+        var a = store.ActiveID;
+        store.Create("B");
+        store.Select(a);
+        Assert.Equal(a, store.ActiveID);
+        store.Select(Guid.NewGuid());
+        Assert.Equal(a, store.ActiveID);
+    }
+
+    /// <summary>Deleting the active profile makes the first remaining one active.</summary>
+    [Fact]
+    public void Delete_ActiveFallsBackToFirstRemaining()
+    {
+        var store = MakeStore();
+        var a = store.ActiveID;
+        var b = store.Create("B");
+        var c = store.Create("C");
+        store.Delete(c.Id);
+        Assert.Equal(a, store.ActiveID);
+        Assert.Equal(2, store.Profiles.Count);
+        store.Select(a);
+        store.Delete(b.Id);
+        Assert.Equal(a, store.ActiveID);
+        Assert.Equal(new[] { new ProfileSummary(a, "My Telescope") }, store.Summaries);
+    }
+
+    /// <summary>The last profile cannot be deleted.</summary>
+    [Fact]
+    public void Delete_LastProfileIsRefused()
+    {
+        var store = MakeStore();
+        Assert.Equal(ProfileError.LastProfile, Assert.Throws<ProfileException>(() => store.Delete(store.ActiveID)).Error);
+        Assert.Single(store.Profiles);
+    }
+
+    /// <summary>The Active setter writes back to the active profile only and keeps its id.</summary>
+    [Fact]
+    public void Active_SetterWritesBack()
+    {
+        var store = MakeStore();
+        var a = store.ActiveID;
+        store.Create("B");
+        store.Active = store.Active with { Orientation = store.Active.Orientation with { FlipVertical = true } };
+        Assert.True(store.Profiles.First(p => p.Id == store.ActiveID).Orientation.FlipVertical);
+        Assert.False(store.Profiles.First(p => p.Id == a).Orientation.FlipVertical);
+        store.Active = store.Active with { Id = Guid.NewGuid() };
+        Assert.Equal(store.ActiveID, store.Active.Id);
+    }
+
+    /// <summary>A clone does not share state with the original (Swift structs copy).</summary>
+    [Fact]
+    public void Clone_IsIndependent()
+    {
+        var store = MakeStore();
+        var copy = store.Clone();
+        copy.Create("B");
+        Assert.Single(store.Profiles);
+        Assert.Equal(2, copy.Profiles.Count);
+        Assert.Equal(store, store.Clone());
+    }
+
+    /// <summary>A store round-trips through JSON.</summary>
+    [Fact]
+    public void Json_RoundTrips()
+    {
+        var store = MakeStore();
+        store.Create("B");
+        var back = JsonSerializer.Deserialize<ProfileStore>(JsonSerializer.Serialize(store, SwiftJson.Options), SwiftJson.Options);
+        Assert.Equal(store, back);
+    }
+
+    /// <summary>JSON that Swift's JSONEncoder wrote (checked against a real run) reads in C#.</summary>
+    [Fact]
+    public void Json_ReadsSwiftOutput()
+    {
+        const string swift = "{\"profiles\":[{\"cameraSettings\":{\"lens\":\"wide\",\"iso\":400,\"zoom\":1,\"exposureDuration\":0.03333333333333333,\"lensPosition\":1},"
+            + "\"mountCalibration\":{\"zoom\":1,\"responses\":[\"azimuth\",{\"y\":0,\"x\":5},\"altitude\",{\"y\":-5,\"x\":0}],\"lens\":\"wide\",\"date\":800000000.25,\"rate\":3},"
+            + "\"calibrations\":[{\"responses\":[\"a\",{\"y\":0,\"x\":1},\"b\",{\"x\":0,\"y\":2},\"c\",{\"y\":-1,\"x\":-1}],\"mode\":\"coarse\",\"date\":800000000.25}],"
+            + "\"id\":\"11111111-2222-3333-4444-555555555555\",\"name\":\"My Telescope\","
+            + "\"orientation\":{\"rotation\":180,\"flipHorizontal\":true,\"flipVertical\":false}}],\"activeID\":\"11111111-2222-3333-4444-555555555555\"}";
+        var store = JsonSerializer.Deserialize<ProfileStore>(swift, SwiftJson.Options)!;
+        var p = store.Active;
+        Assert.Equal(Guid.Parse("11111111-2222-3333-4444-555555555555"), p.Id);
+        Assert.Equal("My Telescope", p.Name);
+        Assert.Equal(new ImageOrientation { Rotation = ImageRotation.UpsideDown, FlipHorizontal = true }, p.Orientation);
+        Assert.Equal(Calibration with { Date = new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero).AddSeconds(800000000.25) }, Assert.Single(p.Calibrations));
+        Assert.Equal(3, p.MountCalibration!.Rate);
+        Assert.Equal(CameraSettings.Default, p.CameraSettings);
+        Assert.Equal("\"11111111-2222-3333-4444-555555555555\"", JsonSerializer.Serialize(p.Id, SwiftJson.Options).ToLowerInvariant());
+        Assert.Contains("\"activeID\":\"11111111-2222-3333-4444-555555555555\"", JsonSerializer.Serialize(store, SwiftJson.Options));
+    }
+
+    /// <summary>A fresh install gets the default profile, saved for next time.</summary>
+    [Fact]
+    public void Load_FreshInstall_GetsDefaultProfileAndSavesIt()
+    {
+        var kv = new MemoryKeyValueStore();
+        var p = ProfilePersistence.Load(kv).Active;
+        Assert.Equal("My Telescope", p.Name);
+        Assert.Equal(ProfilePersistence.FirstProfileName, p.Name);
+        Assert.Equal(new ImageOrientation { Rotation = ImageRotationExtensions.Default }, p.Orientation);
+        Assert.Empty(p.Calibrations);
+        Assert.Null(p.MountCalibration);
+        Assert.Equal(CameraSettings.Default, p.CameraSettings);
+        Assert.NotNull(kv.Get("setupProfiles"));
+    }
+
+    /// <summary>A fresh install uses the given default orientation and keeps it on the next load.</summary>
+    [Fact]
+    public void Load_FreshInstall_UsesGivenDefaultOrientation()
+    {
+        var kv = new MemoryKeyValueStore();
+        var none = new ImageOrientation { Rotation = ImageRotation.None };
+        Assert.Equal(none, ProfilePersistence.Load(kv, none).Active.Orientation);
+        Assert.Equal(none, ProfilePersistence.Load(kv).Active.Orientation);
+    }
+
+    /// <summary>A saved store loads unchanged.</summary>
+    [Fact]
+    public void Load_SavedStore_IsUnchanged()
+    {
+        var kv = new MemoryKeyValueStore();
+        var store = new ProfileStore(new SetupProfile("A"));
+        store.Create("B");
+        ProfilePersistence.Save(store, kv);
+        Assert.Equal(store, ProfilePersistence.Load(kv));
+    }
+
+    /// <summary>Corrupt bytes give a default store (replacing the corrupt value), never an exception.</summary>
+    [Fact]
+    public void Load_CorruptBytes_ReturnsDefaultStore()
+    {
+        foreach (var junk in new[] { "not json", "{\"profiles\":[{\"id\":", "[1,2,3]", "{\"profiles\":[],\"activeID\":\"11111111-2222-3333-4444-555555555555\"}",
+                     "{\"profiles\":[{\"name\":\"x\"}],\"activeID\":\"nope\"}", "null" })
+        {
+            var kv = new MemoryKeyValueStore();
+            kv.Set("setupProfiles", Encoding.UTF8.GetBytes(junk));
+            var store = ProfilePersistence.Load(kv);
+            Assert.Single(store.Profiles);
+            Assert.Equal("My Telescope", store.Active.Name);
+            // The corrupt value was replaced by a loadable one.
+            Assert.Equal(store, ProfilePersistence.Load(kv));
+        }
+        var binary = new MemoryKeyValueStore();
+        binary.Set("setupProfiles", new byte[] { 0xFF, 0xFE, 0x00, 0x80 });
+        Assert.Single(ProfilePersistence.Load(binary).Profiles);
+    }
+
+    /// <summary>Empty saved bytes give a default store.</summary>
+    [Fact]
+    public void Load_Empty_ReturnsDefaultStore()
+    {
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", Array.Empty<byte>());
+        var store = ProfilePersistence.Load(kv);
+        Assert.Equal("My Telescope", store.Active.Name);
+        Assert.Single(store.Profiles);
+    }
+
+    /// <summary>Keys this version does not know are ignored, as Swift's decoder ignores them.</summary>
+    [Fact]
+    public void Load_UnknownExtraKeys_Ignored()
+    {
+        var store = new ProfileStore(new SetupProfile("Scope"));
+        var json = JsonSerializer.Serialize(store, SwiftJson.Options)
+            .Replace("\"name\":\"Scope\"", "\"name\":\"Scope\",\"futureThing\":{\"a\":[1,2]}")
+            .Replace("{\"profiles\"", "{\"newerVersion\":7,\"profiles\"");
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", Encoding.UTF8.GetBytes(json));
+        Assert.Equal(store, ProfilePersistence.Load(kv));
+    }
+
+    /// <summary>An active id that matches no profile falls back to the first profile, as in Swift.</summary>
+    [Fact]
+    public void Active_UnknownActiveId_FallsBackToFirst()
+    {
+        var json = "{\"profiles\":[{\"id\":\"11111111-2222-3333-4444-555555555555\",\"name\":\"A\",\"calibrations\":[],"
+            + "\"orientation\":{\"rotation\":90,\"flipHorizontal\":false,\"flipVertical\":false},\"cameraSettings\":{\"lens\":\"wide\",\"iso\":400,\"zoom\":1,"
+            + "\"exposureDuration\":0.03,\"lensPosition\":1}}],\"activeID\":\"99999999-2222-3333-4444-555555555555\"}";
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", Encoding.UTF8.GetBytes(json));
+        Assert.Equal("A", ProfilePersistence.Load(kv).Active.Name);
+    }
+
+    /// <summary>The file store reads back what it wrote, one file per key, and survives awkward keys.</summary>
+    [Fact]
+    public void FileKeyValueStore_RoundTripsAndEscapesKeys()
+    {
+        var dir = TempDir();
+        var kv = new FileKeyValueStore(dir);
+        Assert.Null(kv.Get("missing"));
+        kv.Set("setupProfiles", new byte[] { 1, 2, 3 });
+        kv.Set("a/b:c*?\\..", new byte[] { 9 });
+        kv.Set("CON", new byte[] { 7 });
+        Assert.Equal(new byte[] { 1, 2, 3 }, new FileKeyValueStore(dir).Get("setupProfiles"));
+        Assert.Equal(new byte[] { 9 }, kv.Get("a/b:c*?\\.."));
+        Assert.Equal(new byte[] { 7 }, kv.Get("CON"));
+        kv.Set("setupProfiles", new byte[] { 4 });
+        Assert.Equal(new byte[] { 4 }, kv.Get("setupProfiles"));
+        Assert.Equal(3, Directory.GetFiles(dir).Length);
+        Assert.DoesNotContain(Directory.GetFiles(dir), f => f.EndsWith(".tmp", StringComparison.Ordinal));
+        Assert.All(Directory.GetFiles(dir), f => Assert.Equal(dir, Path.GetDirectoryName(f)));
+    }
+
+    /// <summary>An empty key is refused.</summary>
+    [Fact]
+    public void FileKeyValueStore_EmptyKey_Throws()
+    {
+        var kv = new FileKeyValueStore(TempDir());
+        Assert.Throws<ArgumentException>(() => kv.Set("", new byte[1]));
+        Assert.Throws<ArgumentException>(() => kv.Get(""));
+    }
+
+    /// <summary>Profiles saved through the file store load back after "restarting".</summary>
+    [Fact]
+    public void Load_ThroughFileStore_PersistsAcrossInstances()
+    {
+        var dir = TempDir();
+        var store = ProfilePersistence.Load(new FileKeyValueStore(dir));
+        store.Create("Second");
+        ProfilePersistence.Save(store, new FileKeyValueStore(dir));
+        Assert.Equal(store, ProfilePersistence.Load(new FileKeyValueStore(dir)));
+    }
+}
