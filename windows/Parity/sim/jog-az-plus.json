@@ -1,0 +1,110 @@
+{
+  "id" : "jog-az-plus",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "AZ + rate 5"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : 1,
+        "op" : "move",
+        "rate" : 5
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 2
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "AZ stop"
+      ],
+      "positions" : [
+        0.0007407407407407407,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -225.52622898861802,
+      "starY" : -82.08483439816048,
+      "step" : {
+        "axis" : "azimuth",
+        "op" : "stop"
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "starX" : -225.52622898861802,
+      "starY" : -82.08483439816048,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.0007407407407407407,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -225.52622898861802,
+      "starY" : -82.08483439816048,
+      "step" : {
+        "op" : "sync"
+      }
+    }
+  ]
+}

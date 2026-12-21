@@ -1,0 +1,10 @@
+[
+  "calibrate",
+  "calibrate-recenter",
+  "search-edge",
+  "search-no-clue",
+  "search-gives-up",
+  "parallel",
+  "slew",
+  "slew-calibrated"
+]

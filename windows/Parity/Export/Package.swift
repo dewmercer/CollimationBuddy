@@ -17,7 +17,10 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "ParityExport",
-            dependencies: [.product(name: "CollimationCore", package: "CollimationKit")]
+            dependencies: [
+                .product(name: "CollimationCore", package: "CollimationKit"),
+                .product(name: "CelestronAUX", package: "CollimationKit")
+            ]
         )
     ]
 )

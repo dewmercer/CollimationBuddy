@@ -1,0 +1,90 @@
+{
+  "id" : "jog-alt-minus",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "ALT − rate 3"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "altitude",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 3
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 1.5
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "ALT stop"
+      ],
+      "positions" : [
+        0,
+        0.9998611111111111
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 19.01782177833147,
+      "starY" : -40.78385041664925,
+      "step" : {
+        "axis" : "altitude",
+        "op" : "stop"
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "Simulated mount disconnected"
+      ],
+      "starX" : 19.01782177833147,
+      "starY" : -40.78385041664925,
+      "step" : {
+        "op" : "disconnect"
+      }
+    }
+  ]
+}

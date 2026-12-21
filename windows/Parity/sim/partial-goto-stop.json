@@ -1,0 +1,128 @@
+{
+  "id" : "partial-goto-stop",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "setGotoSpeed",
+        "value" : 1000
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "ALT goto 0.2500"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        false
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "altitude",
+        "op" : "goto",
+        "position" : 0.25
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 100
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "Stop all"
+      ],
+      "positions" : [
+        0,
+        0.07716049382716049
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -10565.456543517483,
+      "starY" : 22657.694675916253,
+      "step" : {
+        "op" : "stopAll"
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "starX" : -10565.456543517483,
+      "starY" : 22657.694675916253,
+      "step" : {
+        "op" : "advance",
+        "value" : 100
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "positions" : [
+        0,
+        0.07716049382716049
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -10565.456543517483,
+      "starY" : 22657.694675916253,
+      "step" : {
+        "op" : "sync"
+      }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "activityLog" : [
+
+  ],
+  "altitudeAngle" : 200,
+  "commandTimes" : [
+    0,
+    0,
+    0.8,
+    1.3,
+    3.3729004666543343,
+    3.8729004666543343,
+    6.785352102285775,
+    7.285352102285775,
+    8.085352102285775,
+    8.585352102285775,
+    10.681272825700042,
+    11.181272825700042,
+    14.105188748554948,
+    14.605188748554948,
+    14.605188748554948
+  ],
+  "commands" : [
+    "connect",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth -1 3",
+    "stop azimuth",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude -1 3",
+    "stop altitude",
+    "stopAll",
+    "disconnect"
+  ],
+  "finalStar" : [
+    151.90418471889126,
+    -79.30693344177902
+  ],
+  "id" : "parallel",
+  "isCalibrated" : false,
+  "kind" : "calibration",
+  "measurements" : [
+    {
+      "time" : 0,
+      "x" : 150.43160468332442,
+      "y" : -79.86625058568771
+    },
+    {
+      "time" : 1.3,
+      "x" : 127.0115892149314,
+      "y" : -88.63692781650052
+    },
+    {
+      "time" : 3.8729004666543343,
+      "x" : 69.01910588721805,
+      "y" : -109.84066103306495
+    },
+    {
+      "time" : 7.285352102285775,
+      "x" : 151.54227770298144,
+      "y" : -79.35992276988239
+    },
+    {
+      "time" : 8.585352102285775,
+      "x" : 128.12250747008966,
+      "y" : -87.3143707324846
+    },
+    {
+      "time" : 11.181272825700042,
+      "x" : 69.49352974734659,
+      "y" : -109.2811000217089
+    }
+  ],
+  "messages" : [
+    null,
+    "The two axes moved the star in nearly the same direction. Check the star stays in view and try again.",
+    "The two axes moved the star in nearly the same direction. Check the star stays in view and try again."
+  ],
+  "script" : [
+    "connect",
+    "calibrate",
+    "disconnect"
+  ]
+}
