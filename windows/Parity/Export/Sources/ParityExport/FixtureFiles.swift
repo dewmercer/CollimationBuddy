@@ -76,17 +76,18 @@ func removeStaleFixtures(in root: URL) throws {
         let dir = root.appendingPathComponent(area, isDirectory: true)
         guard let walker = fm.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey]) else { continue }
         var directories: [URL] = []
-        for case let url as URL in walker {
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey])
-            if values.isDirectory == true { directories.append(url); continue }
-            if !writtenPaths.contains(canonicalPath(url)) {
-                try fm.removeItem(at: url)
-                print("removed stale \(area)/\(url.lastPathComponent)")
-            }
+        let urls = walker.compactMap { $0 as? URL }
+        for url in urls {
+            let isDirectory = try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+            if isDirectory { directories.append(url); continue }
+            guard !writtenPaths.contains(canonicalPath(url)) else { continue }
+            try fm.removeItem(at: url)
+            print("removed stale \(area)/\(url.lastPathComponent)")
         }
         // Remove directories left empty, deepest first.
-        for d in directories.sorted(by: { $0.path.count > $1.path.count }) {
-            if (try? fm.contentsOfDirectory(atPath: d.path))?.isEmpty == true { try fm.removeItem(at: d) }
+        let deepestFirst = directories.sorted { $0.path.count > $1.path.count }
+        for d in deepestFirst where (try? fm.contentsOfDirectory(atPath: d.path))?.isEmpty == true {
+            try fm.removeItem(at: d)
         }
     }
 }
