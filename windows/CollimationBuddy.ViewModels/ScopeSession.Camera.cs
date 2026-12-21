@@ -378,6 +378,8 @@ public sealed partial class ScopeSession
         }
         lastFrameTime = now;
         LatestResult = result;
+        MeasureFocusAndSeeing(result, frame.Timestamp);
+        UpdateGuidance();
         RunAutoExposure(result, now);
     }
 
@@ -405,7 +407,11 @@ public sealed partial class ScopeSession
     }
 
     /// <summary>The zoom or lens changed, so the pixel scale did.</summary>
-    private void OpticsChanged() => ResetEstimate();
+    private void OpticsChanged()
+    {
+        ResetEstimate();
+        ResetFocusAndSeeing();
+    }
 
     /// <summary>Forgets the smoothed measurement, so only later frames count.</summary>
     private void ResetEstimate()
@@ -413,7 +419,4 @@ public sealed partial class ScopeSession
         estimator.Reset();
         Estimate = null;
     }
-
-    /// <summary>Forgets everything measured from frames.</summary>
-    private void ResetMeasurements() => ResetEstimate();
 }

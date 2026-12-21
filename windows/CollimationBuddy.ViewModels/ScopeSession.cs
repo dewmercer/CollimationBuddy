@@ -55,6 +55,8 @@ public sealed partial class ScopeSession : ObservableObject
         usesSimulatedStar = preferences.UsesSimulatedStar ?? services.SimulatedByDefault;
         cameraSettings = usesSimulatedStar ? preferences.SimulatedCamera : profileStore.Active.CameraSettings;
         source = MakeSource();
+        LoadCalibrations();
+        RefreshGuidance();
         ClearStatus();
     }
 
