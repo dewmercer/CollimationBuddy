@@ -1,0 +1,65 @@
+# Windows port: handoff to the Windows machine
+
+Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows machine, with one Claude instance doing everything. This note is the only memory it gets, so read it with `CLAUDE.md` and the spec.
+
+## Read first
+- `CLAUDE.md`: build and test commands, conventions, and the parity-fixture rule.
+- `docs/superpowers/specs/2026-12-20-windows-port-design.md`: the design. The PC is the camera. Windows is not a remote and is not remoteable. The Swift code is the source of truth.
+- The three finished plans in `docs/superpowers/plans/`: `windows-core-foundation`, `windows-core-logic`, `windows-mount`. They show the plan format and the task size that worked.
+- Global rules in `~/.claude/CLAUDE.md` (the user's own): file headers with the repo-relative path, a Purpose comment, copyright and SPDX; every member documented; attribution for third-party data.
+
+## What is done (merged to `main`)
+- Plan 1 (PR #3): the analysis core.
+- Plan 2 (PR #4): the rest of the platform-free core, 555 tests.
+- Plan 3 (PR #5): the AUX mount: packets and parser, `IMountController`, `SimulatedMount`, `AuxMount` (TCP), `MountCoordinator`. 785 tests.
+- Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
+
+## What is next
+- Plan 4: view models, then the WinUI 3 app. Outline: `CollimationBuddy.ViewModels` (platform-free net8.0, xUnit) holds the Swift `LocalSession` and `ControlSurface` logic; `CollimationBuddy.App` holds the views (about 3,600 Swift lines in `Packages/CollimationKit/Sources/CollimationUI`). Do the view models first; then the app.
+- Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (P/Invoke into `ASICamera2.dll`).
+- Order of work from the spec: simulated session with the UI, then the mount (done), then UVC, then ZWO. Each is its own feature branch.
+
+## Decisions already made
+- Packaging: unpackaged WinUI 3, shipped as a portable zip. MSIX can be added later without app changes.
+- Coordinator threading: it runs on one serial scheduler (its own by default; pass the app's UI scheduler to run on the UI thread). Public calls may come from any thread. Never block on a coordinator call from the UI thread (`.Wait()` deadlocks); await it or fire and forget.
+- The Wi-Fi network check (`requireWiFi` in Swift) is not ported. `AuxMount` takes a `connector` function; the app must supply one that binds the socket to the Wi-Fi interface, because SkyPortal is a Wi-Fi access point without internet.
+- Swift `AsyncStream` became a bounded drop-oldest `MountEventStream<T>`. The controller's `Log` and `ConnectionLost` streams have one consumer: the coordinator. The UI reads `MountCoordinator.Log`.
+- `MountCoordinator.Tuning` is `TuningOptions` in C# (a name clash with the property).
+- Plan 4 must fix the connect-timeout text, which still says "iPhone" (copied from Swift), and call `Stop` and `DisconnectAsync` on window close and app exit: the coordinator cannot stop a running AUX move once the link is gone.
+- `OnChange` fires once per log line, so the view models must coalesce UI updates.
+
+## Known Swift bug, ported as is
+Issue #6: `AUXMount`'s single stale-reply slot is set by every timeout and cleared only by a matching reply, so after one silent spell every later request with the same motor and command times out until a reconnect. Fix it in Swift and C# together; `AuxMountTests.StaleKeyKeepsDroppingSameKeyRepliesUntilReconnect` pins it and must change with the fix. The fix needs the Mac (Swift tests and fixture regeneration).
+
+## Deviations from Swift worth knowing (all in the PR #5 description)
+- Non-finite slew targets, NaN or negative pulse times and non-finite or zero-size star fixes are refused.
+- A failed pulse move is followed by a stop-all.
+- A connection loss that arrives while connecting is replayed after the connect succeeds.
+- Cancellation is honoured where Swift ignores it. A cancelled event-stream reader leaves the stream open for the next reader.
+- Kept Swift quirks: a version timeout during connect leaves the socket open (the coordinator always disconnects), and the "iPhone" text.
+
+## Deferred minors (not blockers)
+- `AuxMount`: stale key set for a write that never reached the wire; `Connection.Cancel` is not disposed; DNS-name hosts untested.
+- `SimulatedMount`: ticker holds the mount strongly; methods throw synchronously where `AuxMount` faults the task; a few small timing windows.
+- `MountCoordinator`: no bounded wait on a hung `StopAll` of a third-party controller; a late jog stop can leave "not connected" in `State.Message`.
+- Core from plan 2: `ProfilePersistence.Load` cannot tell an unsaved default from a loaded store; `ScrewInstruction`, `CameraCapabilities` and `MountLogEntry` accept missing keys; `SyntheticFrameSource` has no dispose; the PNG decoder can allocate about 128 MB from a small header; `AtomicFile` does not fsync; history and profile file I/O is synchronous and must stay off the UI thread.
+- Exporter `main.swift` is over SwiftLint's 800-line warning; new exporter code goes in new files.
+- A known flaky Swift test, `aReconnectFollowsTheCurrentObservingMode` in `MountTests.swift`, is unrelated and unfixed.
+
+## Lessons that bind every task
+- JSON null in a required reference field must be rejected (throwing init accessors); `[JsonRequired]` does not enforce nullability on .NET 8.
+- Load and network boundaries return an error value; nothing throws out of a background task. No `catch` may swallow `OutOfMemoryException`.
+- Swift mutating structs become C# classes with `Clone()` or immutable records; never alias state Swift copies.
+- No lock held across an await. Tests use `VirtualMountClock`, not real sleeps; fake-server tests may use short, explicit, generous real timeouts.
+- Parity tolerances: integers, flags, enums and strings exact; doubles `|a-b| <= 1e-6 + 1e-9*|b|`. Run the exporter as a debug build.
+- Never `--no-verify`. Commit subjects are short imperative sentences with no trailing full stop; the trailer is `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` (or the model in use). Merge feature branches into `main` with `--no-ff -m "Merge feature/<slug>"` only when the user asks.
+
+## Process that worked
+Plans in `docs/superpowers/plans/`, executed subagent-driven (the `superpowers:subagent-driven-development` skill): one implementer per task, a task review after each, a final whole-branch review, one fix wave. Use Opus for concurrency-heavy tasks and the final review, Sonnet otherwise. Install the superpowers plugin on the Windows machine to use the same workflow.
+
+## Setting up the Windows machine
+- Install Git for Windows (the hooks in `.githooks` are bash scripts), the .NET 8 SDK, and Visual Studio 2022 with the .NET desktop and Windows App SDK (WinUI 3) workloads.
+- `git config core.hooksPath .githooks`.
+- `cd windows && dotnet test -c Release` should pass 785 tests.
+- CI: the `windows` workflow builds and tests on `windows-latest` and is blocking. Pinned action SHAs and GitHub-owned actions only (repo policy). macOS jobs on the runner sometimes cancel with no steps run; re-run them with `gh run rerun <id> --failed`.
+- GitHub account: `dewmercer`.
