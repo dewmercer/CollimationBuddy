@@ -94,6 +94,7 @@ public class SyntheticFrameSourceTests
         var source = new SyntheticFrameSource(scene);
         var (applied, _) = await source.ApplyAsync(ReadSettings(root.GetProperty("settings")));
         Assert.Equal(ReadSettings(root.GetProperty("appliedSettings")), applied);
+        Assert.True(root.GetProperty("frames").GetArrayLength() > 0, $"{id} lists no frames");
         foreach (var f in root.GetProperty("frames").EnumerateArray())
         {
             var (frame, interval) = source.RenderFrame()!.Value;
@@ -106,15 +107,24 @@ public class SyntheticFrameSourceTests
                 switch (a.GetProperty("action").GetString())
                 {
                     case "turnScrew":
-                        var screw = a.GetProperty("screw").GetString() switch { "a" => ScrewID.A, "b" => ScrewID.B, _ => ScrewID.C };
+                        string? name = a.GetProperty("screw").GetString();
+                        var screw = name switch
+                        {
+                            "a" => ScrewID.A,
+                            "b" => ScrewID.B,
+                            "c" => ScrewID.C,
+                            _ => throw new Xunit.Sdk.XunitException($"{id}: unknown screw '{name}'"),
+                        };
                         source.TurnScrew(screw, a.GetProperty("turns").GetDouble());
                         break;
                     case "moveStar":
                         source.MoveStar(StarRendererTests.ReadPoint(a.GetProperty("delta")));
                         break;
-                    default:
+                    case "moveShadow":
                         source.MoveShadow(StarRendererTests.ReadPoint(a.GetProperty("delta")));
                         break;
+                    default:
+                        throw new Xunit.Sdk.XunitException($"{id}: unknown action '{a.GetProperty("action").GetString()}'");
                 }
             }
         }
@@ -211,23 +221,24 @@ public class SyntheticFrameSourceTests
         Assert.True((r.Coarse!.Offset - new Point2(4, 0)).Length < 0.5, $"offset {r.Coarse.Offset}");
     }
 
-    /// <summary>Port of Swift producesAnalyzableFramesThatFollowTheScene.</summary>
+    /// <summary>
+    /// Port of Swift producesAnalyzableFramesThatFollowTheScene. Swift reads the stream and drops one frame after the
+    /// change; here the source is stepped frame by frame so the test does not depend on timing (the stream's
+    /// at-most-one-stale-frame guarantee is pinned by <see cref="AtMostOneStaleFrameAfterAChange"/>).
+    /// </summary>
     [Fact]
     public async Task ProducesAnalyzableFramesThatFollowTheScene()
     {
         var scene = new SyntheticFrameSource.SceneSettings { ShadowOffset = new Point2(5, 0), SeeingJitter = 0, FramesPerSecond = 100 };
         var source = new SyntheticFrameSource(scene);
-        var start = await source.StartAsync(CameraSettings.Default);
-        await using var it = start.Frames.GetAsyncEnumerator();
-        var r1 = RingAnalyzer.Analyze((await NextFrame(it)).Image);
+        await source.ApplyAsync(CameraSettings.Default);
+        var r1 = RingAnalyzer.Analyze(source.RenderFrame()!.Value.Frame.Image);
         Assert.NotNull(r1.Coarse);
         Assert.True((r1.Coarse!.Offset - new Point2(5, 0)).Length < 0.5);
 
         source.MoveShadow(new Point2(-5, 3));
         source.MoveStar(new Point2(40, 0));
-        await NextFrame(it);
-        var r2 = RingAnalyzer.Analyze((await NextFrame(it)).Image);
-        await source.StopAsync();
+        var r2 = RingAnalyzer.Analyze(source.RenderFrame()!.Value.Frame.Image);
         Assert.NotNull(r2.Coarse);
         Assert.True((r2.Coarse!.Offset - new Point2(0, 3)).Length < 0.5);
         Assert.NotNull(r2.StarOffsetFromFrameCenter);
@@ -268,7 +279,7 @@ public class SyntheticFrameSourceTests
             if (ExposureAssistant.Suggest(settings, start.Capabilities, r) is { } next)
             {
                 settings = (await source.ApplyAsync(next)).Settings;
-                await NextFrame(it); // discard a frame rendered with the old settings
+                await NextFrame(it); // discard a frame rendered with the old settings (at most one can be)
             }
             else if (r.IsUsable)
             {
@@ -307,9 +318,71 @@ public class SyntheticFrameSourceTests
         Assert.Equal(source.Capabilities, caps);
     }
 
+    /// <summary>Whether a frame shows the star: more than 1000 pixels above level 100 (background and noise stay far below).</summary>
+    /// <param name="image">The frame.</param>
+    /// <returns>True when the star is in the frame.</returns>
+    private static bool ShowsStar(LumaImage image) => image.Pixels.Count(p => p > 100) > 1000;
+
     /// <summary>
-    /// Scenes Swift would trap on (a star moved far out of the frame, a zero or NaN frame rate) keep producing frames,
-    /// and a scene the renderer rejects (zero width) ends the stream instead of throwing.
+    /// The guarantee the "drop one frame" idiom relies on (Swift renders inside the actor): once a change to the scene
+    /// returns, at most one frame showing the old scene can still be read, the one already in the buffer. A frame cannot be
+    /// rendering from the old scene at that moment. Timing based: frames come 5 ms after each render ends, and the change
+    /// lands at moments spread over several render cycles, so a render racing the change would be caught in some of the rounds.
+    /// </summary>
+    [Fact]
+    public async Task AtMostOneStaleFrameAfterAChange()
+    {
+        var source = new SyntheticFrameSource(new SyntheticFrameSource.SceneSettings { FramesPerSecond = 1000, SeeingJitter = 0 });
+        var start = await source.StartAsync(new CameraSettings { ExposureDuration = 0.005, Iso = 3200 });
+        await using var it = start.Frames.GetAsyncEnumerator();
+        var far = new Point2(1e6, 0);
+        for (int round = 0; round < 40; round++)
+        {
+            int guard = 0;
+            while (!ShowsStar((await NextFrame(it)).Image)) Assert.True(++guard < 200, "the star never came back");
+            await Task.Delay(round * 7 % 80); // spread over a few render cycles
+            source.MoveStar(far);
+            int stale = 0;
+            while (ShowsStar((await NextFrame(it)).Image)) Assert.True(++stale <= 1, $"round {round}: {stale} frames showed the old scene");
+            source.MoveStar(new Point2(-far.X, 0));
+        }
+        await source.StopAsync();
+    }
+
+    /// <summary>
+    /// A NaN or infinite frame rate (Swift would sleep NaN seconds or trap) neither throws nor spins: the wait falls back to
+    /// the exposure time, or to 1/10 s when that is NaN or zero too.
+    /// </summary>
+    /// <param name="fps">The frame rate.</param>
+    /// <param name="nanExposure">Whether the exposure is NaN as well.</param>
+    /// <param name="maxFrames">Most frames that may arrive in 150 ms.</param>
+    [Theory]
+    [InlineData(double.NaN, false, 15)]
+    [InlineData(double.NaN, true, 5)]
+    [InlineData(double.PositiveInfinity, true, 5)]
+    public async Task NonFiniteFrameRateDoesNotSpin(double fps, bool nanExposure, int maxFrames)
+    {
+        var source = new SyntheticFrameSource(new SyntheticFrameSource.SceneSettings { Width = 16, Height = 12, OuterRadius = 3, InnerRadius = 1, FramesPerSecond = fps });
+        var settings = nanExposure ? new CameraSettings { ExposureDuration = double.NaN } : CameraSettings.Default;
+        var start = await source.StartAsync(settings);
+        int count = 0;
+        using var cts = new CancellationTokenSource(150);
+        try
+        {
+            await foreach (var _ in start.Frames.WithCancellation(cts.Token)) count++;
+        }
+        catch (OperationCanceledException)
+        {
+            // The 150 ms window ended.
+        }
+        await source.StopAsync();
+        Assert.InRange(count, 1, maxFrames);
+    }
+
+    /// <summary>
+    /// Scenes Swift would trap on keep producing frames or end the stream cleanly: a star moved far out of the frame or to
+    /// a NaN offset gives star-less frames, a zero frame rate gives a frame with an infinite timestamp, and a scene the
+    /// renderer rejects (zero width) ends the stream instead of throwing.
     /// </summary>
     [Fact]
     public async Task OddScenesDoNotThrow()

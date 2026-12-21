@@ -570,7 +570,7 @@ public class GuidanceTests
     private static async Task<RollingEstimator.Estimate> Measure(IAsyncEnumerator<CapturedFrame> it, int count = 8)
     {
         var est = new RollingEstimator(capacity: count);
-        await SyntheticFrameSourceTests.NextFrame(it); // drop a frame that may predate the last change
+        await SyntheticFrameSourceTests.NextFrame(it); // drop a frame that may predate the last change (at most one can)
         int frames = 0;
         while ((est.Current?.SampleCount ?? 0) < count)
         {

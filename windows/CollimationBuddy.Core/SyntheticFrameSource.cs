@@ -111,7 +111,10 @@ public sealed class SyntheticFrameSource : IFrameSource
     /// <summary>Longest wait between frames, seconds; longer (or infinite) intervals are cut to this. Swift has no limit.</summary>
     private const double MaxIntervalSeconds = 3600;
 
-    /// <summary>Guards every field below; the loop renders outside it.</summary>
+    /// <summary>Frame interval used when both the frame rate and the exposure give none (NaN or not positive), seconds.</summary>
+    private const double FallbackIntervalSeconds = 0.1;
+
+    /// <summary>Guards every field below; frames are rendered and published while holding it, like a Swift actor.</summary>
     private readonly object gate = new();
 
     /// <summary>Seeing and noise-seed generator; seeded with 42 like Swift and never reset.</summary>
@@ -301,22 +304,27 @@ public sealed class SyntheticFrameSource : IFrameSource
         }
     }
 
-    /// <summary>The wait for a frame interval: NaN or not positive is no wait, and the wait is at most <see cref="MaxIntervalSeconds"/>.</summary>
+    /// <summary>The wait for a frame interval: NaN or not positive is no wait (RenderFrame never returns one), and the wait is at most <see cref="MaxIntervalSeconds"/>.</summary>
     /// <param name="seconds">The interval; any value.</param>
     /// <returns>A delay Task.Delay accepts.</returns>
     private static TimeSpan Delay(double seconds) =>
         !(seconds > 0) ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Min(seconds, MaxIntervalSeconds));
 
-    /// <summary>Renders and publishes one frame (see <see cref="RenderFrame(CancellationToken)"/>).</summary>
+    /// <summary>Renders and publishes one frame (see <see cref="RenderFrame(CancellationToken)"/>), holding the lock throughout.</summary>
     /// <param name="ch">The stream to write to.</param>
     /// <param name="token">The loop's token; nothing is drawn or sent once it is cancelled.</param>
     /// <returns>The delay until the next frame, seconds (Swift's <c>max(1 / fps, exposure)</c>); null when cancelled.</returns>
     /// <exception cref="ArgumentOutOfRangeException">When the scene size is not positive or too large.</exception>
     private double? EmitFrame(Channel<CapturedFrame> ch, CancellationToken token)
     {
-        if (RenderFrame(token) is not { } rendered) return null;
-        ch.Writer.TryWrite(rendered.Frame);
-        return rendered.Interval;
+        // Render and publish under the lock, like Swift's actor: a change to the scene or settings waits for the frame
+        // being rendered, so once it returns at most one frame from before it (the one in the buffer) can still be read.
+        lock (gate)
+        {
+            if (RenderFrame(token) is not { } rendered) return null;
+            ch.Writer.TryWrite(rendered.Frame);
+            return rendered.Interval;
+        }
     }
 
     /// <summary>
@@ -325,12 +333,14 @@ public sealed class SyntheticFrameSource : IFrameSource
     /// call it to step the source without depending on timing.
     /// </summary>
     /// <param name="token">Nothing is drawn when it is cancelled. Default: none.</param>
-    /// <returns>The frame and the delay until the next one, seconds; null when <paramref name="token"/> is cancelled.</returns>
+    /// <returns>
+    /// The frame and the delay until the next one, seconds: Swift's <c>max(1 / fps, exposure)</c>, or when that is NaN or
+    /// not positive the exposure, or <see cref="FallbackIntervalSeconds"/> when the exposure is NaN or not positive too.
+    /// Null when <paramref name="token"/> is cancelled.
+    /// </returns>
     /// <exception cref="ArgumentOutOfRangeException">When the scene size is not positive or too large.</exception>
     internal (CapturedFrame Frame, double Interval)? RenderFrame(CancellationToken token = default)
     {
-        StarRenderer.Defocused star;
-        double timestamp, interval;
         lock (gate)
         {
             if (token.IsCancellationRequested) return null;
@@ -352,7 +362,7 @@ public sealed class SyntheticFrameSource : IFrameSource
             double edgeWidth = 1.5 + 25 * Math.Abs(1 - s.LensPosition);
             double noise = scene.Noise * Math.Sqrt(s.Iso / 400);
             ulong seed = rng.Next();
-            star = new StarRenderer.Defocused
+            var star = new StarRenderer.Defocused
             {
                 Width = scene.Width,
                 Height = scene.Height,
@@ -365,10 +375,13 @@ public sealed class SyntheticFrameSource : IFrameSource
                 Noise = noise,
                 Seed = seed,
             };
+            var image = StarRenderer.Render(star);
             frameIndex = unchecked(frameIndex + 1);
-            timestamp = (double)frameIndex / scene.FramesPerSecond;
-            interval = SwiftMath.Max(1 / scene.FramesPerSecond, s.ExposureDuration);
+            double timestamp = (double)frameIndex / scene.FramesPerSecond;
+            double interval = SwiftMath.Max(1 / scene.FramesPerSecond, s.ExposureDuration);
+            // A NaN or zero interval (a NaN or infinite frame rate) would make the loop spin; Swift sleeps NaN seconds or traps.
+            if (!(interval > 0)) interval = s.ExposureDuration > 0 ? s.ExposureDuration : FallbackIntervalSeconds;
+            return (new CapturedFrame(image, timestamp), interval);
         }
-        return (new CapturedFrame(StarRenderer.Render(star), timestamp), interval);
     }
 }
