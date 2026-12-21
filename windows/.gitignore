@@ -1,0 +1,8 @@
+# windows/.gitignore
+# Purpose:
+#   Keep .NET build output out of version control.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+bin/
+obj/
