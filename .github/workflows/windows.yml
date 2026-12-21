@@ -55,6 +55,12 @@ jobs:
           if (-not $sdk) { throw "Windows.sdk not found after installing" }
           Write-Host "SDKROOT $($sdk.FullName)"
           Add-Content -Path $env:GITHUB_ENV -Value "SDKROOT=$($sdk.FullName)"
+          # The compiled package manifest is run as a program and needs the Swift runtime DLLs.
+          $runtime = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Runtimes" -Recurse -Directory -Filter bin -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $runtime) { throw "Swift runtime folder not found after installing" }
+          Write-Host "Runtime $($runtime.FullName)"
+          Add-Content -Path $env:GITHUB_PATH -Value $runtime.FullName
+          $env:Path = "$($runtime.FullName);$env:Path"
           swift --version
       - name: Build CollimationCore
         shell: pwsh
