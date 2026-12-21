@@ -1,0 +1,46 @@
+[
+  {
+    "id" : "coarse-collimated",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-offset-right",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-offset-diagonal",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-noisy",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-downscaled",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-saturated",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-no-star",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "coarse-near-edge",
+    "mode" : "coarse"
+  },
+  {
+    "id" : "fine-symmetric",
+    "mode" : "fine"
+  },
+  {
+    "id" : "fine-asymmetric",
+    "mode" : "fine"
+  },
+  {
+    "id" : "fine-no-star",
+    "mode" : "fine"
+  }
+]

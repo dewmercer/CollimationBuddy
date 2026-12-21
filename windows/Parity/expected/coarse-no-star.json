@@ -1,0 +1,9 @@
+{
+  "background" : 12,
+  "imageHeight" : 240,
+  "imageWidth" : 320,
+  "mode" : "coarse",
+  "peak" : 21,
+  "quality" : 1,
+  "saturatedFraction" : 0
+}

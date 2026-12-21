@@ -1,0 +1,3 @@
+# windows/Parity/.gitattributes
+# Purpose: treat the generated PGM frames as binary so whitespace checks skip them.
+*.pgm binary
