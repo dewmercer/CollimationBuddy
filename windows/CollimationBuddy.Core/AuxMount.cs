@@ -87,12 +87,18 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
     /// The source and command of a request that timed out (or was cancelled while waiting): its reply may
     /// still come, and the protocol has no request ids, so the next such reply is dropped rather than taken
     /// as the answer to a newer request.
-    /// KNOWN SWIFT BUG, kept under the port rule: when the old reply never comes, the newer request times out
-    /// too and each timeout re-arms the key, so that (motor, command) stays poisoned until a reconnect. The
-    /// heartbeat self-heals only the AZM GET_VER key (its timeouts drop the link and the reconnect clears it).
-    /// To be fixed in Swift and C# together.
+    /// A timeout marks the reply stale unless a late reply was already dropped while that request waited (see
+    /// <see cref="droppedStaleThisRequest"/>): the Swift original re-armed the key on every timeout, which kept
+    /// a (motor, command) poisoned after a silent spell until a reconnect (fixed in Swift and C# together).
     /// </summary>
     private (byte From, byte Command)? staleReply;
+
+    /// <summary>
+    /// True when a late reply was dropped as stale while the current request was waiting. Such a request's own
+    /// timeout (or cancellation) does not mark its reply stale again, so a mount that went quiet and came back
+    /// loses at most one reply to the stale marker. Reset when each request is sent. Guarded by the lock.
+    /// </summary>
+    private bool droppedStaleThisRequest;
 
     /// <summary>True while a request owns the bus.</summary>
     private bool busy;
@@ -538,6 +544,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
             if (current is null) throw MountException.NotConnected();
             cancellationToken.ThrowIfCancellationRequested();
             conn = current;
+            droppedStaleThisRequest = false;
             p = new Pending(++requestId, packet.Destination, packet.Command, summary);
             Note(MountLogEntry.LineKind.Sent, summary);
             pending = p;
@@ -580,7 +587,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
         {
             if (pending != p) return;
             pending = null;
-            staleReply = (p.From, p.Command);
+            if (!droppedStaleThisRequest) staleReply = (p.From, p.Command);
             Note(MountLogEntry.LineKind.Error, $"Timeout: {p.What}");
             p.Reply.TrySetException(MountException.Timeout(p.What));
         }
@@ -595,7 +602,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
         {
             if (pending != p) return;
             pending = null;
-            staleReply = (p.From, p.Command);
+            if (!droppedStaleThisRequest) staleReply = (p.From, p.Command);
             p.Reply.TrySetCanceled(cancellationToken);
         }
     }
@@ -693,6 +700,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
                 if (staleReply is { } stale && packet.Source == stale.From && packet.Command == stale.Command)
                 {
                     staleReply = null; // the late reply to a request that already timed out
+                    droppedStaleThisRequest = true;
                     continue;
                 }
                 if (pending is { } p && packet.Source == p.From && packet.Command == p.Command
