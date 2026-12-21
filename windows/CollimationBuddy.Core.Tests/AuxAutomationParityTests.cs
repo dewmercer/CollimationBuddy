@@ -1,7 +1,7 @@
 // windows/CollimationBuddy.Core.Tests/AuxAutomationParityTests.cs
 // Purpose:
-//   Holds the C# MountCoordinator automation to the Swift one with the fixtures in Parity/aux/search
-//   (star search places) and Parity/aux/calibration (scripted calibrations, recenters, searches and
+//   Holds the C# MountCoordinator automation to the Swift one with the fixtures in Parity/mount/search
+//   (star search places) and Parity/mount/calibration (scripted calibrations, recenters, searches and
 //   slews replayed on the C# SimulatedMount and VirtualMountClock with the same star model: the
 //   controller calls must match exactly and in order, times, measurements and calibrations within the
 //   parity tolerance, messages exactly).
@@ -17,8 +17,8 @@ namespace CollimationBuddy.Core.Tests;
 /// <summary>Parity tests for the coordinator automation against the Swift fixtures.</summary>
 public class AuxAutomationParityTests
 {
-    /// <summary>The aux fixture folder, copied next to the test assembly by the csproj.</summary>
-    private static readonly string AuxDir = Path.Combine(AppContext.BaseDirectory, "Parity", "aux");
+    /// <summary>The mount fixture folder, copied next to the test assembly by the csproj.</summary>
+    private static readonly string AuxDir = Path.Combine(AppContext.BaseDirectory, "Parity", "mount");
 
     /// <summary>Reads the case ids of a fixture kind.</summary>
     /// <param name="kind">search or calibration.</param>
@@ -26,7 +26,7 @@ public class AuxAutomationParityTests
     /// <exception cref="InvalidDataException">When the index is malformed.</exception>
     private static List<string> LoadIndex(string kind) =>
         JsonSerializer.Deserialize<List<string>>(File.ReadAllText(Path.Combine(AuxDir, kind, "index.json")))
-        ?? throw new InvalidDataException($"aux/{kind}/index.json is empty.");
+        ?? throw new InvalidDataException($"mount/{kind}/index.json is empty.");
 
     /// <summary>The search case ids.</summary>
     public static IEnumerable<object[]> SearchIds => LoadIndex("search").Select(id => new object[] { id });
@@ -36,11 +36,11 @@ public class AuxAutomationParityTests
 
     /// <summary>The search index must list cases, so an empty fixture set cannot pass silently.</summary>
     [Fact]
-    public void SearchIndexListsTheCases() => Assert.True(LoadIndex("search").Count >= 5, "aux/search/index.json lists fewer than 5 cases.");
+    public void SearchIndexListsTheCases() => Assert.True(LoadIndex("search").Count >= 5, "mount/search/index.json lists fewer than 5 cases.");
 
     /// <summary>The calibration index must list cases, so an empty fixture set cannot pass silently.</summary>
     [Fact]
-    public void CalibrationIndexListsTheCases() => Assert.True(LoadIndex("calibration").Count >= 5, "aux/calibration/index.json lists fewer than 5 cases.");
+    public void CalibrationIndexListsTheCases() => Assert.True(LoadIndex("calibration").Count >= 5, "mount/calibration/index.json lists fewer than 5 cases.");
 
     /// <summary>Asserts two doubles are within the parity tolerance.</summary>
     /// <param name="expected">The Swift value.</param>

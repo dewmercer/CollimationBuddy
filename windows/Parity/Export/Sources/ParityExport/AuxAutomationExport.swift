@@ -1,7 +1,7 @@
 // windows/Parity/Export/Sources/ParityExport/AuxAutomationExport.swift
 // Purpose:
-//   Writes windows/Parity/aux/search/ (the star search places, from a verbatim copy of the internal
-//   MountCoordinator.searchPlaces) and windows/Parity/aux/calibration/ (scripted calibrations,
+//   Writes windows/Parity/mount/search/ (the star search places, from a verbatim copy of the internal
+//   MountCoordinator.searchPlaces) and windows/Parity/mount/calibration/ (scripted calibrations,
 //   recenters, searches and slews run through the real Swift MountCoordinator and SimulatedMount on a
 //   VirtualMountClock with a deterministic star model), so the C# MountCoordinator can be held to the
 //   Swift one: same commands in the same order at the same virtual times, same measurements, same
@@ -294,14 +294,14 @@ func runAuxScript(_ id: String, altitudeAngle: Double, _ script: [String]) async
                                  messages: messages, activityLog: own, finalStar: [field.position.x, field.position.y])
 }
 
-/// Writes `windows/Parity/aux/search/` and `windows/Parity/aux/calibration/`. Runs after `exportAux`, which
-/// recreates `aux/`.
+/// Writes `windows/Parity/mount/search/` and `windows/Parity/mount/calibration/`. Runs after `exportAux`, which
+/// recreates `mount/`.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system, encoding or script errors.
 @MainActor
 func exportAuxAutomation(to root: URL) async throws {
     let encoder = fixtureEncoder()
-    let searchDir = root.appendingPathComponent("aux/search")
+    let searchDir = root.appendingPathComponent("mount/search")
     try? FileManager.default.removeItem(at: searchDir)
     try FileManager.default.createDirectory(at: searchDir, withIntermediateDirectories: true)
     var index: [String] = []
@@ -314,9 +314,9 @@ func exportAuxAutomation(to root: URL) async throws {
         index.append(c.id)
     }
     try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: searchDir.appendingPathComponent("index.json"))
-    print("aux/search: \(index.count) cases")
+    print("mount/search: \(index.count) cases")
 
-    let calibrationDir = root.appendingPathComponent("aux/calibration")
+    let calibrationDir = root.appendingPathComponent("mount/calibration")
     try? FileManager.default.removeItem(at: calibrationDir)
     try FileManager.default.createDirectory(at: calibrationDir, withIntermediateDirectories: true)
     index = []
@@ -326,5 +326,5 @@ func exportAuxAutomation(to root: URL) async throws {
         index.append(s.id)
     }
     try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: calibrationDir.appendingPathComponent("index.json"))
-    print("aux/calibration: \(index.count) cases")
+    print("mount/calibration: \(index.count) cases")
 }

@@ -1,6 +1,6 @@
 // windows/Parity/Export/Sources/ParityExport/AuxExport.swift
 // Purpose:
-//   Writes windows/Parity/aux/: AUX packet encodings and summaries, parser runs over split, corrupted and
+//   Writes windows/Parity/mount/: AUX packet encodings and summaries, parser runs over split, corrupted and
 //   interleaved streams, and the 24-bit motor position encoding, so the C# AuxPacket, AuxParser and
 //   AuxPositions can be held to the Swift CelestronAUX code.
 // Copyright (c) 2026 David Mercer
@@ -201,12 +201,12 @@ func auxPositionsFixture() -> AuxPositionsFixture {
     return AuxPositionsFixture(rows: fractions.map { AuxPositionRow(fraction: $0, bytes: auxPositionBytes($0).map(Int.init)) })
 }
 
-/// Writes `windows/Parity/aux/`.
+/// Writes `windows/Parity/mount/`.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
 func exportAux(to root: URL) throws {
-    let dir = root.appendingPathComponent("aux")
-    // Only the top-level aux/*.json files are this exporter's: aux/search and aux/calibration belong to
+    let dir = root.appendingPathComponent("mount")
+    // Only the top-level mount/*.json files are this exporter's: mount/search and mount/calibration belong to
     // exportAuxAutomation, and removeStaleFixtures sweeps stale files out of those subfolders.
     let fm = FileManager.default
     for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasSuffix(".json") {
@@ -223,5 +223,5 @@ func exportAux(to root: URL) throws {
     try write("parser", auxParserFixture())
     try write("positions", auxPositionsFixture())
     try canonicalJSON(JSONEncoder().encode(index)).fixtureWrite(to: dir.appendingPathComponent("index.json"))
-    print("aux: \(index.count) cases")
+    print("mount: \(index.count) cases")
 }

@@ -1,7 +1,7 @@
 // windows/CollimationBuddy.Core.Tests/AuxParityTests.cs
 // Purpose:
 //   Compares AuxPacket, AuxParser, AuxDevice and AuxPositions with the results the Swift CelestronAUX
-//   code recorded in Parity/aux. Everything is integers and strings, so every comparison is exact.
+//   code recorded in Parity/mount. Everything is integers and strings, so every comparison is exact.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -14,21 +14,21 @@ namespace CollimationBuddy.Core.Tests;
 public class AuxParityTests
 {
     /// <summary>Fixture folder, copied next to the test assembly by the csproj.</summary>
-    private static readonly string AuxDir = Path.Combine(AppContext.BaseDirectory, "Parity", "aux");
+    private static readonly string AuxDir = Path.Combine(AppContext.BaseDirectory, "Parity", "mount");
 
     /// <summary>Reads the case ids from index.json.</summary>
     /// <returns>The ids in file order.</returns>
     /// <exception cref="InvalidDataException">When the index is malformed.</exception>
     private static List<string> LoadIndex() =>
         JsonSerializer.Deserialize<List<string>>(File.ReadAllText(Path.Combine(AuxDir, "index.json")))
-        ?? throw new InvalidDataException("aux/index.json is empty.");
+        ?? throw new InvalidDataException("mount/index.json is empty.");
 
     /// <summary>The case ids as xUnit theory data.</summary>
     public static IEnumerable<object[]> CaseIds => LoadIndex().Select(id => new object[] { id });
 
     /// <summary>The index must list the three cases, so an empty fixture set cannot pass silently.</summary>
     [Fact]
-    public void IndexListsTheCases() => Assert.True(LoadIndex().Count >= 3, "aux/index.json lists fewer than 3 cases.");
+    public void IndexListsTheCases() => Assert.True(LoadIndex().Count >= 3, "mount/index.json lists fewer than 3 cases.");
 
     /// <summary>Converts a JSON array of numbers to bytes.</summary>
     /// <param name="e">The array.</param>
@@ -55,7 +55,7 @@ public class AuxParityTests
             case "packets": Packets(root); break;
             case "parser": Parser(root); break;
             case "positions": Positions(root); break;
-            default: throw new InvalidDataException($"aux/{id}.json has an unknown kind.");
+            default: throw new InvalidDataException($"mount/{id}.json has an unknown kind.");
         }
     }
 
