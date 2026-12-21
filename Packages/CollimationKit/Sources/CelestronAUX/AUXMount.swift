@@ -36,6 +36,11 @@ public actor AUXMount: MountController {
     /// protocol has no request IDs, so the next such reply is dropped rather than taken as the
     /// answer to a newer request. At worst that newer request times out too.
     private var staleReply: (from: UInt8, command: UInt8)?
+    /// Whether a late reply was dropped as stale while the current request was waiting. If one was,
+    /// that request's own timeout does not mark its reply stale again: otherwise a mount that went
+    /// quiet and came back would have every later request with the same source and command
+    /// swallowed as "stale" and time out, until the next reconnect.
+    private var droppedStaleThisRequest = false
     private let requireWiFi: Bool
 
     /// - Parameter requireWiFi: SkyPortal has no internet, so never fall back to cellular.
@@ -216,6 +221,7 @@ public actor AUXMount: MountController {
         requestID += 1
         let id = requestID
         note(.sent, packet.summary)
+        droppedStaleThisRequest = false
         return try await withCheckedThrowingContinuation { cont in
             pending = Pending(id: id, from: packet.destination, command: packet.command, continuation: cont)
             conn.send(content: Data(packet.bytes), completion: .contentProcessed { _ in })
@@ -229,7 +235,7 @@ public actor AUXMount: MountController {
     private func expire(_ id: Int, _ what: String) {
         guard let p = pending, p.id == id else { return }
         pending = nil
-        staleReply = (p.from, p.command)
+        if !droppedStaleThisRequest { staleReply = (p.from, p.command) }
         note(.error, "Timeout: \(what)")
         p.continuation.resume(throwing: MountError.timeout(what))
     }
@@ -254,6 +260,7 @@ public actor AUXMount: MountController {
             note(.received, packet.summary)
             if let stale = staleReply, packet.source == stale.from, packet.command == stale.command {
                 staleReply = nil // the late reply to a request that already timed out
+                droppedStaleThisRequest = true
                 continue
             }
             if let p = pending, packet.source == p.from, packet.command == p.command,

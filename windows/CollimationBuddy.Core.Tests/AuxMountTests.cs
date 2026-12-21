@@ -292,13 +292,12 @@ public class AuxMountTests
     }
 
     /// <summary>
-    /// Known Swift bug kept (port rule); fix in both: after a timeout the next reply with the same source and command is dropped even
-    /// when it answers a newer request (the protocol has no request ids). When the old reply never comes,
-    /// that newer request times out too and re-arms the stale key, so every later request with the same key
-    /// times out the same way; other keys work, and a reconnect clears the key.
+    /// After a quiet spell the stale marker eats at most one reply: the first same-key request after the mount
+    /// comes back may time out, but the marker is not re-armed, so the next one is answered with no reconnect.
+    /// (The Swift original re-armed it on every timeout and stayed poisoned until a reconnect.)
     /// </summary>
     [Fact]
-    public async Task StaleKeyKeepsDroppingSameKeyRepliesUntilReconnect()
+    public async Task RecoversAfterTheMountGoesQuietAndComesBack()
     {
         await using var fake = new FakeSkyPortal();
         var mount = MountFor(fake, ShortTimeout);
@@ -309,12 +308,9 @@ public class AuxMountTests
 
         AuxPacket getVersion = AuxPacket.To(AuxDevice.AzimuthMotor, AuxCommand.GetVersion);
         await ThrowsKindAsync(MountErrorKind.Timeout, () => mount.RequestAsync(getVersion, ShortTimeout, false, None));
-        await ThrowsKindAsync(MountErrorKind.Timeout, () => mount.RequestAsync(getVersion, ShortTimeout, false, None));
-        await mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 1, None).WaitAsync(Patience);
-
-        await mount.ConnectAsync(None).WaitAsync(Patience);
         AuxPacket reply = await mount.RequestAsync(getVersion, LongTimeout, false, None).WaitAsync(Patience);
         Assert.Equal(FakeSkyPortal.DefaultVersion, reply.Data);
+        await mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 1, None).WaitAsync(Patience);
         await mount.DisconnectAsync();
     }
 
