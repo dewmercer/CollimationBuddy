@@ -1,3 +1,6 @@
 # windows/Parity/.gitattributes
-# Purpose: treat the generated PGM frames as binary so whitespace checks skip them.
+# Purpose:
+#   Treat the generated PGM frames as binary so whitespace checks skip them.
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 *.pgm binary

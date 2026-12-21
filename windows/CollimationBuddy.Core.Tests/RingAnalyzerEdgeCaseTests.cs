@@ -92,6 +92,43 @@ public class RingAnalyzerEdgeCaseTests
         var r = RingAnalyzer.Analyze(new LumaImage(64, 64, 255), mode);
         Assert.True(r.Quality.HasFlag(AnalysisQuality.NoStar));
         Assert.True(double.IsFinite(r.SaturatedFraction));
+        Assert.False(r.Quality.HasFlag(AnalysisQuality.Saturated));
+        Assert.Equal(0, r.SaturatedFraction);
+    }
+
+    /// <summary>
+    /// Single-row and single-column frames holding a 255 pixel are NoStar in both modes; this pins
+    /// the Swift analyser's empty-border behaviour.
+    /// </summary>
+    /// <param name="width">Image width.</param>
+    /// <param name="height">Image height.</param>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 5)]
+    [InlineData(5, 1)]
+    public void ThinFramesWithBrightPixel_AreNoStar(int width, int height)
+    {
+        var img = new LumaImage(width, height, 0);
+        img[width / 2, height / 2] = 255;
+        foreach (var mode in new[] { AnalysisMode.Coarse, AnalysisMode.Fine })
+        {
+            var r = RingAnalyzer.Analyze(img, mode);
+            Assert.True(r.Quality.HasFlag(AnalysisQuality.NoStar), $"{width}x{height} {mode}");
+        }
+    }
+
+    /// <summary>
+    /// Otsu sums must be 64-bit as in Swift: a hand-built histogram of 3e9 counts overflows 32-bit
+    /// totals but must still split between the two populated bins.
+    /// </summary>
+    [Fact]
+    public void Threshold_HandlesHistogramTotalsBeyondInt32()
+    {
+        var hist = new int[256];
+        hist[60] = 1_500_000_000;
+        hist[150] = 1_500_000_000;
+        double t = RingAnalyzer.Threshold(new RingAnalyzer.Levels(10, 200, hist));
+        Assert.Equal(60.5, t);
     }
 
     /// <summary>A star whose whole disk is clipped at 255 is flagged Saturated in both modes.</summary>

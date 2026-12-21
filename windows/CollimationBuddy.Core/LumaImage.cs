@@ -49,6 +49,12 @@ public sealed class LumaImage
     }
 
     /// <summary>Allocates a filled pixel array, validating the size first.</summary>
+    /// <param name="width">Width in pixels; must be positive.</param>
+    /// <param name="height">Height in pixels; must be positive.</param>
+    /// <param name="fill">Value for every pixel, 0 to 255.</param>
+    /// <returns>A new array of width * height bytes, each set to <paramref name="fill"/>.</returns>
+    /// <exception cref="ArgumentException">When width or height is not positive.</exception>
+    /// <exception cref="OverflowException">When width * height does not fit in an int.</exception>
     private static byte[] MakeFilled(int width, int height, byte fill)
     {
         if (width <= 0 || height <= 0)

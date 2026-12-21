@@ -139,16 +139,16 @@ public static class RingAnalyzer
         double span = lv.Peak - lv.Background;
         double fallback = lv.Background + 0.3 * span;
         if (!(hi > lo + 2)) return fallback;
-        int total = 0, sum = 0;
-        for (int v = lo; v <= hi; v++) { total += lv.Histogram[v]; sum += v * lv.Histogram[v]; }
+        long total = 0, sum = 0;
+        for (int v = lo; v <= hi; v++) { total += lv.Histogram[v]; sum += (long)v * lv.Histogram[v]; }
         if (!(total > 0)) return fallback;
-        int wB = 0, sumB = 0;
+        long wB = 0, sumB = 0;
         double best = -1.0, bestT = fallback;
         for (int t = lo; t < hi; t++)
         {
             wB += lv.Histogram[t];
-            sumB += t * lv.Histogram[t];
-            int wF = total - wB;
+            sumB += (long)t * lv.Histogram[t];
+            long wF = total - wB;
             if (!(wB > 0 && wF > 0)) continue;
             double mB = (double)sumB / wB, mF = (double)(sum - sumB) / wF;
             double between = (double)wB * wF * (mB - mF) * (mB - mF);
@@ -314,6 +314,9 @@ public static class RingAnalyzer
         double? starRadius = null;
         double saturatedFraction = 0;
 
+        // Purpose: builds the result from the current local state, optionally with the measurement.
+        // Param coarse: The coarse measurement, or null when the analysis stopped early.
+        // Returns: the analysis result carrying the quality flags and star data gathered so far.
         AnalysisResult Make(CoarseMeasurement? coarse = null) => new(
             AnalysisMode.Coarse, quality, img.Width, img.Height, lv.Background, lv.Peak,
             starCenter, starRadius, saturatedFraction, coarse, null, null);
@@ -490,6 +493,7 @@ public static class RingAnalyzer
     internal static double? HalfFluxRadius(LumaImage img, Point2 c, double bg, double maxR, double floor)
     {
         if (!(maxR >= 2)) return null;
+        // Width in pixels of each radial flux bin; fixed at 0.25 (must be greater than 0).
         const double binSize = 0.25;
         var flux = new double[(int)(maxR / binSize) + 1];
         int x0 = Math.Max(0, (int)(c.X - maxR)), x1 = Math.Min(img.Width - 1, (int)(c.X + maxR) + 1);
@@ -534,6 +538,9 @@ public static class RingAnalyzer
         double saturatedFraction = 0;
         double? halfFlux = null;
 
+        // Purpose: builds the result from the current local state, optionally with the measurement.
+        // Param fine: The fine measurement, or null when the analysis stopped early.
+        // Returns: the analysis result carrying the quality flags and star data gathered so far.
         AnalysisResult Make(FineMeasurement? fine = null) => new(
             AnalysisMode.Fine, quality, img.Width, img.Height, lv.Background, lv.Peak,
             starCenter, starRadius, saturatedFraction, null, fine, halfFlux);
