@@ -50,6 +50,11 @@ jobs:
           Write-Host "Found $($swift.FullName)"
           Add-Content -Path $env:GITHUB_PATH -Value $swift.DirectoryName
           $env:Path = "$($swift.DirectoryName);$env:Path"
+          # The compiler finds the Windows standard library through SDKROOT.
+          $sdk = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Platforms" -Recurse -Directory -Filter Windows.sdk -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $sdk) { throw "Windows.sdk not found after installing" }
+          Write-Host "SDKROOT $($sdk.FullName)"
+          Add-Content -Path $env:GITHUB_ENV -Value "SDKROOT=$($sdk.FullName)"
           swift --version
       - name: Build CollimationCore
         shell: pwsh
