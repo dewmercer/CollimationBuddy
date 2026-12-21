@@ -80,6 +80,18 @@ public sealed partial class ScopeSession : ObservableObject
     /// <summary>An error or notice for the user, or null.</summary>
     public string? StatusMessage { get => statusMessage; private set => SetProperty(ref statusMessage, value); }
 
+    /// <summary>Whether the enlarged star is shown over the picture.</summary>
+    public bool ShowStarInset => preferences.ShowStarInset;
+
+    /// <summary>The app's version.</summary>
+    internal string AppVersion => services.AppVersion;
+
+    /// <summary>The folder recordings are saved in.</summary>
+    internal string RecordingsDirectory => services.RecordingsDirectory;
+
+    /// <summary>The session's clock.</summary>
+    internal TimeProvider Time => services.Time;
+
     /// <summary>Seconds since the session was created; never goes back.</summary>
     private double Elapsed => services.Time.GetElapsedTime(origin).TotalSeconds;
 
@@ -107,6 +119,15 @@ public sealed partial class ScopeSession : ObservableObject
         if (IsClosing) return;
         Start();
         logger.StartSession(profileStore.ActiveID);
+    }
+
+    /// <summary>Shows or hides the enlarged star.</summary>
+    /// <param name="on">Whether to show it.</param>
+    public void SetShowStarInset(bool on)
+    {
+        services.Ui.VerifyAccess();
+        UpdatePreferences(p => p with { ShowStarInset = on });
+        OnPropertyChanged(nameof(ShowStarInset));
     }
 
     /// <summary>Waits until everything saved so far is on disk.</summary>
