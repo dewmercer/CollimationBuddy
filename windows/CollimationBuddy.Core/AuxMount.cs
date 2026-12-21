@@ -21,6 +21,10 @@ namespace CollimationBuddy.Core;
 /// background work (the reader loop, request timers, cancellation callbacks) never throws out.
 /// </para>
 /// <para>
+/// Callers must call <see cref="DisconnectAsync"/> after a failed <see cref="ConnectAsync"/>: as in Swift, a
+/// connect that fails because a motor does not answer leaves the TCP connection open.
+/// </para>
+/// <para>
 /// Not ported: Swift's <c>requireWiFi</c> (no cellular fallback, via <c>NWParameters</c>). Windows has no
 /// such parameter on a socket; the Windows app supplies a <c>connector</c> that binds the socket to the
 /// Wi-Fi interface (plan 4). The default connector is a plain <see cref="TcpClient"/> with <c>NoDelay</c>.
@@ -150,15 +154,21 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
     public async Task<string> ConnectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await DisconnectAsync().ConfigureAwait(false);
+        // Claim the generation before any await (Swift sets `connection` before it suspends): a later connect
+        // or disconnect raises it, and this connect then gives up instead of installing a second socket.
         int generation;
+        Connection? old;
         lock (gate)
         {
-            generation = connectGeneration;
-            Note(MountLogEntry.LineKind.Info, $"Connecting to {host}:{port.ToString(CultureInfo.InvariantCulture)}…");
+            generation = ++connectGeneration;
+            old = DetachCurrent();
         }
+        if (old is not null) await CloseAsync(old).ConfigureAwait(false);
+        lock (gate) Note(MountLogEntry.LineKind.Info, $"Connecting to {host}:{port.ToString(CultureInfo.InvariantCulture)}…");
 
         Stream stream = await OpenStreamAsync(cancellationToken).ConfigureAwait(false);
+        Connection conn;
+        Connection? leftover;
         lock (gate)
         {
             if (generation != connectGeneration || cancellationToken.IsCancellationRequested)
@@ -167,13 +177,16 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
                 cancellationToken.ThrowIfCancellationRequested();
                 throw MountException.ConnectionFailed("cancelled");
             }
-            var conn = new Connection(stream);
+            // Defensive: the generation check means nothing else can have installed one, but never leak a socket.
+            leftover = DetachCurrent();
+            conn = new Connection(stream);
             current = conn;
             staleReply = null; // a new connection has a new parser and no late replies
             conn.Reader = Task.Run(() => ReadLoopAsync(conn));
             ReaderTask = conn.Reader;
             Note(MountLogEntry.LineKind.Info, "TCP connected");
         }
+        if (leftover is not null) await CloseAsync(leftover).ConfigureAwait(false);
 
         try
         {
@@ -185,25 +198,49 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            await DisconnectAsync().ConfigureAwait(false);
+            Connection? mine;
+            lock (gate) mine = current == conn ? DetachCurrent() : null; // never close a newer connection
+            if (mine is not null) await CloseAsync(mine).ConfigureAwait(false);
             throw;
         }
     }
 
     /// <inheritdoc/>
-    /// <remarks>Fails the pending request with NotConnected, closes the stream and waits (briefly) for the reader loop to end. No <see cref="ConnectionLost"/>.</remarks>
+    /// <remarks>
+    /// Fails the pending request with NotConnected, closes the stream and waits (briefly) for the reader loop to
+    /// end. A connect still in progress fails with ConnectionFailed("cancelled"). No <see cref="ConnectionLost"/>.
+    /// </remarks>
     public async Task DisconnectAsync()
     {
         Connection? conn;
         lock (gate)
         {
             connectGeneration++;
-            conn = current;
-            if (conn is null) return;
-            current = null;
-            FailPending(MountException.NotConnected());
-            Note(MountLogEntry.LineKind.Info, "Disconnected");
+            conn = DetachCurrent();
         }
+        if (conn is not null) await CloseAsync(conn).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Takes the current connection out of service: clears it, fails the pending request with NotConnected and
+    /// logs "Disconnected". Call with the lock held.
+    /// </summary>
+    /// <returns>The connection to close, or null when there was none.</returns>
+    private Connection? DetachCurrent()
+    {
+        Connection? conn = current;
+        if (conn is null) return null;
+        current = null;
+        FailPending(MountException.NotConnected());
+        Note(MountLogEntry.LineKind.Info, "Disconnected");
+        return conn;
+    }
+
+    /// <summary>Closes a detached connection and waits (briefly) for its reader loop to end. Never throws.</summary>
+    /// <param name="conn">The connection, no longer current.</param>
+    /// <returns>A task that completes when closed.</returns>
+    private static async Task CloseAsync(Connection conn)
+    {
         conn.Close();
         await WaitForReaderAsync(conn).ConfigureAwait(false);
     }
@@ -362,7 +399,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not MountException)
         {
-            if (!connecting.IsCompleted) DisposeWhenDone(connecting);
+            DisposeWhenDone(connecting); // even if it completed just as the limit fired: nobody else takes the stream
             if (cancellationToken.IsCancellationRequested) throw new OperationCanceledException(cancellationToken);
             if (limit.IsCancellationRequested) throw MountException.ConnectionFailed(ConnectTimeoutText);
             throw MountException.ConnectionFailed(ex.Message);
@@ -502,12 +539,22 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
             pending = p;
         }
 
+        // The timer starts with the send (as in Swift) and, with the caller's token and the connection's, also
+        // ends a write that stalls, so no request waits forever.
         using var timer = new CancellationTokenSource();
         using CancellationTokenRegistration onTimeout = timer.Token.Register(() => Expire(p));
         using CancellationTokenRegistration onCancel = cancellationToken.Register(() => Abandon(p, cancellationToken));
+        using var writeLimit = CancellationTokenSource.CreateLinkedTokenSource(conn.Cancel.Token, cancellationToken, timer.Token);
+        timer.CancelAfter(TimeSpan.FromSeconds(seconds));
         try
         {
-            await conn.Stream.WriteAsync(packet.Bytes, conn.Cancel.Token).ConfigureAwait(false);
+            await conn.Stream.WriteAsync(packet.Bytes, writeLimit.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when ((timer.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+                                                  && !conn.Cancel.IsCancellationRequested)
+        {
+            // The request timed out or was cancelled mid-write: Expire or Abandon has answered it. The connection
+            // stays up; the module's parser resynchronises on a partial packet.
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -518,7 +565,6 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
             }
             p.Reply.TrySetException(MountException.NotConnected());
         }
-        timer.CancelAfter(TimeSpan.FromSeconds(seconds));
         return await p.Reply.Task.ConfigureAwait(false);
     }
 

@@ -740,6 +740,116 @@ public class AuxMountTests
         Assert.Equal(0, fake.Connections);
     }
 
+    /// <summary>
+    /// Two concurrent connects while connected: the later one wins, the earlier fails with
+    /// ConnectionFailed("cancelled"), and every other socket is closed (none leaked).
+    /// </summary>
+    [Fact]
+    public async Task ConcurrentConnectsLeaveExactlyOneSocket()
+    {
+        await using var fake = new FakeSkyPortal();
+        var mount = MountFor(fake);
+        await mount.ConnectAsync(None);
+        Task oldReader = mount.ReaderTask!;
+
+        Task<string> a = mount.ConnectAsync(None);
+        Task<string> b = mount.ConnectAsync(None);
+        MountException lostRace = await Assert.ThrowsAsync<MountException>(() => a.WaitAsync(Patience));
+        Assert.Equal(MountException.ConnectionFailed("cancelled"), lostRace);
+        Assert.Equal("AZM 7.11.5000, ALT 7.11.5000", await b.WaitAsync(Patience));
+
+        await fake.WaitForClosedAsync(fake.Connections - 1);
+        await Task.Delay(Quiet); // nothing else closes: the winner stays open
+        Assert.Equal(fake.Connections - 1, fake.Closed);
+        Assert.True(oldReader.IsCompleted);
+        await mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 1, None).WaitAsync(Patience);
+
+        Task winnerReader = mount.ReaderTask!;
+        await mount.DisconnectAsync();
+        Assert.True(winnerReader.IsCompleted);
+        await fake.WaitForClosedAsync(fake.Connections);
+        Assert.Empty(await CollectAsync(mount.ConnectionLost, Quiet));
+    }
+
+    /// <summary>A write that never completes: the request times out, and the caller's cancellation ends it too.</summary>
+    [Fact]
+    public async Task StalledWriteTimesOutOrCancels()
+    {
+        var stub = new StubStream(ignoresCancel: false);
+        var mount = new AuxMount("stub", 1, (_, _, _) => Task.FromResult<Stream>(stub), requestTimeout: ShortTimeout);
+        await mount.ConnectAsync(None).WaitAsync(Patience);
+        stub.StallWrites = true;
+
+        MountException error = await ThrowsKindAsync(MountErrorKind.Timeout, () => mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 1, None));
+        Assert.Equal(MountException.Timeout("APP→AZM MOVE_POS [01]"), error);
+
+        using var cts = new CancellationTokenSource();
+        Task cancelled = mount.RequestAsync(AuxPacket.To(AuxDevice.AltitudeMotor, AuxCommand.GetPosition), LongTimeout, false, cts.Token);
+        await Task.Delay(50);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled.WaitAsync(Patience));
+
+        stub.StallWrites = false;
+        await mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Negative, 2, None).WaitAsync(Patience);
+        Assert.Empty(await CollectAsync(mount.ConnectionLost, Quiet));
+        await mount.DisconnectAsync();
+    }
+
+    /// <summary>A write that fails gives NotConnected and exactly one ConnectionLost.</summary>
+    [Fact]
+    public async Task WriteFailureIsAConnectionLoss()
+    {
+        var stub = new StubStream(ignoresCancel: false);
+        var mount = new AuxMount("stub", 1, (_, _, _) => Task.FromResult<Stream>(stub));
+        await mount.ConnectAsync(None).WaitAsync(Patience);
+        stub.FailWrites = true;
+
+        await ThrowsKindAsync(MountErrorKind.NotConnected, () => mount.MoveAsync(MountAxis.Azimuth, MoveDirection.Positive, 1, None));
+        Assert.Equal(new[] { "The SkyPortal connection closed." }, await CollectAsync(mount.ConnectionLost, TimeSpan.FromSeconds(1)));
+        await stub.Disposed.WaitAsync(Patience);
+        await ThrowsKindAsync(MountErrorKind.NotConnected, () => mount.PingAsync(None));
+    }
+
+    /// <summary>A disconnect while the connector runs fails the connect with "cancelled" and disposes the stream.</summary>
+    [Fact]
+    public async Task DisconnectDuringConnectorCancelsTheConnect()
+    {
+        var release = new TaskCompletionSource();
+        var stub = new StubStream(ignoresCancel: false);
+        var mount = new AuxMount("stub", 1, async (_, _, _) =>
+        {
+            await release.Task;
+            return stub;
+        });
+        Task<string> connect = mount.ConnectAsync(None);
+        await mount.DisconnectAsync();
+        release.SetResult();
+
+        MountException error = await Assert.ThrowsAsync<MountException>(() => connect.WaitAsync(Patience));
+        Assert.Equal(MountException.ConnectionFailed("cancelled"), error);
+        await stub.Disposed.WaitAsync(Patience);
+        Assert.Null(mount.ReaderTask);
+    }
+
+    /// <summary>A connector that completes at the very moment the connect timeout fires: its stream is disposed, not leaked.</summary>
+    [Fact]
+    public async Task ConnectorCompletingAtTheTimeoutIsDisposed()
+    {
+        var stub = new StubStream(ignoresCancel: false);
+        var done = new TaskCompletionSource<Stream>();
+        var mount = new AuxMount("stub", 1, (_, _, token) =>
+        {
+            // Completes (successfully) from inside the limit's cancellation, so the stream exists by the time
+            // the connect handles its timeout.
+            token.Register(() => done.TrySetResult(stub));
+            return done.Task;
+        }, connectTimeout: 0.2);
+
+        MountException error = await ThrowsKindAsync(MountErrorKind.ConnectionFailed, () => mount.ConnectAsync(None));
+        Assert.Equal(MountException.ConnectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"), error);
+        await stub.Disposed.WaitAsync(Patience);
+    }
+
     /// <summary>Constructor arguments are checked.</summary>
     [Fact]
     public void ConstructorRejectsBadArguments()
@@ -780,6 +890,12 @@ public class AuxMountTests
 
         /// <summary>Whether requests are answered. Default true.</summary>
         public volatile bool Answering = true;
+
+        /// <summary>When true, writes throw <see cref="IOException"/> (a dead socket). Default false.</summary>
+        public volatile bool FailWrites;
+
+        /// <summary>When true, writes never complete until their token is cancelled. Default false.</summary>
+        public volatile bool StallWrites;
 
         /// <summary>Completes when the stream is disposed.</summary>
         public Task Disposed => disposed.Task;
@@ -839,6 +955,8 @@ public class AuxMountTests
         /// <inheritdoc/>
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
+            if (FailWrites) return ValueTask.FromException(new IOException("broken pipe"));
+            if (StallWrites) return new ValueTask(Task.Delay(Timeout.Infinite, cancellationToken));
             foreach (AuxPacket p in parser.Feed(buffer.Span))
             {
                 Interlocked.Increment(ref writes);
