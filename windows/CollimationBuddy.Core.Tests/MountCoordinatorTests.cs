@@ -2149,7 +2149,11 @@ public class MountCoordinatorTests
         MountCoordinator c = rig.Coordinator;
         var dropping = new LostDuringConnectController(rig.Mount, dropOnConnects: 2);
         await c.ConnectAsync(dropping, simulated: true, stopTracking: false);
-        await WaitFor("the replayed drops to be handled", () => dropping.Connects == 3 && c.State.Connection.Kind == MountConnectionKind.Connected, rig.Clock);
+        // The reconnect shows Connected before it logs "Reconnected after…", stops the axes and sets the message,
+        // so wait for the message too: it is the reconnect's last step.
+        await WaitFor("the replayed drops to be handled", () => dropping.Connects == 3
+            && c.State.Connection.Kind == MountConnectionKind.Connected
+            && c.State.Message == "Reconnected to the mount.", rig.Clock);
         Assert.Equal(2, rig.LogCount("Connection lost: Fake drop. Reconnecting\u2026"));
         Assert.Equal(2, rig.LogCount("Reconnected after 1 attempt"));
         Assert.Equal("Reconnected to the mount.", c.State.Message);
