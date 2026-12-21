@@ -290,8 +290,7 @@ public enum RingAnalyzer {
     static func edgePoints(
         _ img: LumaImage, center: Point2, maxRadius: Double, level: Double, background: Double, cfg: Configuration
     )
-        -> (outer: [Point2], inner: [Point2], clipped: Int)
-    {
+        -> (outer: [Point2], inner: [Point2], clipped: Int) {
         var outer: [Point2] = [], inner: [Point2] = []
         var clipped = 0
         let step = cfg.rayStep

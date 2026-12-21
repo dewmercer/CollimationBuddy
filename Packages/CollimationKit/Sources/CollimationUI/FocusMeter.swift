@@ -80,8 +80,7 @@ struct StarInset: View {
         if let crop = Self.cropRect(result), let cg = image.makeCGImage()?.cropping(to: crop) {
             Image(decorative: cg, scale: 1)
                 .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
+                .interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
                 .background(.black)
                 .clipShape(RoundedRectangle(cornerRadius: 10))

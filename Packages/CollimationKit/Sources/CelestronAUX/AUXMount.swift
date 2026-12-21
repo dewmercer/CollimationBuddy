@@ -74,8 +74,7 @@ public actor AUXMount: MountController {
                 case .ready:
                     if once.set() { cont.resume() }
                 case .failed(let e), .waiting(let e):
-                    if once.set() { cont.resume(throwing: MountError.connectionFailed(e.localizedDescription)) }
-                    else { bytesContinuation.finish() }
+                    if once.set() { cont.resume(throwing: MountError.connectionFailed(e.localizedDescription)) } else { bytesContinuation.finish() }
                 case .cancelled:
                     if once.set() { cont.resume(throwing: MountError.connectionFailed("cancelled")) }
                     bytesContinuation.finish()
