@@ -50,14 +50,18 @@ public sealed class RawValueEnumConverter<T> : JsonConverter<T> where T : struct
         inner.WriteAsPropertyName(writer, value, options);
 }
 
-/// <summary>Applies <see cref="RawValueEnumConverter{T}"/> to every non-flags enum without its own converter.</summary>
+/// <summary>
+/// Applies <see cref="RawValueEnumConverter{T}"/> to every non-flags enum that does not declare its own
+/// <see cref="JsonConverterAttribute"/> (options converters outrank a type's attribute, so the factory must step aside).
+/// </summary>
 public sealed class RawValueEnumConverterFactory : JsonConverterFactory
 {
-    /// <summary>Whether the type is a non-flags enum.</summary>
+    /// <summary>Whether the type is a non-flags enum without its own converter attribute.</summary>
     /// <param name="typeToConvert">The type.</param>
-    /// <returns>True for enums without <see cref="FlagsAttribute"/>.</returns>
+    /// <returns>True for enums without <see cref="FlagsAttribute"/> or <see cref="JsonConverterAttribute"/>.</returns>
     public override bool CanConvert(Type typeToConvert) =>
-        typeToConvert.IsEnum && !typeToConvert.IsDefined(typeof(FlagsAttribute), false);
+        typeToConvert.IsEnum && !typeToConvert.IsDefined(typeof(FlagsAttribute), false)
+        && !typeToConvert.IsDefined(typeof(JsonConverterAttribute), false);
 
     /// <summary>Creates the converter for one enum type.</summary>
     /// <param name="typeToConvert">The enum type.</param>

@@ -29,6 +29,7 @@
     <None Include="..\Parity\cases.json" Link="Parity\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\inputs\*.pgm" LinkBase="Parity\inputs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\expected\*.json" LinkBase="Parity\expected" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\seeing\**" LinkBase="Parity\seeing" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

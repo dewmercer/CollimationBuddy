@@ -1,0 +1,2169 @@
+{
+  "capacity" : 40,
+  "id" : "steady-poor",
+  "maxGap" : 1.5,
+  "minimumSamples" : 12,
+  "samples" : [
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.205788538721445,
+          "asymmetryAngle" : 1.4758039214250702,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.23932863205559285,
+          "asymmetryAngle" : 1.4875518435338688,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.1
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.17323304659281072,
+          "asymmetryAngle" : -3.0918343014288543,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.2
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.055253451467653376,
+          "asymmetryAngle" : 1.8213713710508026,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.3
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.1078269546741872,
+          "asymmetryAngle" : 2.590277918882403,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.4
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.23191985281030977,
+          "asymmetryAngle" : 0.6615807267395677,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.5
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.06641029880563329,
+          "asymmetryAngle" : 1.828191015944663,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.6
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.1649970573723413,
+          "asymmetryAngle" : -0.43531799180972386,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.7
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.24098669019776647,
+          "asymmetryAngle" : 0.7244844642118177,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.8
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.21207379950341623,
+          "asymmetryAngle" : -2.975330755121266,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 0.9
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.4884613145627453,
+          "asymmetryAngle" : -0.5267118114416224,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1
+    },
+    {
+      "reading" : null,
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.01702431562742336,
+          "asymmetryAngle" : 2.369166057054349,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.1
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.678674396042431,
+        "scatter" : 0.13393371980212154
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.03926751335097586,
+          "asymmetryAngle" : 0.18777973020689206,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.5784421142744445,
+        "scatter" : 0.12892210571372223
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09294464034986129,
+          "asymmetryAngle" : -1.1858516676827633,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.572088841131003,
+        "scatter" : 0.12860444205655017
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.17755937839807034,
+          "asymmetryAngle" : -0.5957701503159251,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.565735567987562,
+        "scatter" : 0.1282867783993781
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09111559799846193,
+          "asymmetryAngle" : -0.047975059716176285,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.572088841131003,
+        "scatter" : 0.12860444205655017
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.28965654446678496,
+          "asymmetryAngle" : -0.7076457258730952,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.6
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.5784421142744445,
+        "scatter" : 0.12892210571372223
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.08603114271945005,
+          "asymmetryAngle" : -0.14269778449646717,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.7
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.572088841131003,
+        "scatter" : 0.12860444205655017
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11986280309692413,
+          "asymmetryAngle" : -0.6849658449678259,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.8
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.565735567987562,
+        "scatter" : 0.1282867783993781
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.02292025971766329,
+          "asymmetryAngle" : 2.774219760361752,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 1.9
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.572088841131003,
+        "scatter" : 0.12860444205655017
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.29958925677671544,
+          "asymmetryAngle" : -0.1681028454904796,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.5784421142744445,
+        "scatter" : 0.12892210571372223
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09179356777582337,
+          "asymmetryAngle" : 0.36163100743870924,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.1
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.572088841131003,
+        "scatter" : 0.12860444205655017
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.13875699877388503,
+          "asymmetryAngle" : 1.7065190346102967,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.565735567987562,
+        "scatter" : 0.1282867783993781
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.13664233040479923,
+          "asymmetryAngle" : 0.09284410916801207,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.4772162229605335,
+        "scatter" : 0.12386081114802669
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.08964400869460802,
+          "asymmetryAngle" : 0.40163670720243705,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.388696877933506,
+        "scatter" : 0.11943484389667529
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11375119653103359,
+          "asymmetryAngle" : -0.6524825286217556,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09087434658396297,
+          "asymmetryAngle" : -3.0789725609307173,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.6
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304371023384072,
+        "scatter" : 0.11521855116920361
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.028219399409377045,
+          "asymmetryAngle" : 1.3451003081581827,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.7
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.179199519623064,
+        "scatter" : 0.1089599759811532
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11535718615836431,
+          "asymmetryAngle" : -2.0925306637796113,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.8
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304371023384072,
+        "scatter" : 0.11521855116920361
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.1609559422579831,
+          "asymmetryAngle" : -0.0685324645760255,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 2.9
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.2124888149978195,
+        "scatter" : 0.11062444074989099
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.10541764130911015,
+          "asymmetryAngle" : -1.4661041376199233,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304371023384072,
+        "scatter" : 0.11521855116920361
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.16935842854449257,
+          "asymmetryAngle" : 1.081120226512126,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.1
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.2124888149978195,
+        "scatter" : 0.11062444074989099
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.1584210901217993,
+          "asymmetryAngle" : 1.743507977762282,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304371023384072,
+        "scatter" : 0.11521855116920361
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.21450863008404022,
+          "asymmetryAngle" : -0.7148039057805275,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.273308549532222,
+        "scatter" : 0.11366542747661111
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.03570228263663337,
+          "asymmetryAngle" : -0.09181888419531375,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.2422460756803724,
+        "scatter" : 0.11211230378401862
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.090701926144122,
+          "asymmetryAngle" : 2.249118995750046,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.273308549532222,
+        "scatter" : 0.11366542747661111
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.12907417399467616,
+          "asymmetryAngle" : -1.4802189182775256,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.6
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304371023384072,
+        "scatter" : 0.11521855116920361
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.199426468564001,
+          "asymmetryAngle" : -0.12326268677625438,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.7
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11660955282094568,
+          "asymmetryAngle" : -2.8301893471049713,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.8
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.388696877933506,
+        "scatter" : 0.11943484389667529
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09993227057705546,
+          "asymmetryAngle" : 0.9038865993634373,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 3.9
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11060184546630264,
+          "asymmetryAngle" : -1.1085566322755538,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.15632935836932918,
+          "asymmetryAngle" : 0.1408123097074821,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.1
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.27855657368646936,
+          "asymmetryAngle" : -2.123601311076818,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.438510458450244,
+        "scatter" : 0.12192552292251221
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.08947518097129921,
+          "asymmetryAngle" : 2.363481292811467,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.438510458450244,
+        "scatter" : 0.12192552292251221
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.1050967938493333,
+          "asymmetryAngle" : 0.2650402573237458,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.346533950658789,
+        "scatter" : 0.11732669753293946
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.19856386185531344,
+          "asymmetryAngle" : -0.6894497481329879,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.304562655051564,
+        "scatter" : 0.1152281327525782
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.059745865173789305,
+          "asymmetryAngle" : 0.6179318962916613,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.6
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.273308549532222,
+        "scatter" : 0.11366542747661111
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.023312470795812765,
+          "asymmetryAngle" : -1.1837359379736665,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.7
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.189847118761253,
+        "scatter" : 0.10949235593806267
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.05500112478332246,
+          "asymmetryAngle" : -0.7027526550968851,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.8
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.1290273842268506,
+        "scatter" : 0.10645136921134253
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.19535907106559855,
+          "asymmetryAngle" : -0.09692850975292865,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 4.9
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.1290273842268506,
+        "scatter" : 0.10645136921134253
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.08276890824846049,
+          "asymmetryAngle" : 1.693584466670691,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.0745322221081963,
+        "scatter" : 0.10372661110540983
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.04957445818145637,
+          "asymmetryAngle" : 1.1877471980932675,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.1
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.0745322221081963,
+        "scatter" : 0.10372661110540983
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.19323731677977962,
+          "asymmetryAngle" : 0.9866488574991681,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.2
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.0745322221081963,
+        "scatter" : 0.10372661110540983
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.09078138442900005,
+          "asymmetryAngle" : 0.3111664432488853,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.3
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.0745322221081963,
+        "scatter" : 0.10372661110540983
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.14511867451409918,
+          "asymmetryAngle" : -0.9895503589803776,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.4
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 2.0745322221081963,
+        "scatter" : 0.10372661110540983
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.08669499574050368,
+          "asymmetryAngle" : 0.4037194880966237,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.5
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 1.9890638980128,
+        "scatter" : 0.09945319490064
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.10340187579018834,
+          "asymmetryAngle" : 1.2936370314304884,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.6
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 1.9384856010974385,
+        "scatter" : 0.09692428005487193
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.03297257777821871,
+          "asymmetryAngle" : -0.5504767760879852,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.7
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 1.9384856010974385,
+        "scatter" : 0.09692428005487193
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.11113978581152661,
+          "asymmetryAngle" : 1.8858259073795336,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.8
+    },
+    {
+      "reading" : {
+        "mode" : "fine",
+        "rating" : "poor",
+        "ratio" : 1.9384856010974385,
+        "scatter" : 0.09692428005487193
+      },
+      "result" : {
+        "background" : 10,
+        "fine" : {
+          "annulusInner" : 5,
+          "annulusOuter" : 15,
+          "asymmetry" : 0.041077321055132066,
+          "asymmetryAngle" : -2.708673780843299,
+          "coreCenter" : {
+            "x" : 50,
+            "y" : 50
+          },
+          "coreRadius" : 3,
+          "sectorProfile" : [
+
+          ]
+        },
+        "imageHeight" : 100,
+        "imageWidth" : 100,
+        "mode" : "fine",
+        "peak" : 200,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 50,
+          "y" : 50
+        },
+        "starRadius" : 5
+      },
+      "time" : 5.9
+    }
+  ],
+  "threshold" : 0.05
+}
