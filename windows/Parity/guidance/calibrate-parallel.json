@@ -1,0 +1,191 @@
+{
+  "id" : "calibrate-parallel",
+  "kind" : "calibrate",
+  "mode" : "coarse",
+  "steps" : [
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0,
+        "y" : 0
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "b"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "b"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.125,
+        "y" : 0
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "b"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "b"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "c"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "c"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.375,
+        "y" : 0
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "c"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "c"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "failed" : {
+          "_0" : "The three screws moved the pattern in the same direction. Check the screw order (A, B, C clockwise from the front) and try again."
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "failed" : {
+            "_0" : "The three screws moved the pattern in the same direction. Check the screw order (A, B, C clockwise from the front) and try again."
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.4375,
+        "y" : 0
+      }
+    }
+  ]
+}

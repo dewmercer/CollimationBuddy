@@ -1,0 +1,313 @@
+{
+  "calibration" : {
+    "date" : 0,
+    "mode" : "coarse",
+    "responses" : [
+      "a",
+      {
+        "x" : 0.21650635094610968,
+        "y" : 0.12499999999999999
+      },
+      "b",
+      {
+        "x" : -0.21650635094610968,
+        "y" : 0.12499999999999999
+      },
+      "c",
+      {
+        "x" : -4.592425496802574e-17,
+        "y" : -0.25
+      }
+    ]
+  },
+  "capacity" : 15,
+  "holdSeconds" : 3,
+  "id" : "pipeline-no-star",
+  "kind" : "pipeline",
+  "mode" : "coarse",
+  "releaseFactor" : 1.3,
+  "steps" : [
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 0
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 0.5
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 1
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 1.5
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 2
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 2.5
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 3
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : null,
+      "estimate" : null,
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 21,
+        "quality" : 1,
+        "saturatedFraction" : 0
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 3.5
+    }
+  ],
+  "threshold" : 0.015,
+  "tolerance" : "standard"
+}

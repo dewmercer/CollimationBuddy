@@ -1,0 +1,309 @@
+{
+  "id" : "calibrate-coarse",
+  "kind" : "calibrate",
+  "mode" : "coarse",
+  "steps" : [
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringBaseline" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringBaseline" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.06,
+        "y" : -0.02
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 9,
+        "y" : 9
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "a"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "a"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "b"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "b"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.06647047612756302,
+        "y" : 0.0041481456572267095
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "b"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "b"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "awaitingTurn" : {
+          "_0" : "c"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "awaitingTurn" : {
+            "_0" : "c"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.0423223304703363,
+        "y" : -0.0023223304703362995
+      }
+    },
+    {
+      "action" : "confirm",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "c"
+        }
+      },
+      "result" : null,
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "c"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : false,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "measuringResponse" : {
+          "_0" : "c"
+        }
+      },
+      "result" : {
+        "mode" : "coarse",
+        "responses" : [
+          "a",
+          {
+            "x" : 0.05176380902050415,
+            "y" : 0.19318516525781368
+          },
+          "b",
+          {
+            "x" : -0.1931851652578137,
+            "y" : -0.05176380902050407
+          },
+          "c",
+          {
+            "x" : 0.14142135623730945,
+            "y" : -0.14142135623730953
+          }
+        ]
+      },
+      "state" : {
+        "calibrationPhase" : {
+          "measuringResponse" : {
+            "_0" : "c"
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 0.059999999999999984,
+        "y" : -0.01999999999999999
+      }
+    },
+    {
+      "action" : "record",
+      "phase" : {
+        "failed" : {
+          "_0" : "The three screws moved the pattern in the same direction. Check the screw order (A, B, C clockwise from the front) and try again."
+        }
+      },
+      "result" : {
+        "mode" : "coarse",
+        "responses" : [
+          "a",
+          {
+            "x" : 0.05176380902050415,
+            "y" : 0.19318516525781368
+          },
+          "b",
+          {
+            "x" : -0.1931851652578137,
+            "y" : -0.05176380902050407
+          },
+          "c",
+          {
+            "x" : 0.14142135623730945,
+            "y" : -0.14142135623730953
+          }
+        ]
+      },
+      "state" : {
+        "calibrationPhase" : {
+          "failed" : {
+            "_0" : "The three screws moved the pattern in the same direction. Check the screw order (A, B, C clockwise from the front) and try again."
+          }
+        },
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "vector" : {
+        "x" : 1,
+        "y" : 1
+      }
+    }
+  ]
+}

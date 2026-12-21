@@ -257,12 +257,454 @@ struct AnyEncodable: Encodable {
     func encode(to encoder: Encoder) throws { try encodeValue(encoder) }
 }
 
+// MARK: - Guidance
+
+/// A ScrewCalibration encoded with its responses in screw order, so the fixture is deterministic.
+/// Swift's own encoding writes the flat array in hash order, which changes from run to run; the shape
+/// (`{"date", "mode", "responses": [k1, v1, ...]}`) is the same.
+struct SortedCalibration: Encodable {
+    /// The calibration to encode.
+    let calibration: ScrewCalibration
+    /// When false, the date is left out (calibrator results are dated "now", which is not deterministic).
+    var includeDate = true
+
+    /// Coding keys of ScrewCalibration.
+    enum CodingKeys: String, CodingKey { case mode, responses, date }
+
+    /// Encodes mode, responses (sorted by screw) and, if wanted, the date.
+    /// - Parameter encoder: The encoder.
+    /// - Throws: Encoding errors.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(calibration.mode, forKey: .mode)
+        if includeDate { try c.encode(calibration.date, forKey: .date) }
+        var r = c.nestedUnkeyedContainer(forKey: .responses)
+        for id in ScrewID.allCases {
+            guard let v = calibration.responses[id] else { continue }
+            try r.encode(id)
+            try r.encode(v)
+        }
+    }
+}
+
+/// One guidance fixture file: its id and its JSON body.
+typealias GuidanceFixture = (id: String, body: [String: AnyEncodable])
+
+/// The fixed date used for fixture calibrations (the Swift reference date).
+let guidanceDate = Date(timeIntervalSinceReferenceDate: 0)
+
+/// Responses 120 degrees apart (like GuidanceTests.calibration), rotated by `rotationDeg`.
+/// - Parameters:
+///   - mode: Analysis mode of the calibration.
+///   - rotationDeg: Direction of screw A's response, degrees.
+///   - magnitude: Response length per full turn.
+/// - Returns: The calibration, dated at the reference date.
+func ringCalibration(_ mode: AnalysisMode = .coarse, rotationDeg: Double = 30, magnitude: Double = 0.25) -> ScrewCalibration {
+    var r: [ScrewID: Point2] = [:]
+    for (k, id) in ScrewID.allCases.enumerated() {
+        let a = (rotationDeg + Double(k) * 120) * .pi / 180
+        r[id] = Point2(cos(a), sin(a)) * magnitude
+    }
+    return ScrewCalibration(mode: mode, responses: r, date: guidanceDate)
+}
+
+/// Builds a RollingEstimator.Estimate (its initialiser is internal, so it is decoded from JSON).
+/// - Parameters:
+///   - error: Error metric.
+///   - sampleCount: Samples behind the estimate.
+///   - vector: Median vector.
+///   - mode: Analysis mode.
+/// - Returns: The estimate.
+func estimate(_ error: Double, sampleCount: Int = 10, vector: Point2 = .zero, mode: AnalysisMode = .coarse) -> RollingEstimator.Estimate {
+    let json = """
+    {"mode":"\(mode.rawValue)","vector":{"x":\(vector.x),"y":\(vector.y)},"error":\(error),"radius":100,"confidence":1,"sampleCount":\(sampleCount)}
+    """
+    // Force-try is fine: the literal above is always valid JSON for Estimate.
+    // swiftlint:disable:next force_try
+    return try! JSONDecoder().decode(RollingEstimator.Estimate.self, from: Data(json.utf8))
+}
+
+/// A coarse frame series analysed with RingAnalyzer: one rendered frame per (offset, seed).
+/// - Parameters:
+///   - offsets: Shadow offset of each frame, pixels.
+///   - firstSeed: Noise seed of the first frame; later frames count up.
+///   - tweak: Extra renderer settings.
+/// - Returns: The analysis results in order.
+func coarseResults(_ offsets: [Point2], firstSeed: UInt64 = 1,
+                   _ tweak: (inout StarRenderer.Defocused) -> Void = { _ in }) -> [AnalysisResult] {
+    offsets.enumerated().map { i, o in
+        RingAnalyzer.analyze(coarse {
+            $0.shadowOffset = o
+            $0.seed = firstSeed + UInt64(i)
+            tweak(&$0)
+        }, mode: .coarse)
+    }
+}
+
+/// One guidance pipeline: frames in, guidance out after each frame (as LocalSession's updateGuidance and
+/// makeGuidance compose RollingEstimator, CollimationDetector and GuidanceSolver outside calibration).
+struct PipelineCase {
+    /// File-name stem and case id.
+    let id: String
+    /// Analysis mode.
+    let mode: AnalysisMode
+    /// Collimation tolerance.
+    let tolerance: CollimationTolerance
+    /// Calibration for `mode`; nil when not calibrated.
+    let calibration: ScrewCalibration?
+    /// Analysis results in order.
+    let results: [AnalysisResult]
+    /// Seconds between frames.
+    var interval = 0.5
+    /// Estimator capacity.
+    var capacity = 15
+    /// Detector hold time, seconds.
+    var holdSeconds = 3.0
+    /// Detector release factor.
+    var releaseFactor = 1.3
+}
+
+/// The pipeline cases, in a fixed order.
+/// - Returns: Collimated (then released), each screw direction, each tolerance, fine, saturated, no star and uncalibrated.
+func pipelineCases() -> [PipelineCase] {
+    let cal = ringCalibration()
+    let radius = 60.0 // outerRadius of the coarse frames
+    // Collimated for 12 frames, then pushed well out so the detector releases.
+    let collimated = Array(repeating: Point2.zero, count: 12) + Array(repeating: Point2(3, 0), count: 12)
+    var cases = [PipelineCase(id: "pipeline-collimated-then-released", mode: .coarse, tolerance: .standard, calibration: cal,
+                              results: coarseResults(collimated))]
+    // An error that one screw alone cancels: -response * 0.3 turns, in pixels.
+    for (k, id) in ScrewID.allCases.enumerated() {
+        let offset = cal.responses[id]! * (-0.3 * radius)
+        cases.append(PipelineCase(id: "pipeline-offset-screw-\(id.rawValue)", mode: .coarse, tolerance: .standard, calibration: cal,
+                                  results: coarseResults(Array(repeating: offset, count: 10), firstSeed: 20 + UInt64(k) * 10)))
+    }
+    // A small error between the strict and standard thresholds.
+    let small = coarseResults(Array(repeating: Point2(0.6, 0.45), count: 14), firstSeed: 60)
+    for t in CollimationTolerance.allCases {
+        cases.append(PipelineCase(id: "pipeline-tolerance-\(t.rawValue)", mode: .coarse, tolerance: t, calibration: cal, results: small))
+    }
+    let fineResults = (0..<12).map { i in
+        RingAnalyzer.analyze(fine {
+            $0.asymmetry = 0.3
+            $0.asymmetryAngle = 2.0
+            $0.seed = 80 + UInt64(i)
+        }, mode: .fine)
+    }
+    cases.append(PipelineCase(id: "pipeline-fine", mode: .fine, tolerance: .relaxed,
+                              calibration: ringCalibration(.fine, rotationDeg: 10, magnitude: 0.8), results: fineResults))
+    cases.append(PipelineCase(id: "pipeline-saturated", mode: .coarse, tolerance: .standard, calibration: cal,
+                              results: coarseResults(Array(repeating: .zero, count: 8), firstSeed: 100) {
+                                  $0.background = 12
+                                  $0.brightness = 255
+                                  $0.noise = 20
+                              }))
+    cases.append(PipelineCase(id: "pipeline-no-star", mode: .coarse, tolerance: .standard, calibration: cal,
+                              results: coarseResults(Array(repeating: .zero, count: 8), firstSeed: 110) { $0.brightness = 0 }))
+    cases.append(PipelineCase(id: "pipeline-uncalibrated", mode: .coarse, tolerance: .standard, calibration: nil,
+                              results: coarseResults(Array(repeating: Point2(4, -2), count: 8), firstSeed: 120)))
+    return cases
+}
+
+/// Runs one pipeline and returns its fixture.
+/// - Parameter c: The case.
+/// - Returns: Inputs and, after each frame, the estimate, error vector, threshold, detector output, instructions with
+///   their texts, and the GuidanceState.
+func runPipeline(_ c: PipelineCase) -> GuidanceFixture {
+    var est = RollingEstimator(capacity: c.capacity)
+    var det = CollimationDetector(holdSeconds: c.holdSeconds, releaseFactor: c.releaseFactor)
+    let threshold = CollimationThresholds.threshold(for: c.mode, tolerance: c.tolerance)
+    var steps: [[String: AnyEncodable]] = []
+    var summary: [String] = []
+    for (i, result) in c.results.enumerated() {
+        let time = Double(i) * c.interval
+        est.add(result)
+        let e = est.estimate
+        let became = det.update(estimate: e, threshold: threshold, time: time)
+        var g = GuidanceState(mode: c.mode, isCalibrated: c.calibration != nil, calibrationStep: ScrewCalibrator.step(for: c.mode))
+        g.isCollimated = det.isCollimated
+        if !g.isCollimated, let cal = c.calibration, let e, e.mode == c.mode, e.sampleCount >= 5 {
+            g.instructions = GuidanceSolver.solve(error: GuidanceSolver.errorVector(e), calibration: cal)
+        }
+        steps.append([
+            "time": AnyEncodable(time), "result": AnyEncodable(result), "estimate": AnyEncodable(e),
+            "errorVector": AnyEncodable(e.map(GuidanceSolver.errorVector)), "became": AnyEncodable(became),
+            "isCollimated": AnyEncodable(det.isCollimated), "instructions": AnyEncodable(g.instructions),
+            "amountTexts": AnyEncodable(g.instructions.map(\.amountText)),
+            "spokenTexts": AnyEncodable(g.instructions.map { ScrewInstruction.spokenTurns($0.turns) }),
+            "state": AnyEncodable(g)
+        ])
+        summary.append(g.isCollimated ? "C" : g.instructions.map { "\($0.screw.rawValue)\($0.amountText)" }.joined(separator: "+"))
+    }
+    print("guidance \(c.id): \(summary.joined(separator: " "))")
+    return (c.id, [
+        "id": AnyEncodable(c.id), "kind": AnyEncodable("pipeline"), "mode": AnyEncodable(c.mode),
+        "tolerance": AnyEncodable(c.tolerance), "calibration": AnyEncodable(c.calibration.map { SortedCalibration(calibration: $0) }),
+        "capacity": AnyEncodable(c.capacity), "holdSeconds": AnyEncodable(c.holdSeconds),
+        "releaseFactor": AnyEncodable(c.releaseFactor), "threshold": AnyEncodable(threshold), "steps": AnyEncodable(steps)
+    ])
+}
+
+/// One calibration wizard action.
+enum CalibrationAction {
+    /// Record a stable measurement of the error vector.
+    case record(Point2)
+    /// Record the error vector of the estimate from these frames (fed to a fresh estimator).
+    case recordFrames([AnalysisResult])
+    /// The user confirms the turn.
+    case confirm
+}
+
+/// Runs the calibration wizard over a list of actions.
+/// - Parameters:
+///   - id: Case id.
+///   - mode: Calibration mode.
+///   - actions: The actions in order.
+/// - Returns: The fixture: the actions and, after each, the phase, the result (mode and responses) and the GuidanceState.
+func runCalibration(id: String, mode: AnalysisMode, actions: [CalibrationAction]) -> GuidanceFixture {
+    var cal = ScrewCalibrator(mode: mode)
+    var steps: [[String: AnyEncodable]] = []
+    for action in actions {
+        var step: [String: AnyEncodable] = [:]
+        switch action {
+        case .record(let v):
+            step["action"] = AnyEncodable("record")
+            step["vector"] = AnyEncodable(v)
+            cal.record(v)
+        case .recordFrames(let results):
+            var est = RollingEstimator(capacity: results.count)
+            results.forEach { est.add($0) }
+            // A frame series that gives no estimate records nothing (as LocalSession waits).
+            let v = est.estimate.map(GuidanceSolver.errorVector)
+            step["action"] = AnyEncodable("recordFrames")
+            step["results"] = AnyEncodable(results)
+            step["vector"] = AnyEncodable(v)
+            if let v { cal.record(v) }
+        case .confirm:
+            step["action"] = AnyEncodable("confirm")
+            cal.confirmTurn()
+        }
+        var g = GuidanceState(mode: mode, isCalibrated: cal.result != nil, calibrationStep: ScrewCalibrator.step(for: mode))
+        g.calibrationPhase = cal.phase
+        step["phase"] = AnyEncodable(cal.phase)
+        step["result"] = AnyEncodable(cal.result.map { SortedCalibration(calibration: $0, includeDate: false) })
+        step["state"] = AnyEncodable(g)
+        steps.append(step)
+    }
+    print("guidance \(id): \(cal.phase) result=\(cal.result != nil)")
+    return (id, ["id": AnyEncodable(id), "kind": AnyEncodable("calibrate"), "mode": AnyEncodable(mode), "steps": AnyEncodable(steps)])
+}
+
+/// Wizard actions that turn each screw by one step of `truth` (vectors given directly).
+/// - Parameters:
+///   - start: Error vector before calibration.
+///   - deltas: The change of the error vector produced by each screw's step, in screw order.
+/// - Returns: Baseline record, then confirm and record per screw.
+func calibrationActions(start: Point2, deltas: [Point2]) -> [CalibrationAction] {
+    var v = start
+    var actions: [CalibrationAction] = [.record(v)]
+    for d in deltas {
+        v = v + d
+        actions += [.confirm, .record(v)]
+    }
+    return actions
+}
+
+/// The calibration wizard cases, in a fixed order.
+/// - Returns: Coarse and fine successes (with ignored out-of-phase calls), no change, parallel and rendered frames.
+func calibrationCases() -> [GuidanceFixture] {
+    let coarseTruth = ringCalibration(rotationDeg: 75, magnitude: 0.2)
+    let coarseStep = ScrewCalibrator.step(for: .coarse)
+    var coarseActions: [CalibrationAction] = [.confirm] // ignored: not awaiting a turn
+    coarseActions += calibrationActions(start: Point2(0.06, -0.02),
+                                        deltas: ScrewID.allCases.map { coarseTruth.responses[$0]! * coarseStep })
+    coarseActions.insert(.record(Point2(9, 9)), at: 2) // ignored: awaiting a turn
+    coarseActions.append(.record(Point2(1, 1)))        // ignored: finished
+    let fineTruth = ringCalibration(.fine, rotationDeg: 10, magnitude: 0.8)
+    let fineStep = ScrewCalibrator.step(for: .fine)
+    let fineActions = calibrationActions(start: Point2(-0.1, 0.05),
+                                         deltas: ScrewID.allCases.map { fineTruth.responses[$0]! * fineStep })
+    // Screw B moves the pattern less than the minimum; later actions are ignored.
+    let noChange = calibrationActions(start: Point2(0.05, 0), deltas: [Point2(0.01, 0), Point2(0.003, 0.002), Point2(0, 0.01)])
+    let parallel = calibrationActions(start: .zero, deltas: [Point2(1, 0), Point2(2, 0), Point2(0.5, 0)].map { $0 * coarseStep })
+    // Rendered frames: each screw step moves the shadow by response * step * outer radius pixels.
+    let renderTruth = ringCalibration()
+    var offset = Point2(4, 2)
+    var seed: UInt64 = 200
+    func frames() -> [AnalysisResult] {
+        defer { seed += 8 }
+        return coarseResults(Array(repeating: offset, count: 8), firstSeed: seed)
+    }
+    var rendered: [CalibrationAction] = [.recordFrames(frames())]
+    for id in ScrewID.allCases {
+        offset = offset + renderTruth.responses[id]! * (coarseStep * 60)
+        rendered += [.confirm, .recordFrames(frames())]
+    }
+    return [
+        runCalibration(id: "calibrate-coarse", mode: .coarse, actions: coarseActions),
+        runCalibration(id: "calibrate-fine", mode: .fine, actions: fineActions),
+        runCalibration(id: "calibrate-no-change", mode: .coarse, actions: noChange),
+        runCalibration(id: "calibrate-parallel", mode: .coarse, actions: parallel),
+        runCalibration(id: "calibrate-rendered", mode: .coarse, actions: rendered)
+    ]
+}
+
+/// One detector input: an estimate (or none) at a time, or a reset.
+struct DetectorStep {
+    /// Time, seconds.
+    let time: Double
+    /// The estimate; nil when there is none.
+    let estimate: RollingEstimator.Estimate?
+    /// When true, reset() is called instead of update.
+    var reset = false
+}
+
+/// Runs the detector over a list of steps.
+/// - Parameters:
+///   - id: Case id.
+///   - holdSeconds: Detector hold time.
+///   - releaseFactor: Detector release factor.
+///   - threshold: Threshold passed to every update.
+///   - steps: The inputs.
+/// - Returns: The fixture: inputs and, after each, the update's return value and isCollimated.
+func runDetector(id: String, holdSeconds: Double = 3, releaseFactor: Double = 1.3, threshold: Double = 0.015,
+                 steps: [DetectorStep]) -> GuidanceFixture {
+    var d = CollimationDetector(holdSeconds: holdSeconds, releaseFactor: releaseFactor)
+    var out: [[String: AnyEncodable]] = []
+    for s in steps {
+        var became = false
+        if s.reset { d.reset() } else { became = d.update(estimate: s.estimate, threshold: threshold, time: s.time) }
+        out.append(["time": AnyEncodable(s.time), "estimate": AnyEncodable(s.estimate), "reset": AnyEncodable(s.reset),
+                    "became": AnyEncodable(became), "isCollimated": AnyEncodable(d.isCollimated)])
+    }
+    print("guidance \(id): \(out.count) steps, collimated=\(d.isCollimated)")
+    return (id, ["id": AnyEncodable(id), "kind": AnyEncodable("detect"), "holdSeconds": AnyEncodable(holdSeconds),
+                 "releaseFactor": AnyEncodable(releaseFactor), "threshold": AnyEncodable(threshold), "steps": AnyEncodable(out)])
+}
+
+/// The detector cases, in a fixed order.
+/// - Returns: Hold and release (with missing estimates, too few samples and boundary values), interruption, and instant hold.
+func detectorCases() -> [GuidanceFixture] {
+    let holdRelease: [DetectorStep] = [
+        DetectorStep(time: 0, estimate: nil),
+        DetectorStep(time: 0.5, estimate: estimate(0.01, sampleCount: 4)),
+        DetectorStep(time: 1, estimate: estimate(0.01)),
+        DetectorStep(time: 2, estimate: estimate(0.015)),        // equal to the threshold: not below
+        DetectorStep(time: 2.5, estimate: estimate(0.0149)),
+        DetectorStep(time: 4, estimate: estimate(0.01)),
+        DetectorStep(time: 5.5, estimate: estimate(0.01)),       // held 3 s
+        DetectorStep(time: 6, estimate: estimate(0.0195)),       // exactly threshold * releaseFactor: kept
+        DetectorStep(time: 7, estimate: estimate(0.017)),
+        DetectorStep(time: 8, estimate: estimate(0.0196)),       // released
+        DetectorStep(time: 9, estimate: estimate(0.01)),
+        DetectorStep(time: 12.5, estimate: estimate(0.01)),
+        DetectorStep(time: 13, estimate: estimate(0.01, sampleCount: 3)), // too few samples: reset
+        DetectorStep(time: 14, estimate: estimate(0.01)),
+        DetectorStep(time: 17, estimate: estimate(0.01))
+    ]
+    let interruption: [DetectorStep] = [
+        DetectorStep(time: 0, estimate: estimate(0.01)),
+        DetectorStep(time: 2, estimate: estimate(0.02)),
+        DetectorStep(time: 3.5, estimate: estimate(0.01)),
+        DetectorStep(time: 6.6, estimate: estimate(0.01)),
+        DetectorStep(time: 7, estimate: nil, reset: true),
+        DetectorStep(time: 8, estimate: estimate(0.01)),
+        DetectorStep(time: 10.9, estimate: estimate(0.01)),
+        DetectorStep(time: 11, estimate: estimate(0.01))
+    ]
+    let instant: [DetectorStep] = [
+        DetectorStep(time: 0, estimate: estimate(0.04, mode: .fine)),
+        DetectorStep(time: 0.1, estimate: estimate(0.06, mode: .fine)),
+        DetectorStep(time: 0.2, estimate: estimate(0.04, mode: .fine)),
+        DetectorStep(time: 0.3, estimate: estimate(0.0500001, mode: .fine))
+    ]
+    return [
+        runDetector(id: "detect-hold-release", steps: holdRelease),
+        runDetector(id: "detect-interruption", steps: interruption),
+        runDetector(id: "detect-instant", holdSeconds: 0, releaseFactor: 1, threshold: 0.05, steps: instant)
+    ]
+}
+
+/// Solves a grid of errors with one calibration.
+/// - Parameters:
+///   - id: Case id.
+///   - calibration: The calibration.
+///   - magnitudes: Error lengths to try.
+/// - Returns: The fixture: the calibration, tighteningCoversAllDirections and, per error and minimum turn, the instructions.
+func runSolve(id: String, calibration: ScrewCalibration, magnitudes: [Double] = [0.001, 0.02, 0.05, 0.2]) -> GuidanceFixture {
+    var solves: [[String: AnyEncodable]] = []
+    for m in magnitudes {
+        for k in 0..<12 {
+            let a = Double(k) * 30 * .pi / 180 + 0.1
+            let error = Point2(cos(a), sin(a)) * m
+            for minimumTurn in [1.0 / 32, 0] {
+                let steps = GuidanceSolver.solve(error: error, calibration: calibration, minimumTurn: minimumTurn)
+                solves.append(["error": AnyEncodable(error), "minimumTurn": AnyEncodable(minimumTurn), "instructions": AnyEncodable(steps)])
+            }
+        }
+    }
+    print("guidance \(id): \(solves.count) solves")
+    return (id, ["id": AnyEncodable(id), "kind": AnyEncodable("solve"),
+                 "calibration": AnyEncodable(SortedCalibration(calibration: calibration)),
+                 "tighteningCoversAllDirections": AnyEncodable(calibration.tighteningCoversAllDirections), "solves": AnyEncodable(solves)])
+}
+
+/// The solver cases, in a fixed order.
+/// - Returns: Surrounding responses, one-sided responses (loosening needed), two screws only, and parallel responses.
+func solveCases() -> [GuidanceFixture] {
+    let oneSided = ScrewCalibration(mode: .coarse, responses: [.a: Point2(0.25, 0), .b: Point2(0.19, 0.16), .c: Point2(0.04, 0.24)],
+                                    date: guidanceDate)
+    let twoScrews = ScrewCalibration(mode: .fine, responses: [.a: Point2(0.8, 0.1), .c: Point2(-0.2, 0.7)], date: guidanceDate)
+    let parallel = ScrewCalibration(mode: .coarse, responses: [.a: Point2(1, 0), .b: Point2(2, 0), .c: Point2(0.5, 0)], date: guidanceDate)
+    return [
+        runSolve(id: "solve-surrounding", calibration: ringCalibration()),
+        runSolve(id: "solve-one-sided", calibration: oneSided),
+        runSolve(id: "solve-two-screws", calibration: twoScrews),
+        runSolve(id: "solve-parallel", calibration: parallel)
+    ]
+}
+
+/// The turn texts for a range of amounts.
+/// - Returns: The fixture: per amount, formatTurns and spokenTurns.
+func textCase() -> GuidanceFixture {
+    var values = (0...40).map { Double($0) / 32 }
+    values += [-0.5, -0.19, 0.19, 0.3, 0.97, 1.03, 1.2, 2.33, 3.5, 5, 15.75, 16, 17.1, 31.97]
+    let rows: [[String: AnyEncodable]] = values.map {
+        ["turns": AnyEncodable($0), "formatted": AnyEncodable(ScrewInstruction.formatTurns($0)),
+         "spoken": AnyEncodable(ScrewInstruction.spokenTurns($0))]
+    }
+    print("guidance text-turns: \(rows.count) values")
+    return ("text-turns", ["id": AnyEncodable("text-turns"), "kind": AnyEncodable("text"), "values": AnyEncodable(rows)])
+}
+
+/// Writes windows/Parity/guidance/index.json and one <id>.json per case. Each case file has a `kind`
+/// (pipeline, calibrate, detect, solve or text), its inputs and the Swift outputs after each step.
+/// - Parameter root: Output directory (windows/Parity).
+/// - Throws: File system or encoding errors.
+func exportGuidance(to root: URL) throws {
+    let dir = root.appendingPathComponent("guidance")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let encoder = fixtureEncoder()
+    var files = pipelineCases().map(runPipeline)
+    files += calibrationCases()
+    files += detectorCases()
+    files += solveCases()
+    files.append(textCase())
+    var index: [String] = []
+    for file in files {
+        try encoder.encode(file.body).write(to: dir.appendingPathComponent("\(file.id).json"))
+        index.append(file.id)
+    }
+    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+}
+
 /// Writes every fixture under the given directory.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
 func export(to root: URL) throws {
     try exportAnalysis(to: root)
     try exportSeeing(to: root)
+    try exportGuidance(to: root)
 }
 
 let args = CommandLine.arguments
