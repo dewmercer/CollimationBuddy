@@ -36,10 +36,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: compnerd/gha-setup-swift@9ff1ee4c44888c5817fc14d1b257ac8cabb4935f # v0.5.1
-        with:
-          swift-version: swift-6.1.2-release
-          swift-build: 6.1.2-RELEASE
+      # Installed with winget rather than a third-party action: the repository only allows
+      # actions pinned to a commit SHA, and the usual Swift setup action pulls in unpinned ones.
+      - name: Install Swift
+        shell: pwsh
+        run: |
+          winget install --id Swift.Toolchain --silent --accept-package-agreements --accept-source-agreements
+          # Where the installer put things varies, so look for swift.exe and add its folder (and
+          # the Swift runtime folder that sits beside the toolchain) to this job's PATH.
+          $roots = @("$env:LOCALAPPDATA\Programs\Swift", "$env:ProgramFiles\Swift", "C:\Library")
+          $swift = Get-ChildItem -Path $roots -Recurse -Filter swift.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $swift) { throw "swift.exe not found after installing" }
+          Write-Host "Found $($swift.FullName)"
+          Add-Content -Path $env:GITHUB_PATH -Value $swift.DirectoryName
+          $env:Path = "$($swift.DirectoryName);$env:Path"
+          # The compiler finds the Windows standard library through SDKROOT.
+          $sdk = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Platforms" -Recurse -Directory -Filter Windows.sdk -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $sdk) { throw "Windows.sdk not found after installing" }
+          Write-Host "SDKROOT $($sdk.FullName)"
+          Add-Content -Path $env:GITHUB_ENV -Value "SDKROOT=$($sdk.FullName)"
+          # The compiled package manifest is run as a program and needs the Swift runtime DLLs.
+          $runtime = Get-ChildItem -Path "$env:LOCALAPPDATA\Programs\Swift\Runtimes" -Recurse -Directory -Filter bin -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $runtime) { throw "Swift runtime folder not found after installing" }
+          Write-Host "Runtime $($runtime.FullName)"
+          Add-Content -Path $env:GITHUB_PATH -Value $runtime.FullName
+          $env:Path = "$($runtime.FullName);$env:Path"
+          swift --version
       - name: Build CollimationCore
+        shell: pwsh
         working-directory: Packages/CollimationKit
         run: swift build --target CollimationCore
