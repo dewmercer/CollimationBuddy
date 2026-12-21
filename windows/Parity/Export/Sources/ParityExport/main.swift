@@ -698,6 +698,176 @@ func exportGuidance(to root: URL) throws {
     try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
 }
 
+// MARK: - Orientation
+
+/// A VectorTransform encoded as its four entries (VectorTransform itself is not Codable).
+struct EncodedTransform: Encodable {
+    /// Top-left entry.
+    let a: Int
+    /// Top-right entry.
+    let b: Int
+    /// Bottom-left entry.
+    let c: Int
+    /// Bottom-right entry.
+    let d: Int
+
+    /// Wraps a transform.
+    /// - Parameter t: The transform.
+    init(_ t: VectorTransform) { (a, b, c, d) = (t.a, t.b, t.c, t.d) }
+}
+
+/// A LumaImage encoded as width, height and its pixel array (LumaImage itself is not Codable).
+struct EncodedImage: Encodable {
+    /// Width in pixels.
+    let width: Int
+    /// Height in pixels.
+    let height: Int
+    /// Row-major pixels.
+    let pixels: [UInt8]
+
+    /// Wraps an image.
+    /// - Parameter image: The image.
+    init(_ image: LumaImage) { (width, height, pixels) = (image.width, image.height, image.pixels) }
+}
+
+/// A MountCalibration encoded with its responses in axis order, so the fixture is deterministic.
+/// The shape matches Swift's own encoding (`responses` is a flat `[axis, point, ...]` array).
+struct SortedMountCalibration: Encodable {
+    /// The calibration to encode.
+    let calibration: MountCalibration
+
+    /// Coding keys of MountCalibration.
+    enum CodingKeys: String, CodingKey { case responses, rate, zoom, lens, date }
+
+    /// Encodes every field, responses in axis order.
+    /// - Parameter encoder: The encoder.
+    /// - Throws: Encoding errors.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(calibration.rate, forKey: .rate)
+        try c.encode(calibration.zoom, forKey: .zoom)
+        try c.encode(calibration.lens, forKey: .lens)
+        try c.encode(calibration.date, forKey: .date)
+        var r = c.nestedUnkeyedContainer(forKey: .responses)
+        for axis in MountAxis.allCases {
+            guard let v = calibration.responses[axis] else { continue }
+            try r.encode(axis)
+            try r.encode(v)
+        }
+    }
+}
+
+/// A 5x3 image whose pixels are all different and whose turns and mirrors are all distinguishable.
+let orientationImage = LumaImage(width: 5, height: 3, pixels: [1, 2, 3, 4, 5, 20, 30, 40, 50, 60, 101, 102, 103, 104, 255])
+
+/// Every rotation with both flips on and off, in a fixed order (16 orientations).
+let allOrientations: [ImageOrientation] = ImageRotation.allCases.flatMap { r in
+    [false, true].flatMap { h in [false, true].map { v in ImageOrientation(rotation: r, flipHorizontal: h, flipVertical: v) } }
+}
+
+/// The file-name stem of an orientation, for example `r90-h1-v0`.
+/// - Parameter o: The orientation.
+/// - Returns: The stem.
+func orientationName(_ o: ImageOrientation) -> String {
+    "r\(o.rotation.rawValue)-h\(o.flipHorizontal ? 1 : 0)-v\(o.flipVertical ? 1 : 0)"
+}
+
+/// The fixture of one orientation: the image oriented, the transform and a vector transformed.
+/// - Parameter o: The orientation.
+/// - Returns: The fixture.
+func orientationCase(_ o: ImageOrientation) -> GuidanceFixture {
+    let vector = Point2(3, -7.5)
+    let id = "orient-" + orientationName(o)
+    return (id, ["id": AnyEncodable(id), "kind": AnyEncodable("orient"), "orientation": AnyEncodable(o),
+                 "image": AnyEncodable(EncodedImage(orientationImage)),
+                 "oriented": AnyEncodable(EncodedImage(orientationImage.oriented(o))),
+                 "transform": AnyEncodable(EncodedTransform(o.transform)),
+                 "vector": AnyEncodable(vector), "orientedVector": AnyEncodable(o.transform.apply(vector))])
+}
+
+/// The rotation helpers (title, next, relative, rotate, transform) for every rotation and pair.
+/// - Returns: The fixture.
+func rotationsCase() -> GuidanceFixture {
+    let vector = Point2(3, -7.5)
+    struct Row: Encodable {
+        let rotation: ImageRotation
+        let title: String
+        let next: ImageRotation
+        let transform: EncodedTransform
+        let rotated: Point2
+        let relative: [ImageRotation]
+    }
+    let rows = ImageRotation.allCases.map { r in
+        Row(rotation: r, title: r.title, next: r.next, transform: EncodedTransform(r.transform), rotated: r.rotate(vector),
+            relative: ImageRotation.allCases.map { r.relative(to: $0) })
+    }
+    return ("rotations", ["id": AnyEncodable("rotations"), "kind": AnyEncodable("rotations"), "defaultRotation": AnyEncodable(ImageRotation.default),
+                          "vector": AnyEncodable(vector), "rows": AnyEncodable(rows)])
+}
+
+/// The change(from:) transform for every pair of orientations, with the transform products.
+/// - Returns: The fixture.
+func changesCase() -> GuidanceFixture {
+    struct Row: Encodable {
+        let from: ImageOrientation
+        let to: ImageOrientation
+        let change: EncodedTransform
+        let after: EncodedTransform
+        let inverse: EncodedTransform
+    }
+    var rows: [Row] = []
+    for old in allOrientations {
+        for new in allOrientations {
+            rows.append(Row(from: old, to: new, change: EncodedTransform(new.change(from: old)),
+                            after: EncodedTransform(new.transform.after(old.transform)),
+                            inverse: EncodedTransform(old.transform.inverse)))
+        }
+    }
+    return ("changes", ["id": AnyEncodable("changes"), "kind": AnyEncodable("changes"), "rows": AnyEncodable(rows)])
+}
+
+/// Screw and mount calibrations transformed by several VectorTransforms.
+/// - Returns: The fixture.
+func calibrationTransformCase() -> GuidanceFixture {
+    let screw = ScrewCalibration(mode: .coarse, responses: [.a: Point2(0.25, 0.1), .b: Point2(-0.17, 0.2), .c: Point2(0.03, -0.31)],
+                                 date: guidanceDate)
+    let mount = MountCalibration(responses: [.azimuth: Point2(5.5, 0.25), .altitude: Point2(-0.5, -4.75)], rate: 3, zoom: 1.5, lens: .wide,
+                                 date: guidanceDate)
+    let transforms: [VectorTransform] = [.identity, .flipHorizontal, .flipVertical]
+        + ImageRotation.allCases.map { $0.transform } + [VectorTransform(0, 1, 1, 0), VectorTransform(0, -1, -1, 0)]
+    struct Row: Encodable {
+        let transform: EncodedTransform
+        let screw: SortedCalibration
+        let mount: SortedMountCalibration
+    }
+    let rows = transforms.map { t in
+        Row(transform: EncodedTransform(t), screw: SortedCalibration(calibration: screw.transformed(by: t)),
+            mount: SortedMountCalibration(calibration: mount.transformed(by: t)))
+    }
+    return ("calibrations", ["id": AnyEncodable("calibrations"), "kind": AnyEncodable("calibrations"),
+                             "screw": AnyEncodable(SortedCalibration(calibration: screw)),
+                             "mount": AnyEncodable(SortedMountCalibration(calibration: mount)), "rows": AnyEncodable(rows)])
+}
+
+/// Writes windows/Parity/orientation/index.json and one <id>.json per case: the 16 orientations applied to a
+/// 5x3 image and a vector, the rotation helpers, every orientation change and the transformed calibrations.
+/// - Parameter root: Output directory (windows/Parity).
+/// - Throws: File system or encoding errors.
+func exportOrientation(to root: URL) throws {
+    let dir = root.appendingPathComponent("orientation")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let encoder = fixtureEncoder()
+    var files = allOrientations.map(orientationCase)
+    files += [rotationsCase(), changesCase(), calibrationTransformCase()]
+    var index: [String] = []
+    for file in files {
+        try encoder.encode(file.body).write(to: dir.appendingPathComponent("\(file.id).json"))
+        index.append(file.id)
+    }
+    try encoder.encode(index).write(to: dir.appendingPathComponent("index.json"))
+    print("orientation: \(files.count) cases")
+}
+
 /// Writes every fixture under the given directory.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
@@ -705,6 +875,7 @@ func export(to root: URL) throws {
     try exportAnalysis(to: root)
     try exportSeeing(to: root)
     try exportGuidance(to: root)
+    try exportOrientation(to: root)
 }
 
 let args = CommandLine.arguments

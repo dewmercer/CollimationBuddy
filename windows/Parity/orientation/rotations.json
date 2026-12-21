@@ -1,0 +1,95 @@
+{
+  "defaultRotation" : 90,
+  "id" : "rotations",
+  "kind" : "rotations",
+  "rows" : [
+    {
+      "next" : 90,
+      "relative" : [
+        0,
+        270,
+        180,
+        90
+      ],
+      "rotated" : {
+        "x" : 3,
+        "y" : -7.5
+      },
+      "rotation" : 0,
+      "title" : "0°",
+      "transform" : {
+        "a" : 1,
+        "b" : 0,
+        "c" : 0,
+        "d" : 1
+      }
+    },
+    {
+      "next" : 180,
+      "relative" : [
+        90,
+        0,
+        270,
+        180
+      ],
+      "rotated" : {
+        "x" : 7.5,
+        "y" : 3
+      },
+      "rotation" : 90,
+      "title" : "90°",
+      "transform" : {
+        "a" : 0,
+        "b" : -1,
+        "c" : 1,
+        "d" : 0
+      }
+    },
+    {
+      "next" : 270,
+      "relative" : [
+        180,
+        90,
+        0,
+        270
+      ],
+      "rotated" : {
+        "x" : -3,
+        "y" : 7.5
+      },
+      "rotation" : 180,
+      "title" : "180°",
+      "transform" : {
+        "a" : -1,
+        "b" : 0,
+        "c" : 0,
+        "d" : -1
+      }
+    },
+    {
+      "next" : 0,
+      "relative" : [
+        270,
+        180,
+        90,
+        0
+      ],
+      "rotated" : {
+        "x" : -7.5,
+        "y" : -3
+      },
+      "rotation" : 270,
+      "title" : "270°",
+      "transform" : {
+        "a" : 0,
+        "b" : 1,
+        "c" : -1,
+        "d" : 0
+      }
+    }
+  ],
+  "vector" : {
+    "x" : 3,
+    "y" : -7.5
+  }
+}

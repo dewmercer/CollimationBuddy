@@ -7,6 +7,7 @@ Frames and expected results that prove the C# `CollimationBuddy.Core` analyser m
 - `expected/<id>.json` is the Swift `AnalysisResult` for that frame (sorted keys, pretty printed).
 - `seeing/` holds the `SeeingMonitor` sequences (`index.json` lists them).
 - `guidance/` holds the guidance cases (`index.json` lists them): frame pipelines through the estimator, detector and solver, calibration wizard runs, detector sequences, solver grids and turn texts. Each file has a `kind`, its inputs and the Swift outputs.
+- `orientation/` holds the image orientation cases (`index.json` lists them): the 16 rotation and flip combinations applied to a 5x3 image and a vector, the rotation helpers, every orientation change and transformed calibrations.
 
 All of these files are generated. Regenerate them from the repo root with:
 

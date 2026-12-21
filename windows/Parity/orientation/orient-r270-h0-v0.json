@@ -1,0 +1,65 @@
+{
+  "id" : "orient-r270-h0-v0",
+  "image" : {
+    "height" : 3,
+    "pixels" : [
+      1,
+      2,
+      3,
+      4,
+      5,
+      20,
+      30,
+      40,
+      50,
+      60,
+      101,
+      102,
+      103,
+      104,
+      255
+    ],
+    "width" : 5
+  },
+  "kind" : "orient",
+  "orientation" : {
+    "flipHorizontal" : false,
+    "flipVertical" : false,
+    "rotation" : 270
+  },
+  "oriented" : {
+    "height" : 5,
+    "pixels" : [
+      5,
+      60,
+      255,
+      4,
+      50,
+      104,
+      3,
+      40,
+      103,
+      2,
+      30,
+      102,
+      1,
+      20,
+      101
+    ],
+    "width" : 3
+  },
+  "orientedVector" : {
+    "x" : -7.5,
+    "y" : -3
+  },
+  "transform" : {
+    "a" : 0,
+    "b" : 1,
+    "c" : -1,
+    "d" : 0
+  },
+  "vector" : {
+    "x" : 3,
+    "y" : -7.5
+  }
+}
