@@ -1,0 +1,27 @@
+<!-- windows/CollimationBuddy.ViewModels/CollimationBuddy.ViewModels.csproj -->
+<!-- Purpose: -->
+<!--   The scope-camera session and its panel view models; no UI framework and no Windows-only APIs. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- CI builds with the .NET 8 SDK, so nothing newer than C# 12 may be used. -->
+    <LangVersion>12.0</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CollimationBuddy.ViewModels.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CollimationBuddy.Core\CollimationBuddy.Core.csproj" />
+  </ItemGroup>
+
+</Project>
