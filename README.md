@@ -9,6 +9,10 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 * If the telescope is fitted with a SkyPortal WiFi Module the app will allow you to move the scope to recenter the star in the image.
 * The app will provide an indication of which way the secondary mirror needs to be moved as well as when collimation has been achieved.
 
+### Windows (in progress)
+
+A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core (`CollimationBuddy.Core`) is ported from Swift and tested against parity fixtures; there is no app yet.
+
 ## Supported cameras
 
 The scope camera is an iPhone, or a Mac with a camera plugged in. An iPad is only ever a remote.

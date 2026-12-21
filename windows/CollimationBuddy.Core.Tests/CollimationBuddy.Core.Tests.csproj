@@ -1,0 +1,38 @@
+<!-- windows/CollimationBuddy.Core.Tests/CollimationBuddy.Core.Tests.csproj -->
+<!-- Purpose: -->
+<!--   xUnit tests for CollimationBuddy.Core. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The parity fixtures (windows/Parity) are copied to the test output directory under
+       Parity/, so ParityTests finds them next to the test assembly wherever the output goes.
+       Only the generated data is copied, not the Swift exporter. -->
+  <ItemGroup>
+    <None Include="..\Parity\cases.json" Link="Parity\cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\inputs\*.pgm" LinkBase="Parity\inputs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\expected\*.json" LinkBase="Parity\expected" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CollimationBuddy.Core\CollimationBuddy.Core.csproj" />
+  </ItemGroup>
+
+</Project>
