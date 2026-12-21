@@ -187,7 +187,7 @@ public sealed partial class ScopeSession
     /// gone nothing can stop a moving mount. Stops the motors, disconnects, stops the camera, ends a recording and
     /// saves. Afterwards the session changes nothing more. Further calls give the same task.
     /// </summary>
-    /// <returns>True when everything ended; false when the mount or camera did not answer within 5 seconds.</returns>
+    /// <returns>True when everything ended; false when the mount, the camera or the disk did not answer within 5 seconds.</returns>
     public Task<bool> ShutdownAsync()
     {
         services.Ui.VerifyAccess();
@@ -211,14 +211,13 @@ public sealed partial class ScopeSession
             Task mountStopped = StopAndDisconnectAsync(); // first: the motors matter most
             Task recorded = SetRecordingAsync(false);
             Stop();
-            Task everything = Task.WhenAll(mountStopped, recorded, sourceCalls);
+            Task everything = FinishAsync(Task.WhenAll(mountStopped, recorded, sourceCalls, saver.FlushAsync()));
             using var limit = new CancellationTokenSource();
             clean = await Task.WhenAny(everything, Task.Delay(TimeSpan.FromSeconds(ShutdownSeconds), services.Time, limit.Token)) == everything;
             limit.Cancel();
         }
         catch (Exception e) when (e is not OutOfMemoryException) { } // close anyway, and say it was not clean
         coordinator.OnChange -= MountChanged;
-        await saver.FlushAsync();
         done.SetResult(clean);
 
         async Task StopAndDisconnectAsync()
@@ -226,6 +225,12 @@ public sealed partial class ScopeSession
             Task stopped = coordinator.Stop();
             Task disconnected = coordinator.DisconnectAsync(); // sent without waiting, so a slow stop cannot hold it up
             await Task.WhenAll(stopped, disconnected);
+        }
+
+        async Task FinishAsync(Task ended)
+        {
+            await ended;
+            await saver.FlushAsync(); // what stopping the mount may have saved
         }
     }
 

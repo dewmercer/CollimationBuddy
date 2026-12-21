@@ -384,5 +384,25 @@ public class SessionMountTests
         Assert.False(f.Camera.IsRunning);
     });
 
+    /// <summary>A disk that hangs cannot keep the app open either; the motors are stopped all the same.</summary>
+    [Fact]
+    public Task ShutdownGivesUpOnAStuckDisk() => Run(async f =>
+    {
+        var (s, mount) = await Connect(f);
+        await s.FlushAsync();
+        using var stuck = new ManualResetEventSlim();
+        f.Store.BeforeSet = stuck.Wait;
+        try
+        {
+            s.SetSoundCues(false);
+            Task<bool> closing = s.ShutdownAsync();
+            await WaitFor(() => mount.Calls.Contains("disconnect"));
+            await Task.Delay(50);
+            f.Time.Advance(TimeSpan.FromSeconds(5.1));
+            Assert.False(await closing.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { stuck.Set(); }
+    });
+
     #endregion
 }

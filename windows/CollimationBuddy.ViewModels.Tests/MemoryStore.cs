@@ -25,6 +25,13 @@ internal sealed class MemoryStore : IKeyValueStore
         return Values.TryGetValue(key, out var v) ? v : null;
     }
 
+    /// <summary>Runs before each write, on the writing thread; may block, as a stuck disk does.</summary>
+    public Action? BeforeSet { get; set; }
+
     /// <inheritdoc/>
-    public void Set(string key, byte[] value) => Values[key] = value;
+    public void Set(string key, byte[] value)
+    {
+        BeforeSet?.Invoke();
+        Values[key] = value;
+    }
 }
