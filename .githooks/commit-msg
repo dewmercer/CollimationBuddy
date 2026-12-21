@@ -1,0 +1,42 @@
+#!/bin/bash
+# .githooks/commit-msg
+#
+# Purpose:
+#   Checks the commit message against the project convention: a short imperative subject
+#   ("Rate the seeing live"). Stops the commit when the subject is empty, longer than
+#   MAX_SUBJECT characters, or ends with a full stop. Merge, revert, fixup, squash and
+#   amend commits that git writes itself are not checked.
+#   Git passes the path of the message file as the only argument ($1).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+
+# Longest subject line, in characters. Valid range: any positive integer.
+MAX_SUBJECT=72
+
+# First line of the message file that is not a comment.
+subject=$(grep -v '^#' "$1" | head -1 || true)
+
+# Messages that git or a tool generated.
+case "$subject" in
+    "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+failed=0
+if [ -z "${subject// /}" ]; then
+    echo "commit-msg: the subject line is empty." >&2
+    failed=1
+fi
+if [ "${#subject}" -gt "$MAX_SUBJECT" ]; then
+    echo "commit-msg: the subject is ${#subject} characters; keep it to $MAX_SUBJECT or fewer." >&2
+    failed=1
+fi
+case "$subject" in
+    *.) echo "commit-msg: the subject should not end with a full stop." >&2; failed=1 ;;
+esac
+
+if [ "$failed" -ne 0 ]; then
+    echo "commit-msg: commit stopped. Use 'git commit --no-verify' only if you are sure." >&2
+    exit 1
+fi

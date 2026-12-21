@@ -1,0 +1,37 @@
+# .gitattributes
+#
+# Purpose:
+#   Line-ending rules, so a Windows checkout does not break shell scripts, hooks or the
+#   generated Xcode project. Text files are normalised to LF in the repository; scripts and
+#   hooks stay LF on checkout (bash fails on CRLF); Windows scripts use CRLF.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+# Let git decide what is text, and store it with LF.
+* text=auto
+
+# Always LF on checkout: bash cannot run a script with CRLF line endings.
+*.sh text eol=lf
+.githooks/* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.pbxproj text eol=lf
+
+# Always CRLF on checkout.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never convert or diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.a binary
+*.dylib binary
+*.dll binary
+*.xcframework binary
+
+# Vendored SDK files are kept byte for byte as their makers ship them (some use CRLF).
+Vendor/** -text

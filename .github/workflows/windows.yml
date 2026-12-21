@@ -1,0 +1,45 @@
+# .github/workflows/windows.yml
+#
+# Purpose:
+#   Windows portability check. Builds the Swift targets that do not depend on Apple-only
+#   frameworks on a Windows runner. There is no Windows app yet, and CollimationCore still
+#   imports CoreGraphics and ImageIO, so today this job is expected to fail; it is marked
+#   non-blocking so a red result tracks the porting work without stopping pull requests.
+#   Remove continue-on-error once the build passes, so it then guards the port.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-build:
+    name: Build portable targets
+    runs-on: windows-latest
+    timeout-minutes: 45
+    # Informational until the Core target builds without Apple frameworks.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: compnerd/gha-setup-swift@9ff1ee4c44888c5817fc14d1b257ac8cabb4935f # v0.5.1
+        with:
+          swift-version: swift-6.1.2-release
+          swift-build: 6.1.2-RELEASE
+      - name: Build CollimationCore
+        working-directory: Packages/CollimationKit
+        run: swift build --target CollimationCore
