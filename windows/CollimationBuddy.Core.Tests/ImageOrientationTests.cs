@@ -1,7 +1,8 @@
 // windows/CollimationBuddy.Core.Tests/ImageOrientationTests.cs
 // Purpose:
 //   Tests for ImageOrientation.cs: rotation, flip and orientation of images and vectors, orientation
-//   changes, transformed calibrations and the Swift JSON shapes (port of ImageOrientationTests.swift).
+//   changes, transformed calibrations and the Swift JSON shapes, and vectors measured on rendered
+//   stars that follow the pixels (port of ImageOrientationTests.swift).
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -193,5 +194,56 @@ public class ImageOrientationTests
     {
         Assert.Equal("VectorTransform { A = 0, B = -1, C = 1, D = 0 }", new VectorTransform(0, -1, 1, 0).ToString());
         Assert.Contains("VectorTransform", new ImageOrientation().ToString());
+    }
+
+    /// <summary>Two rendered stars, 480x270, centered at (200, 100) and (260, 150).</summary>
+    /// <returns>The two frames.</returns>
+    private static (LumaImage A, LumaImage B) TwoStars()
+    {
+        var s = new StarRenderer.Defocused { Width = 480, Height = 270, Center = new Point2(200, 100) };
+        var a = StarRenderer.Render(s);
+        var b = StarRenderer.Render(s with { Center = new Point2(260, 150) });
+        return (a, b);
+    }
+
+    /// <summary>The star center of a frame; fails the test when there is none.</summary>
+    /// <param name="image">The frame.</param>
+    /// <returns>The center.</returns>
+    private static Point2 StarCenter(LumaImage image)
+    {
+        var c = RingAnalyzer.Analyze(image).StarCenter;
+        Assert.NotNull(c);
+        return c!.Value;
+    }
+
+    /// <summary>
+    /// Port of Swift vectorsTurnLikePixels: the vector between two stars, measured after rotating the image, equals
+    /// the rotated vector measured before. This is what keeps rotated calibrations valid.
+    /// </summary>
+    /// <param name="rotation">The rotation.</param>
+    [Theory]
+    [InlineData(ImageRotation.None)]
+    [InlineData(ImageRotation.Clockwise90)]
+    [InlineData(ImageRotation.UpsideDown)]
+    [InlineData(ImageRotation.Counterclockwise90)]
+    public void VectorsTurnLikePixels(ImageRotation rotation)
+    {
+        var (a, b) = TwoStars();
+        var before = StarCenter(b) - StarCenter(a);
+        var after = StarCenter(b.Rotated(rotation)) - StarCenter(a.Rotated(rotation));
+        Assert.True((after - rotation.Rotate(before)).Length < 0.5, $"{rotation}: {after} vs {rotation.Rotate(before)}");
+    }
+
+    /// <summary>Port of Swift vectorsFollowPixelsForEveryOrientation: the same for all 16 orientations.</summary>
+    [Fact]
+    public void VectorsFollowPixelsForEveryOrientation()
+    {
+        var (a, b) = TwoStars();
+        var before = StarCenter(b) - StarCenter(a);
+        foreach (var o in AllOrientations)
+        {
+            var after = StarCenter(b.Oriented(o)) - StarCenter(a.Oriented(o));
+            Assert.True((after - o.Transform.Apply(before)).Length < 0.5, $"{o}");
+        }
     }
 }

@@ -1,0 +1,25 @@
+{
+  "defocused" : {
+    "background" : 12,
+    "brightness" : 170,
+    "center" : {
+      "x" : 47.5,
+      "y" : 39.5
+    },
+    "edgeWidth" : 1.5,
+    "height" : 80,
+    "innerRadius" : 11,
+    "noise" : 3,
+    "outerRadius" : 30,
+    "seed" : "1",
+    "shadowOffset" : {
+      "x" : 4,
+      "y" : -2
+    },
+    "thinSideBrightening" : 0.25,
+    "width" : 96
+  },
+  "file" : "defocused-offset.pgm",
+  "id" : "defocused-offset",
+  "kind" : "defocused"
+}

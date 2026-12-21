@@ -1,0 +1,27 @@
+{
+  "file" : "nearfocus-negative-asymmetry.pgm",
+  "id" : "nearfocus-negative-asymmetry",
+  "kind" : "nearFocus",
+  "nearFocus" : {
+    "asymmetry" : -0.3,
+    "asymmetryAngle" : -1,
+    "background" : 12,
+    "center" : {
+      "x" : 20.25,
+      "y" : 40.5
+    },
+    "coreBrightness" : 220,
+    "coreSigma" : 2.5,
+    "height" : 64,
+    "noise" : 2,
+    "ringBrightness" : 40,
+    "ringRadii" : [
+      6,
+      10,
+      14
+    ],
+    "ringWidth" : 1.5,
+    "seed" : "1",
+    "width" : 64
+  }
+}

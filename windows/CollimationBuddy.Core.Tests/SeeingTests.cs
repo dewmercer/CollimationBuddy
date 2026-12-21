@@ -18,40 +18,6 @@ public class SeeingTests
     /// <summary>The Relaxed tolerance factor (Swift CollimationTolerance.relaxed.factor).</summary>
     private const double RelaxedFactor = 1.7;
 
-    /// <summary>Deterministic SplitMix64 generator with Box-Muller Gaussians, for reproducible test data.</summary>
-    private sealed class TestRng
-    {
-        /// <summary>Generator state; any 64-bit value.</summary>
-        private ulong _state;
-
-        /// <summary>Creates a generator.</summary>
-        /// <param name="seed">Initial state; any value.</param>
-        public TestRng(ulong seed) => _state = seed;
-
-        /// <summary>Uniform sample.</summary>
-        /// <returns>A value in [0, 1).</returns>
-        private double NextUnit()
-        {
-            unchecked
-            {
-                _state += 0x9E3779B97F4A7C15UL;
-                ulong z = _state;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return ((z ^ (z >> 31)) >> 11) * (1.0 / (1UL << 53));
-            }
-        }
-
-        /// <summary>Standard normal sample (Box-Muller).</summary>
-        /// <returns>A normally distributed value with mean 0 and standard deviation 1.</returns>
-        public double NextGaussian()
-        {
-            double u1 = Math.Max(NextUnit(), double.Epsilon);
-            double u2 = NextUnit();
-            return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
-        }
-    }
-
     /// <summary>Builds a fine-mode result whose error vector is <paramref name="v"/>.</summary>
     /// <param name="v">Error vector (asymmetry times unit direction).</param>
     /// <param name="quality">Quality flags.</param>
@@ -75,7 +41,7 @@ public class SeeingTests
     /// <param name="baseAt">Base vector for frame i; default (0.03, 0.01).</param>
     private static void Feed(SeeingMonitor m, int count, double sigma, Func<int, Point2>? baseAt = null)
     {
-        var rng = new TestRng(7);
+        var rng = new SplitMix64(7);
         for (int i = 0; i < count; i++)
         {
             var b = baseAt?.Invoke(i) ?? new Point2(0.03, 0.01);
@@ -188,22 +154,31 @@ public class SeeingTests
         Assert.Equal(SeeingRating.Fair, SeeingMonitor.Rate(1, null));
     }
 
-    /// <summary>
-    /// End to end on coarse frames: a steady shadow rates good, a dancing one poor. The Swift test renders
-    /// stars; StarRenderer is ported later, so the measurements are built by hand with the same jitter.
-    /// </summary>
+    /// <summary>End to end on rendered coarse stars: a steady shadow rates good, a dancing one poor (port of ratesRenderedCoarseStars).</summary>
     /// <param name="shadowJitter">Per-axis shadow jitter, pixels.</param>
     /// <param name="expected">The expected rating.</param>
     [Theory]
     [InlineData(0.1, SeeingRating.Good)]
     [InlineData(2.0, SeeingRating.Poor)]
-    public void RatesCoarseFrames(double shadowJitter, SeeingRating expected)
+    public void RatesRenderedCoarseStars(double shadowJitter, SeeingRating expected)
     {
-        const double coarseThreshold = 0.015;
+        double coarseThreshold = CollimationThresholds.Threshold(AnalysisMode.Coarse);
         var m = new SeeingMonitor();
-        var rng = new TestRng(3);
+        var rng = new SplitMix64(3);
         for (int i = 0; i < 20; i++)
-            m.Add(Coarse(new Point2(3, -1) + new Point2(rng.NextGaussian(), rng.NextGaussian()) * shadowJitter), i / 10.0);
+        {
+            var star = new StarRenderer.Defocused
+            {
+                Width = 200,
+                Height = 160,
+                Center = new Point2(99.5, 79.5),
+                OuterRadius = 45,
+                InnerRadius = 16,
+                ShadowOffset = new Point2(3, -1) + new Point2(rng.NextGaussian(), rng.NextGaussian()) * shadowJitter,
+                Seed = (ulong)(i + 1),
+            };
+            m.Add(RingAnalyzer.Analyze(StarRenderer.Render(star), AnalysisMode.Coarse), i / 10.0);
+        }
         var r = m.Reading(coarseThreshold);
         Assert.NotNull(r);
         Assert.True(r!.Rating == expected, $"jitter {shadowJitter}: ratio {r.Ratio}");

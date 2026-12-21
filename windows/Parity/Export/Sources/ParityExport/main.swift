@@ -1191,13 +1191,14 @@ func exportRecording(to root: URL) throws {
 /// Writes every fixture under the given directory.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
-func export(to root: URL) throws {
+func export(to root: URL) async throws {
     try exportAnalysis(to: root)
     try exportSeeing(to: root)
     try exportGuidance(to: root)
     try exportOrientation(to: root)
     try exportProfiles(to: root)
     try exportRecording(to: root)
+    try await exportStarRender(to: root)
 }
 
 let args = CommandLine.arguments
@@ -1206,7 +1207,7 @@ guard args.count == 3, args[1] == "export" else {
     exit(2)
 }
 do {
-    try export(to: URL(fileURLWithPath: args[2], isDirectory: true))
+    try await export(to: URL(fileURLWithPath: args[2], isDirectory: true))
 } catch {
     FileHandle.standardError.write(Data("export failed: \(error)\n".utf8))
     exit(1)

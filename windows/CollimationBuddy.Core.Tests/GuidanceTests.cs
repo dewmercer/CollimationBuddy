@@ -2,7 +2,8 @@
 // Purpose:
 //   Tests for Guidance.cs: the ported GuidanceTests.swift cases (solver, turn text, calibrator,
 //   detector), JSON literals produced by the Swift encoder, and the review-focus cases (no
-//   calibration, unusable analysis, parallel responses, empty or flat history).
+//   calibration, unusable analysis, parallel responses, empty or flat history), and the end-to-end
+//   calibration and collimation of the simulated star (EndToEndGuidanceTests).
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -561,4 +562,59 @@ public class GuidanceTests
     /// <summary>The cross product used by the solver.</summary>
     [Fact]
     public void CrossProduct() => Assert.Equal(-2.0 - 6.0, new Point2(1, 3).Cross(new Point2(2, -2)));
+
+    /// <summary>Feeds frames into a fresh estimator until it has <paramref name="count"/> samples (Swift EndToEndGuidanceTests.measure).</summary>
+    /// <param name="it">The frame enumerator.</param>
+    /// <param name="count">Samples wanted; at least 1. Default 8.</param>
+    /// <returns>The estimate.</returns>
+    private static async Task<RollingEstimator.Estimate> Measure(IAsyncEnumerator<CapturedFrame> it, int count = 8)
+    {
+        var est = new RollingEstimator(capacity: count);
+        await SyntheticFrameSourceTests.NextFrame(it); // drop a frame that may predate the last change
+        int frames = 0;
+        while ((est.Current?.SampleCount ?? 0) < count)
+        {
+            Assert.True(++frames < 500, "the estimator never filled");
+            est.Add(RingAnalyzer.Analyze((await SyntheticFrameSourceTests.NextFrame(it)).Image));
+        }
+        return est.Current!;
+    }
+
+    /// <summary>
+    /// Port of Swift calibratesAndConvergesOnSimulatedStar: calibrate and collimate the simulated star using only
+    /// what the app sees (frames), following the instructions like a user would.
+    /// </summary>
+    [Fact]
+    public async Task CalibratesAndConvergesOnSimulatedStar()
+    {
+        var scene = new SyntheticFrameSource.SceneSettings { ShadowOffset = new Point2(7, 4), FramesPerSecond = 200 }; // about 11% miscollimated
+        var source = new SyntheticFrameSource(scene);
+        var start = await source.StartAsync(CameraSettings.Default);
+        await using var it = start.Frames.GetAsyncEnumerator();
+
+        // Calibration wizard.
+        var calibrator = new ScrewCalibrator(AnalysisMode.Coarse);
+        calibrator.Record(GuidanceSolver.ErrorVector(await Measure(it)));
+        while (calibrator.Phase.Kind == CalibrationPhaseKind.AwaitingTurn && calibrator.Phase.Screw is { } screw)
+        {
+            source.TurnScrew(screw, calibrator.Step);
+            calibrator.ConfirmTurn();
+            calibrator.Record(GuidanceSolver.ErrorVector(await Measure(it)));
+        }
+        var calibration = calibrator.Result;
+        Assert.True(calibration is not null, $"phase: {calibrator.Phase}");
+
+        // Follow the guidance like a user would.
+        double finalError = double.PositiveInfinity;
+        for (int i = 0; i < 5; i++)
+        {
+            var e = await Measure(it);
+            finalError = e.Error;
+            if (e.Error < CollimationThresholds.Coarse) break;
+            foreach (var step in GuidanceSolver.Solve(GuidanceSolver.ErrorVector(e), calibration!))
+                source.TurnScrew(step.Screw, step.Turns);
+        }
+        await source.StopAsync();
+        Assert.True(finalError < CollimationThresholds.Coarse, $"final error {finalError}");
+    }
 }

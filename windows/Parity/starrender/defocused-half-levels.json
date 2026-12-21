@@ -1,0 +1,25 @@
+{
+  "defocused" : {
+    "background" : 12.5,
+    "brightness" : 100,
+    "center" : {
+      "x" : 47.5,
+      "y" : 39.5
+    },
+    "edgeWidth" : 1.5,
+    "height" : 80,
+    "innerRadius" : 11,
+    "noise" : 0,
+    "outerRadius" : 30,
+    "seed" : "1",
+    "shadowOffset" : {
+      "x" : 0,
+      "y" : 0
+    },
+    "thinSideBrightening" : 0,
+    "width" : 96
+  },
+  "file" : "defocused-half-levels.pgm",
+  "id" : "defocused-half-levels",
+  "kind" : "defocused"
+}

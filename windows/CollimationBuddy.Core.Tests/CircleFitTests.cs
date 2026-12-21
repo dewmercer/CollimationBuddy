@@ -11,44 +11,6 @@ namespace CollimationBuddy.Core.Tests;
 /// <summary>Tests for <see cref="CircleFit"/>.</summary>
 public class CircleFitTests
 {
-    /// <summary>Deterministic SplitMix64 generator with Box-Muller Gaussians, for reproducible test data.</summary>
-    private sealed class TestRng
-    {
-        /// <summary>Generator state; any 64-bit value.</summary>
-        private ulong _state;
-
-        /// <summary>Creates a generator.</summary>
-        /// <param name="seed">Initial state; any value.</param>
-        public TestRng(ulong seed) => _state = seed;
-
-        /// <summary>Next 64 random bits.</summary>
-        /// <returns>A pseudo-random 64-bit value.</returns>
-        public ulong Next()
-        {
-            unchecked
-            {
-                _state += 0x9E3779B97F4A7C15UL;
-                ulong z = _state;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
-            }
-        }
-
-        /// <summary>Uniform sample.</summary>
-        /// <returns>A value in [0, 1).</returns>
-        private double NextUnit() => (Next() >> 11) * (1.0 / (1UL << 53));
-
-        /// <summary>Standard normal sample (Box-Muller).</summary>
-        /// <returns>A normally distributed value with mean 0 and standard deviation 1.</returns>
-        public double NextGaussian()
-        {
-            double u1 = Math.Max(NextUnit(), double.Epsilon);
-            double u2 = NextUnit();
-            return Math.Sqrt(-2 * Math.Log(u1)) * Math.Cos(2 * Math.PI * u2);
-        }
-    }
-
     /// <summary>Kasa recovers an exact circle to 1e-9.</summary>
     [Fact]
     public void Kasa_RecoversExactCircle()
@@ -69,7 +31,7 @@ public class CircleFitTests
     [Fact]
     public void Robust_FitIgnoresOutliers()
     {
-        var rng = new TestRng(7);
+        var rng = new SplitMix64(7);
         var pts = Enumerable.Range(0, 180).Select(k =>
         {
             double a = k * 2 * Math.PI / 180;

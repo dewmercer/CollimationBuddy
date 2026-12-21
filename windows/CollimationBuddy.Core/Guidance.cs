@@ -776,7 +776,7 @@ public sealed record GuidanceState
         HashCode.Combine(Mode, IsCalibrated, CalibrationPhase, CalibrationStep, MeasurementProgress, Instructions.Count, IsCollimated);
 }
 
-/// <summary>Swift's <c>max</c> semantics, which differ from .NET's for NaN.</summary>
+/// <summary>Swift's <c>min</c> and <c>max</c> semantics, which differ from .NET's for NaN.</summary>
 internal static class SwiftMath
 {
     /// <summary>Swift's <c>max(x, y)</c>: <c>y &gt;= x ? y : x</c>.</summary>
@@ -784,6 +784,12 @@ internal static class SwiftMath
     /// <param name="y">Second value.</param>
     /// <returns>The larger value; <paramref name="x"/> when the comparison fails (so NaN in x wins).</returns>
     public static double Max(double x, double y) => y >= x ? y : x;
+
+    /// <summary>Swift's <c>min(x, y)</c>: <c>y &lt; x ? y : x</c>.</summary>
+    /// <param name="x">First value.</param>
+    /// <param name="y">Second value.</param>
+    /// <returns>The smaller value; <paramref name="x"/> when the comparison fails (so NaN in y loses to x).</returns>
+    public static double Min(double x, double y) => y < x ? y : x;
 
     /// <summary>Swift's <c>Sequence.max()</c>: starts with the first element and keeps any later one that is greater.</summary>
     /// <param name="values">The values.</param>
