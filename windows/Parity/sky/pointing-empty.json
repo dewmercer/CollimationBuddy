@@ -1,0 +1,47 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "azimuth" : 120
+    },
+    {
+      "altitude" : 45,
+      "azimuth" : 200
+    },
+    {
+      "altitude" : 0,
+      "azimuth" : 0
+    },
+    {
+      "altitude" : 89,
+      "azimuth" : 359.5
+    },
+    {
+      "altitude" : -5,
+      "azimuth" : 10
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+
+  ],
+  "id" : "empty",
+  "kind" : "pointing",
+  "states" : [
+
+  ],
+  "syncs" : [
+
+  ],
+  "usable" : [
+
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "holdSeconds" : 3,
+  "id" : "detect-hold-release",
+  "kind" : "detect",
+  "releaseFactor" : 1.3,
+  "steps" : [
+    {
+      "became" : false,
+      "estimate" : null,
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 0
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 4,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 0.5
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 1
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.015,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 2
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.0149,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 2.5
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 4
+    },
+    {
+      "became" : true,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 5.5
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.0195,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 6
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.017,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 7
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.0196,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 8
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 9
+    },
+    {
+      "became" : true,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 12.5
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 3,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 13
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 14
+    },
+    {
+      "became" : true,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.01,
+        "mode" : "coarse",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 17
+    }
+  ],
+  "threshold" : 0.015
+}

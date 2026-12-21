@@ -1,0 +1,51 @@
+{
+  "appliedSettings" : {
+    "exposureDuration" : 0.01,
+    "iso" : 800,
+    "lens" : "telephoto",
+    "lensPosition" : 0.9,
+    "zoom" : 1.2
+  },
+  "frames" : [
+    {
+      "actionsAfter" : [
+
+      ],
+      "file" : "synthetic-telephoto-defocused-0.pgm",
+      "timestamp" : 0.2
+    },
+    {
+      "actionsAfter" : [
+
+      ],
+      "file" : "synthetic-telephoto-defocused-1.pgm",
+      "timestamp" : 0.4
+    }
+  ],
+  "id" : "synthetic-telephoto-defocused",
+  "kind" : "synthetic",
+  "scene" : {
+    "framesPerSecond" : 5,
+    "height" : 64,
+    "innerRadius" : 3,
+    "noise" : 4,
+    "outerRadius" : 8,
+    "seeingJitter" : 0.6,
+    "shadowOffset" : {
+      "x" : 3,
+      "y" : -1.5
+    },
+    "starOffset" : {
+      "x" : 0,
+      "y" : 0
+    },
+    "width" : 96
+  },
+  "settings" : {
+    "exposureDuration" : 0.01,
+    "iso" : 800,
+    "lens" : "telephoto",
+    "lensPosition" : 0.9,
+    "zoom" : 1.2
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "frames" : [
+    {
+      "error" : 0.094685398730427944,
+      "index" : 1,
+      "mode" : "coarse",
+      "quality" : 4,
+      "recordedError" : 0.094685398730427944,
+      "smoothedError" : 0.094685398730427944,
+      "time" : 0
+    },
+    {
+      "error" : 0.043604616955628749,
+      "index" : 2,
+      "mode" : "coarse",
+      "quality" : 4,
+      "recordedError" : 0.070045674255443627,
+      "smoothedError" : 0.064602577792142707,
+      "time" : 0.5
+    },
+    {
+      "error" : 0.30028098709604711,
+      "index" : 3,
+      "mode" : "fine",
+      "quality" : 0,
+      "recordedError" : 0.30028098709604711,
+      "smoothedError" : 0.30028098709604711,
+      "time" : 1.25
+    }
+  ],
+  "summaries" : [
+    {
+      "frames" : 2,
+      "maxChangeFromRecorded" : 0.026441057299814878,
+      "median" : 0.06914500784302835,
+      "mode" : "coarse",
+      "p10" : 0.043604616955628749,
+      "p90" : 0.094685398730427944,
+      "qualityCounts" : {
+        "near edge" : 2
+      },
+      "underThreshold" : {
+        "relaxed" : 0,
+        "standard" : 0,
+        "strict" : 0
+      },
+      "usable" : 2,
+      "wouldDeclareCollimated" : {
+        "relaxed" : false,
+        "standard" : false,
+        "strict" : false
+      }
+    },
+    {
+      "frames" : 1,
+      "maxChangeFromRecorded" : 0,
+      "median" : 0.30028098709604711,
+      "mode" : "fine",
+      "p10" : 0.30028098709604711,
+      "p90" : 0.30028098709604711,
+      "qualityCounts" : {
+
+      },
+      "underThreshold" : {
+        "relaxed" : 0,
+        "standard" : 0,
+        "strict" : 0
+      },
+      "usable" : 1,
+      "wouldDeclareCollimated" : {
+        "relaxed" : false,
+        "standard" : false,
+        "strict" : false
+      }
+    }
+  ]
+}

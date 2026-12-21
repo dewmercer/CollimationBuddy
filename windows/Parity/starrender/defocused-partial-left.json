@@ -1,0 +1,25 @@
+{
+  "defocused" : {
+    "background" : 12,
+    "brightness" : 170,
+    "center" : {
+      "x" : -10,
+      "y" : 40
+    },
+    "edgeWidth" : 1.5,
+    "height" : 80,
+    "innerRadius" : 11,
+    "noise" : 3,
+    "outerRadius" : 30,
+    "seed" : "1",
+    "shadowOffset" : {
+      "x" : 0,
+      "y" : 0
+    },
+    "thinSideBrightening" : 0,
+    "width" : 96
+  },
+  "file" : "defocused-partial-left.pgm",
+  "id" : "defocused-partial-left",
+  "kind" : "defocused"
+}

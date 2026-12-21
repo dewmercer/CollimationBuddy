@@ -155,4 +155,24 @@ public class RingAnalyzerEdgeCaseTests
         Assert.True(r.Quality.HasFlag(AnalysisQuality.NearEdge));
         Assert.NotNull(r.Coarse);
     }
+
+    /// <summary>
+    /// A near-focus star whose centre is within 4 px of the border is flagged NearEdge and not usable,
+    /// as the Swift fine analyser does (it needs more than 4 px of room around the core).
+    /// </summary>
+    [Fact]
+    public void Analyze_FineMode_StarAtEdge_FlagsNearEdge()
+    {
+        var img = StarRenderer.Render(new StarRenderer.NearFocus { Center = new Point2(3, 160) });
+        var r = RingAnalyzer.Analyze(img, AnalysisMode.Fine);
+        Assert.True(r.Quality.HasFlag(AnalysisQuality.NearEdge));
+        Assert.False(r.IsUsable);
+        // This star is close enough to the border that the fine analyser's "maxR > 4" room check fails (the centroid is
+        // pulled inward by the clipped Gaussian but stays within 4 px of the border). That check returns before any
+        // measurement, so Fine stays null and PoorFit is not set; without it the analysis would go on and end in
+        // PoorFit. The test pins that guard path, not the flag for a component that touches the edge.
+        Assert.Null(r.Fine);
+        Assert.False(r.Quality.HasFlag(AnalysisQuality.PoorFit));
+        Assert.Equal(AnalysisMode.Fine, r.Mode);
+    }
 }

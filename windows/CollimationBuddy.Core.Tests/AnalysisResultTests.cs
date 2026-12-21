@@ -101,4 +101,59 @@ public class AnalysisResultTests
         Assert.Equal(r with { Fine = null }, back with { Fine = null });
         Assert.Equal(r.Fine with { SectorProfile = Array.Empty<double>() }, back.Fine with { SectorProfile = Array.Empty<double>() });
     }
+
+    /// <summary>Optional keys may be left out: they read as null.</summary>
+    [Fact]
+    public void AnalysisResult_MissingOptionalKeys_AreNull()
+    {
+        var r = JsonSerializer.Deserialize<AnalysisResult>(SwiftJson, AnalysisResultJson.Options)!;
+        Assert.Null(r.StarCenter);
+        Assert.Null(r.StarRadius);
+        Assert.Null(r.Fine);
+        Assert.Null(r.HalfFluxRadius);
+        Assert.Null(r.StarOffsetFromFrameCenter);
+    }
+
+    /// <summary>Keys the type does not know are ignored, as Swift's Codable ignores them.</summary>
+    [Fact]
+    public void AnalysisResult_ExtraKeys_AreIgnored()
+    {
+        string json = SwiftJson.Replace("{\"mode\"", "{\"futureKey\":{\"a\":[1,2]},\"mode\"");
+        var r = JsonSerializer.Deserialize<AnalysisResult>(json, AnalysisResultJson.Options)!;
+        Assert.Equal(AnalysisMode.Coarse, r.Mode);
+        Assert.Equal(320, r.ImageWidth);
+    }
+
+    /// <summary>A fine result from the Swift fixtures keeps its sector profile and optional fields.</summary>
+    [Fact]
+    public void AnalysisResult_FineSample_ReadsSectorProfile()
+    {
+        const string json =
+            "{\"background\":12,\"fine\":{\"annulusInner\":7.2,\"annulusOuter\":24,\"asymmetry\":0.0032313248306168026,"
+            + "\"asymmetryAngle\":-0.4665997363564921,\"coreCenter\":{\"x\":159.49276560562217,\"y\":159.50041339396444},"
+            + "\"coreRadius\":3,\"sectorProfile\":[26.06382978723404,25.266666666666666,25.5]},"
+            + "\"halfFluxRadius\":6.747222222222222,\"imageHeight\":320,\"imageWidth\":320,\"mode\":\"fine\",\"peak\":53,"
+            + "\"quality\":0,\"saturatedFraction\":0,\"starCenter\":{\"x\":159.49276560562217,\"y\":159.50041339396444},\"starRadius\":3}";
+        var r = JsonSerializer.Deserialize<AnalysisResult>(json, AnalysisResultJson.Options)!;
+        Assert.Equal(AnalysisMode.Fine, r.Mode);
+        Assert.Equal(new[] { 26.06382978723404, 25.266666666666666, 25.5 }, r.Fine!.SectorProfile);
+        Assert.Equal(6.747222222222222, r.HalfFluxRadius);
+        Assert.Equal(3, r.StarRadius);
+        Assert.Equal(159.49276560562217, r.StarCenter!.Value.X);
+        Assert.True(r.IsUsable);
+    }
+
+    /// <summary>Swift's Codable rejects a missing required key; so must the C# reader (a JsonException, or an ArgumentNullException for a missing or null list).</summary>
+    /// <param name="json">A document that lacks or nulls a required value.</param>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"mode\":\"coarse\"}")]
+    [InlineData("{\"mode\":\"coarse\",\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0}")]
+    [InlineData("{\"mode\":null,\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0,\"saturatedFraction\":0}")]
+    [InlineData("{\"mode\":\"fine\",\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0,\"saturatedFraction\":0,\"starCenter\":{\"x\":1}}")]
+    [InlineData("{\"mode\":\"fine\",\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0,\"saturatedFraction\":0,\"fine\":{\"coreCenter\":{\"x\":1,\"y\":1},\"coreRadius\":1,\"annulusInner\":1,\"annulusOuter\":2,\"asymmetry\":0,\"asymmetryAngle\":0}}")]
+    [InlineData("{\"mode\":\"fine\",\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0,\"saturatedFraction\":0,\"fine\":{\"coreCenter\":{\"x\":1,\"y\":1},\"coreRadius\":1,\"annulusInner\":1,\"annulusOuter\":2,\"asymmetry\":0,\"asymmetryAngle\":0,\"sectorProfile\":null}}")]
+    [InlineData("{\"mode\":\"coarse\",\"quality\":0,\"imageWidth\":1,\"imageHeight\":1,\"background\":0,\"peak\":0,\"saturatedFraction\":0,\"coarse\":{\"outer\":{\"center\":{\"x\":1,\"y\":1}}}}")]
+    public void AnalysisResult_MissingRequiredKeys_AreRejected(string json) =>
+        Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<AnalysisResult>(json, AnalysisResultJson.Options));
 }

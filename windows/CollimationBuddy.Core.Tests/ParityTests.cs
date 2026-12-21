@@ -109,6 +109,42 @@ public class ParityTests
         Assert.True(cmp.Failures.Count == 0, string.Join(Environment.NewLine, cmp.Failures));
     }
 
+    /// <summary>The exporter's compact coarse star (320x240), as its <c>coarse()</c> helper builds it.</summary>
+    private static readonly StarRenderer.Defocused CompactCoarse = new()
+    {
+        Width = 320, Height = 240, Center = new Point2(159.5, 119.5), OuterRadius = 60, InnerRadius = 22,
+    };
+
+    /// <summary>Renders the frame of one plan 1 case with the settings the Swift exporter uses for it.</summary>
+    /// <param name="id">The case id.</param>
+    /// <returns>The C# frame.</returns>
+    /// <exception cref="ArgumentException">When the id is not one of the eleven plan 1 cases.</exception>
+    private static LumaImage RenderPlan1Case(string id) => id switch
+    {
+        "coarse-collimated" => StarRenderer.Render(CompactCoarse),
+        "coarse-offset-right" => StarRenderer.Render(CompactCoarse with { ShadowOffset = new Point2(5, 0) }),
+        "coarse-offset-diagonal" => StarRenderer.Render(CompactCoarse with { ShadowOffset = new Point2(-4, 4), ThinSideBrightening = 0.3 }),
+        "coarse-noisy" => StarRenderer.Render(CompactCoarse with { Noise = 12, Seed = 7 }),
+        "coarse-downscaled" => StarRenderer.Render(new StarRenderer.Defocused()).Downscaled(2),
+        "coarse-saturated" => StarRenderer.Render(CompactCoarse with { Background = 12, Brightness = 255, Noise = 20 }),
+        "coarse-no-star" => StarRenderer.Render(CompactCoarse with { Brightness = 0 }),
+        "coarse-near-edge" => StarRenderer.Render(CompactCoarse with { Center = new Point2(40, 119.5) }),
+        "fine-symmetric" => StarRenderer.Render(new StarRenderer.NearFocus()),
+        "fine-asymmetric" => StarRenderer.Render(new StarRenderer.NearFocus { Asymmetry = 0.4, AsymmetryAngle = 1.0 }),
+        "fine-no-star" => StarRenderer.Render(new StarRenderer.NearFocus { CoreBrightness = 0, RingBrightness = 0 }),
+        _ => throw new ArgumentException($"Unknown plan 1 case {id}.", nameof(id)),
+    };
+
+    /// <summary>
+    /// The C# renderer reproduces each plan 1 input frame (inputs/&lt;id&gt;.pgm, rendered by Swift) under the
+    /// image parity rule: exact on macOS, at most 0.1% of pixels off by one level elsewhere.
+    /// </summary>
+    /// <param name="id">The case id.</param>
+    [Theory]
+    [MemberData(nameof(CaseIds))]
+    public void Render_MatchesPlan1Fixtures(string id) =>
+        ImageParity.AssertMatches(id, Pgm.Load(Path.Combine(ParityDir, "inputs", id + ".pgm")), RenderPlan1Case(id), output);
+
     /// <summary>Collects field mismatches for one case and tracks the largest double difference.</summary>
     private sealed class Comparer
     {

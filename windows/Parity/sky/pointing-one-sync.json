@@ -1,0 +1,81 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "altitudeTurns" : 0.9444444444444444,
+      "azimuth" : 120,
+      "azimuthTurns" : 0.6761111111111111
+    },
+    {
+      "altitude" : 45,
+      "altitudeTurns" : 0.9583333333333334,
+      "azimuth" : 200,
+      "azimuthTurns" : 0.8983333333333333
+    },
+    {
+      "altitude" : 0,
+      "altitudeTurns" : 0.8333333333333334,
+      "azimuth" : 0,
+      "azimuthTurns" : 0.3427777777777778
+    },
+    {
+      "altitude" : 89,
+      "altitudeTurns" : 0.08055555555555556,
+      "azimuth" : 359.5,
+      "azimuthTurns" : 0.3413888888888889
+    },
+    {
+      "altitude" : -5,
+      "altitudeTurns" : 0.8194444444444444,
+      "azimuth" : 10,
+      "azimuthTurns" : 0.3705555555555556
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+    false
+  ],
+  "id" : "one-sync",
+  "kind" : "pointing",
+  "states" : [
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 223.4,
+          "name" : "Vega",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 100
+          }
+        }
+      ]
+    }
+  ],
+  "syncs" : [
+    {
+      "altitudeAxis" : 350,
+      "azimuthAxis" : 223.4,
+      "name" : "Vega",
+      "sky" : {
+        "altitude" : 50,
+        "azimuth" : 100
+      }
+    }
+  ],
+  "usable" : [
+    true
+  ]
+}

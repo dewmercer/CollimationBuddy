@@ -1,0 +1,80 @@
+{
+  "appliedSettings" : {
+    "exposureDuration" : 0.03333333333333333,
+    "iso" : 400,
+    "lens" : "wide",
+    "lensPosition" : 1,
+    "zoom" : 1
+  },
+  "frames" : [
+    {
+      "actionsAfter" : [
+        {
+          "action" : "turnScrew",
+          "screw" : "a",
+          "turns" : 0.5
+        },
+        {
+          "action" : "moveStar",
+          "delta" : {
+            "x" : 4,
+            "y" : -2
+          }
+        },
+        {
+          "action" : "moveShadow",
+          "delta" : {
+            "x" : -1,
+            "y" : 1
+          }
+        }
+      ],
+      "file" : "synthetic-actions-0.pgm",
+      "timestamp" : 0.2
+    },
+    {
+      "actionsAfter" : [
+        {
+          "action" : "turnScrew",
+          "screw" : "c",
+          "turns" : -0.25
+        }
+      ],
+      "file" : "synthetic-actions-1.pgm",
+      "timestamp" : 0.4
+    },
+    {
+      "actionsAfter" : [
+
+      ],
+      "file" : "synthetic-actions-2.pgm",
+      "timestamp" : 0.6
+    }
+  ],
+  "id" : "synthetic-actions",
+  "kind" : "synthetic",
+  "scene" : {
+    "framesPerSecond" : 5,
+    "height" : 64,
+    "innerRadius" : 5,
+    "noise" : 3,
+    "outerRadius" : 14,
+    "seeingJitter" : 0.3,
+    "shadowOffset" : {
+      "x" : 3,
+      "y" : -1.5
+    },
+    "starOffset" : {
+      "x" : 0,
+      "y" : 0
+    },
+    "width" : 96
+  },
+  "settings" : {
+    "exposureDuration" : 0.03333333333333333,
+    "iso" : 400,
+    "lens" : "wide",
+    "lensPosition" : 1,
+    "zoom" : 1
+  }
+}

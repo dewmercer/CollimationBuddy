@@ -1,0 +1,18 @@
+frame   time  mode    error   smoothed  recorded  flags
+    1    0.0  coarse 9.47% 9.47% 9.47%  near edge
+    2    0.5  coarse 4.36% 6.46% 7.00%  near edge
+    3    1.2  fine 30.03% 30.03% 30.03%  
+
+Coarse: 2 frames, 2 usable
+  flags: near edge 2
+  error: median 6.91%, 10–90% 4.36%–9.47%, seeing spread –
+  Strict   threshold 0.90%: 0.00% of frames under, would not show Collimated
+  Standard threshold 1.50%: 0.00% of frames under, would not show Collimated
+  Relaxed  threshold 2.55%: 0.00% of frames under, would not show Collimated
+  largest difference from the app's measurement at the time: 2.64%
+Fine: 1 frames, 1 usable
+  error: median 30.03%, 10–90% 30.03%–30.03%, seeing spread –
+  Strict   threshold 3.00%: 0.00% of frames under, would not show Collimated
+  Standard threshold 5.00%: 0.00% of frames under, would not show Collimated
+  Relaxed  threshold 8.50%: 0.00% of frames under, would not show Collimated
+  largest difference from the app's measurement at the time: 0.00%

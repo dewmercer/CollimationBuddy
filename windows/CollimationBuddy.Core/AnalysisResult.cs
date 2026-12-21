@@ -71,13 +71,13 @@ public static class AnalysisQualityExtensions
 /// <param name="OuterRms">RMS residual of the outer circle fit, pixels; at least 0.</param>
 /// <param name="InnerRms">RMS residual of the inner circle fit, pixels; at least 0.</param>
 public sealed record CoarseMeasurement(
-    Circle Outer,
-    Circle Inner,
-    Point2 Offset,
-    double NormalizedError,
-    double ThinnestAngle,
-    [property: JsonPropertyName("outerRMS")] double OuterRms,
-    [property: JsonPropertyName("innerRMS")] double InnerRms);
+    [property: JsonRequired] Circle Outer,
+    [property: JsonRequired] Circle Inner,
+    [property: JsonRequired] Point2 Offset,
+    [property: JsonRequired] double NormalizedError,
+    [property: JsonRequired] double ThinnestAngle,
+    [property: JsonRequired] [property: JsonPropertyName("outerRMS")] double OuterRms,
+    [property: JsonRequired] [property: JsonPropertyName("innerRMS")] double InnerRms);
 
 /// <summary>Fine-mode measurement of a near-focus star.</summary>
 /// <param name="CoreCenter">Brightness-weighted centre of the Airy core.</param>
@@ -88,13 +88,19 @@ public sealed record CoarseMeasurement(
 /// <param name="AsymmetryAngle">Image angle (radians) of the brightest side of the rings (the "flare").</param>
 /// <param name="SectorProfile">Mean background-subtracted brightness per sector, starting at angle 0, clockwise.</param>
 public sealed record FineMeasurement(
-    Point2 CoreCenter,
-    double CoreRadius,
-    double AnnulusInner,
-    double AnnulusOuter,
-    double Asymmetry,
-    double AsymmetryAngle,
-    IReadOnlyList<double> SectorProfile);
+    [property: JsonRequired] Point2 CoreCenter,
+    [property: JsonRequired] double CoreRadius,
+    [property: JsonRequired] double AnnulusInner,
+    [property: JsonRequired] double AnnulusOuter,
+    [property: JsonRequired] double Asymmetry,
+    [property: JsonRequired] double AsymmetryAngle,
+    IReadOnlyList<double> SectorProfile)
+{
+    /// <summary>Mean background-subtracted brightness per sector, starting at angle 0, clockwise. Never null.</summary>
+    /// <exception cref="ArgumentNullException">When set to null (a JSON null is rejected the same way).</exception>
+    [JsonRequired]
+    public IReadOnlyList<double> SectorProfile { get; init; } = SectorProfile ?? throw new ArgumentNullException(nameof(SectorProfile));
+}
 
 /// <summary>The outcome of analysing one frame.</summary>
 /// <param name="Mode">Which analysis was run.</param>
@@ -110,15 +116,15 @@ public sealed record FineMeasurement(
 /// <param name="Fine">Fine-mode measurement; null when not available.</param>
 /// <param name="HalfFluxRadius">Fine mode: radius holding half the star's light, pixels (smaller is sharper focus); null when not measured.</param>
 public sealed record AnalysisResult(
-    AnalysisMode Mode,
-    AnalysisQuality Quality,
-    int ImageWidth,
-    int ImageHeight,
-    double Background,
-    double Peak,
+    [property: JsonRequired] AnalysisMode Mode,
+    [property: JsonRequired] AnalysisQuality Quality,
+    [property: JsonRequired] int ImageWidth,
+    [property: JsonRequired] int ImageHeight,
+    [property: JsonRequired] double Background,
+    [property: JsonRequired] double Peak,
     Point2? StarCenter,
     double? StarRadius,
-    double SaturatedFraction,
+    [property: JsonRequired] double SaturatedFraction,
     CoarseMeasurement? Coarse,
     FineMeasurement? Fine,
     double? HalfFluxRadius)
@@ -144,20 +150,22 @@ public sealed class Point2JsonConverter : JsonConverter<Point2>
     /// <param name="reader">The reader, positioned at the start of the object.</param>
     /// <param name="typeToConvert">Ignored.</param>
     /// <param name="options">Ignored.</param>
-    /// <returns>The point; a missing coordinate is 0.</returns>
-    /// <exception cref="JsonException">When the token is not an object or a coordinate is not a number.</exception>
+    /// <returns>The point.</returns>
+    /// <exception cref="JsonException">When the token is not an object, a coordinate is not a number, or x or y is missing (Swift's Codable requires both).</exception>
     public override Point2 Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Point2 must be a JSON object.");
         double x = 0, y = 0;
+        bool hasX = false, hasY = false;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
             string name = reader.GetString()!;
             reader.Read();
-            if (name == "x") x = reader.GetDouble();
-            else if (name == "y") y = reader.GetDouble();
+            if (name == "x") { x = reader.GetDouble(); hasX = true; }
+            else if (name == "y") { y = reader.GetDouble(); hasY = true; }
             else reader.Skip();
         }
+        if (!hasX || !hasY) throw new JsonException("Point2 needs both x and y.");
         return new Point2(x, y);
     }
 

@@ -1,0 +1,119 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "altitudeTurns" : 0.05555555555555555,
+      "azimuth" : 120,
+      "azimuthTurns" : 0
+    },
+    {
+      "altitude" : 45,
+      "altitudeTurns" : 0.06944444444444445,
+      "azimuth" : 200,
+      "azimuthTurns" : 0.2222222222222222
+    },
+    {
+      "altitude" : 0,
+      "altitudeTurns" : 0.9444444444444444,
+      "azimuth" : 0,
+      "azimuthTurns" : 0.6666666666666666
+    },
+    {
+      "altitude" : 89,
+      "altitudeTurns" : 0.19166666666666668,
+      "azimuth" : 359.5,
+      "azimuthTurns" : 0.6652777777777777
+    },
+    {
+      "altitude" : -5,
+      "altitudeTurns" : 0.9305555555555556,
+      "azimuth" : 10,
+      "azimuthTurns" : 0.6944444444444444
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+    false,
+    false
+  ],
+  "id" : "not-level",
+  "kind" : "pointing",
+  "states" : [
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 10,
+          "azimuthAxis" : 10,
+          "name" : "A",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 100
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : true,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "problem" : "The azimuth motor turned 0.50° per degree of sky between the synced stars (1° expected). Check the mount is level and that the right stars were centred, then sync again.",
+      "syncs" : [
+        {
+          "altitudeAxis" : 10,
+          "azimuthAxis" : 10,
+          "name" : "A",
+          "sky" : {
+            "altitude" : 30,
+            "azimuth" : 100
+          }
+        },
+        {
+          "altitudeAxis" : 40,
+          "azimuthAxis" : 40,
+          "name" : "B",
+          "sky" : {
+            "altitude" : 60,
+            "azimuth" : 160
+          }
+        }
+      ]
+    }
+  ],
+  "syncs" : [
+    {
+      "altitudeAxis" : 10,
+      "azimuthAxis" : 10,
+      "name" : "A",
+      "sky" : {
+        "altitude" : 30,
+        "azimuth" : 100
+      }
+    },
+    {
+      "altitudeAxis" : 40,
+      "azimuthAxis" : 40,
+      "name" : "B",
+      "sky" : {
+        "altitude" : 60,
+        "azimuth" : 160
+      }
+    }
+  ],
+  "usable" : [
+    true,
+    true
+  ]
+}

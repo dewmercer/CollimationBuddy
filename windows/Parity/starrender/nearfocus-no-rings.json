@@ -1,0 +1,25 @@
+{
+  "file" : "nearfocus-no-rings.pgm",
+  "id" : "nearfocus-no-rings",
+  "kind" : "nearFocus",
+  "nearFocus" : {
+    "asymmetry" : 0,
+    "asymmetryAngle" : 0,
+    "background" : 12,
+    "center" : {
+      "x" : 31.5,
+      "y" : 31.5
+    },
+    "coreBrightness" : 220,
+    "coreSigma" : 2.5,
+    "height" : 64,
+    "noise" : 0,
+    "ringBrightness" : 40,
+    "ringRadii" : [
+
+    ],
+    "ringWidth" : 1.5,
+    "seed" : "1",
+    "width" : 64
+  }
+}

@@ -1,0 +1,1271 @@
+{
+  "calibration" : {
+    "date" : 0,
+    "mode" : "coarse",
+    "responses" : [
+      "a",
+      {
+        "x" : 0.21650635094610968,
+        "y" : 0.12499999999999999
+      },
+      "b",
+      {
+        "x" : -0.21650635094610968,
+        "y" : 0.12499999999999999
+      },
+      "c",
+      {
+        "x" : -4.592425496802574e-17,
+        "y" : -0.25
+      }
+    ]
+  },
+  "capacity" : 15,
+  "holdSeconds" : 3,
+  "id" : "pipeline-tolerance-strict",
+  "kind" : "pipeline",
+  "mode" : "coarse",
+  "releaseFactor" : 1.3,
+  "steps" : [
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.010203976305881024,
+        "y" : 0.007518850848862794
+      },
+      "estimate" : {
+        "confidence" : 0.03333333333333333,
+        "error" : 0.012674945780492556,
+        "mode" : "coarse",
+        "radius" : 60.02979170576963,
+        "sampleCount" : 1,
+        "vector" : {
+          "x" : 0.6125425722126465,
+          "y" : 0.4513550503239827
+        }
+      },
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.1087558734227,
+              "y" : 119.95836532179898
+            },
+            "radius" : 21.957901425976534
+          },
+          "innerRMS" : 0.06501175337462504,
+          "normalizedError" : 0.012674945780492556,
+          "offset" : {
+            "x" : 0.6125425722126465,
+            "y" : 0.4513550503239827
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.49621330121005,
+              "y" : 119.507010271475
+            },
+            "radius" : 60.02979170576963
+          },
+          "outerRMS" : 0.06125162356972206,
+          "thinnestAngle" : 0.6350350854957948
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 188,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.49621330121005,
+          "y" : 119.507010271475
+        },
+        "starRadius" : 60.02979170576963
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 0
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009887967665673554,
+        "y" : 0.007421178437029014
+      },
+      "estimate" : {
+        "confidence" : 0.12906356594328527,
+        "error" : 0.012363081895370187,
+        "mode" : "coarse",
+        "radius" : 60.02945098422286,
+        "sampleCount" : 2,
+        "vector" : {
+          "x" : 0.5935692703201312,
+          "y" : 0.44548926723080484
+        }
+      },
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.08868425386328,
+              "y" : 119.94453800271023
+            },
+            "radius" : 21.96697732572694
+          },
+          "innerRMS" : 0.06414965007821256,
+          "normalizedError" : 0.012052222001414436,
+          "offset" : {
+            "x" : 0.5745959684276158,
+            "y" : 0.439623484137627
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.51408828543566,
+              "y" : 119.5049145185726
+            },
+            "radius" : 60.029110262676085
+          },
+          "outerRMS" : 0.07114761201333424,
+          "thinnestAngle" : 0.6530953930852119
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.51408828543566,
+          "y" : 119.5049145185726
+        },
+        "starRadius" : 60.029110262676085
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 0.5
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.010119249182696525,
+        "y" : 0.007518936201934994
+      },
+      "estimate" : {
+        "confidence" : 0.19831741638755931,
+        "error" : 0.01260688723001332,
+        "mode" : "coarse",
+        "radius" : 60.029110262676085,
+        "sampleCount" : 3,
+        "vector" : {
+          "x" : 0.6074495249635845,
+          "y" : 0.4513550503239827
+        }
+      },
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.11030625474834,
+              "y" : 119.95583080945426
+            },
+            "radius" : 21.97672786749137
+          },
+          "innerRMS" : 0.05708031168822396,
+          "normalizedError" : 0.012625833751559573,
+          "offset" : {
+            "x" : 0.6074495249635845,
+            "y" : 0.4531846896806826
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.50285672978475,
+              "y" : 119.50264611977357
+            },
+            "radius" : 60.025570250832764
+          },
+          "outerRMS" : 0.05389000092880379,
+          "thinnestAngle" : 0.6409651091979687
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.50285672978475,
+          "y" : 119.50264611977357
+        },
+        "starRadius" : 60.025570250832764
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 1
+    },
+    {
+      "amountTexts" : [
+
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.010118174462529257,
+        "y" : 0.00753439796046006
+      },
+      "estimate" : {
+        "confidence" : 0.26456093093491606,
+        "error" : 0.012615252953498947,
+        "mode" : "coarse",
+        "radius" : 60.02734025675443,
+        "sampleCount" : 4,
+        "vector" : {
+          "x" : 0.607367101239447,
+          "y" : 0.45226987000233265
+        }
+      },
+      "instructions" : [
+
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.11125760390652,
+              "y" : 119.94537166892164
+            },
+            "radius" : 21.957086945115247
+          },
+          "innerRMS" : 0.06481428064617366,
+          "normalizedError" : 0.012657991910910297,
+          "offset" : {
+            "x" : 0.6072846775153096,
+            "y" : 0.45656896317460394
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.5039729263912,
+              "y" : 119.48880270574703
+            },
+            "radius" : 60.02291990387737
+          },
+          "outerRMS" : 0.06333175542675862,
+          "thinnestAngle" : 0.644665098758017
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.5039729263912,
+          "y" : 119.48880270574703
+        },
+        "starRadius" : 60.02291990387737
+      },
+      "spokenTexts" : [
+
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 1.5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.010116854590507427,
+        "y" : 0.0075496777341761846
+      },
+      "estimate" : {
+        "confidence" : 0.3302702786970816,
+        "error" : 0.012623326847364244,
+        "mode" : "coarse",
+        "radius" : 60.0270244157824,
+        "sampleCount" : 5,
+        "vector" : {
+          "x" : 0.6072846775153096,
+          "y" : 0.4531846896806826
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05356258582143178
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.0467277497694541
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.08932887121964,
+              "y" : 119.94938410711723
+            },
+            "radius" : 21.969343306127776
+          },
+          "innerRMS" : 0.06329765775199428,
+          "normalizedError" : 0.012339626409213891,
+          "offset" : {
+            "x" : 0.5848319046301071,
+            "y" : 0.4545596896264783
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.50449696658953,
+              "y" : 119.49482441749075
+            },
+            "radius" : 60.0270244157824
+          },
+          "outerRMS" : 0.060116411150464205,
+          "thinnestAngle" : 0.6607132704406545
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.50449696658953,
+          "y" : 119.49482441749075
+        },
+        "starRadius" : 60.0270244157824
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05356258582143178
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.0467277497694541
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 2
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009970238806774613,
+        "y" : 0.007534528866423612
+      },
+      "estimate" : {
+        "confidence" : 0.3922766027829437,
+        "error" : 0.012496991121989532,
+        "mode" : "coarse",
+        "radius" : 60.02629733330758,
+        "sampleCount" : 6,
+        "vector" : {
+          "x" : 0.5984765190995347,
+          "y" : 0.45226987000233265
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05316339570159914
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.046050560471809394
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.09475128800656,
+              "y" : 119.95570884077051
+            },
+            "radius" : 21.965930572497548
+          },
+          "innerRMS" : 0.061953916800202444,
+          "normalizedError" : 0.012351497905349448,
+          "offset" : {
+            "x" : 0.5896683606837598,
+            "y" : 0.4492537509291452
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.5050829273228,
+              "y" : 119.50645508984137
+            },
+            "radius" : 60.017668454389266
+          },
+          "outerRMS" : 0.06101791566561077,
+          "thinnestAngle" : 0.6510580714191707
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.5050829273228,
+          "y" : 119.50645508984137
+        },
+        "starRadius" : 60.017668454389266
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05316339570159914
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.046050560471809394
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 2.5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.00996842076923162,
+        "y" : 0.007519379631678232
+      },
+      "estimate" : {
+        "confidence" : 0.4561027941535752,
+        "error" : 0.01248641192167493,
+        "mode" : "coarse",
+        "radius" : 60.025570250832764,
+        "sampleCount" : 7,
+        "vector" : {
+          "x" : 0.598360141173373,
+          "y" : 0.4513550503239827
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.053098600184758246
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04604216331609064
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.09417732678324,
+              "y" : 119.95093834572127
+            },
+            "radius" : 21.96971197333328
+          },
+          "innerRMS" : 0.06263473627060934,
+          "normalizedError" : 0.012321264437194649,
+          "offset" : {
+            "x" : 0.598360141173373,
+            "y" : 0.4346391261374407
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.49581718560987,
+              "y" : 119.51629921958383
+            },
+            "radius" : 60.02289774227131
+          },
+          "outerRMS" : 0.0630906188414453,
+          "thinnestAngle" : 0.6282146482956142
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 188,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.49581718560987,
+          "y" : 119.51629921958383
+        },
+        "starRadius" : 60.02289774227131
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.053098600184758246
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04604216331609064
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 3
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.010003837520980375,
+        "y" : 0.007504627200556169
+      },
+      "estimate" : {
+        "confidence" : 0.5233183661044511,
+        "error" : 0.01250584641539717,
+        "mode" : "coarse",
+        "radius" : 60.02629733330758,
+        "sampleCount" : 8,
+        "vector" : {
+          "x" : 0.6004933255084666,
+          "y" : 0.4504749837162123
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05312138194489386
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04620574628533837
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.09561076542067,
+              "y" : 119.95547824081822
+            },
+            "radius" : 21.957331727178026
+          },
+          "innerRMS" : 0.054603932918221076,
+          "normalizedError" : 0.01252511810720122,
+          "offset" : {
+            "x" : 0.6026265098435601,
+            "y" : 0.4495949171084419
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.4929842555771,
+              "y" : 119.50588332370978
+            },
+            "radius" : 60.028221079398925
+          },
+          "outerRMS" : 0.06260170102657993,
+          "thinnestAngle" : 0.6409740787218822
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 188,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.4929842555771,
+          "y" : 119.50588332370978
+        },
+        "starRadius" : 60.028221079398925
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05312138194489386
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04620574628533837
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 3.5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.00996831208183541,
+        "y" : 0.007489974909350306
+      },
+      "estimate" : {
+        "confidence" : 0.5860472006358992,
+        "error" : 0.012468639456795712,
+        "mode" : "coarse",
+        "radius" : 60.02622472702523,
+        "sampleCount" : 9,
+        "vector" : {
+          "x" : 0.598360141173373,
+          "y" : 0.4495949171084419
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.0529807302926567
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04604166131051096
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.0915864754659,
+              "y" : 119.93842928403596
+            },
+            "radius" : 21.956591556173784
+          },
+          "innerRMS" : 0.05850116864119342,
+          "normalizedError" : 0.012215815584143948,
+          "offset" : {
+            "x" : 0.5896712345367234,
+            "y" : 0.4358574181818824
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.50191524092918,
+              "y" : 119.50257186585408
+            },
+            "radius" : 60.02622472702523
+          },
+          "outerRMS" : 0.059493313712418686,
+          "thinnestAngle" : 0.6365229797992444
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 188,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.50191524092918,
+          "y" : 119.50257186585408
+        },
+        "starRadius" : 60.02622472702523
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.0529807302926567
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04604166131051096
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 4
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009895870242519556,
+        "y" : 0.007487083227280042
+      },
+      "estimate" : {
+        "confidence" : 0.6513686005961953,
+        "error" : 0.012409055689656735,
+        "mode" : "coarse",
+        "radius" : 60.026624571403815,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0.5940156878550482,
+          "y" : 0.44942433401879356
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05280186630265724
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04570706678707417
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.09629687849414,
+              "y" : 119.95242128094094
+            },
+            "radius" : 21.967730773958127
+          },
+          "innerRMS" : 0.07031437325986718,
+          "normalizedError" : 0.012264764457536647,
+          "offset" : {
+            "x" : 0.5834730021720418,
+            "y" : 0.448973567848995
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.5128238763221,
+              "y" : 119.50344771309194
+            },
+            "radius" : 60.02713921566517
+          },
+          "outerRMS" : 0.06386053140789172,
+          "thinnestAngle" : 0.6558551607089006
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.5128238763221,
+          "y" : 119.50344771309194
+        },
+        "starRadius" : 60.02713921566517
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05280186630265724
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04570706678707417
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 4.5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.00982342936828443,
+        "y" : 0.007489875126814277
+      },
+      "estimate" : {
+        "confidence" : 0.7169261039572495,
+        "error" : 0.012353056057872652,
+        "mode" : "coarse",
+        "radius" : 60.0270244157824,
+        "sampleCount" : 11,
+        "vector" : {
+          "x" : 0.5896712345367234,
+          "y" : 0.4495949171084419
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05264573886783426
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04537247672115431
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.08685704501156,
+              "y" : 119.96076727457682
+            },
+            "radius" : 21.964002352740458
+          },
+          "innerRMS" : 0.06315327776257566,
+          "normalizedError" : 0.012335805767721413,
+          "offset" : {
+            "x" : 0.5835987796459108,
+            "y" : 0.45591630720099374
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.50325826536564,
+              "y" : 119.50485096737583
+            },
+            "radius" : 60.034361363954545
+          },
+          "outerRMS" : 0.06270979460448312,
+          "thinnestAngle" : 0.663181456469673
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.50325826536564,
+          "y" : 119.50485096737583
+        },
+        "starRadius" : 60.034361363954545
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05264573886783426
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04537247672115431
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009895794862702268,
+        "y" : 0.007504529124023028
+      },
+      "estimate" : {
+        "confidence" : 0.7833886631026434,
+        "error" : 0.012419529513552212,
+        "mode" : "coarse",
+        "radius" : 60.02708181572379,
+        "sampleCount" : 12,
+        "vector" : {
+          "x" : 0.5940156878550482,
+          "y" : 0.4504749837162123
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05287147580739798
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04570671862261175
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.09845557538515,
+              "y" : 119.95241569971016
+            },
+            "radius" : 21.966409932982238
+          },
+          "innerRMS" : 0.068331035404194,
+          "normalizedError" : 0.012560743271385968,
+          "offset" : {
+            "x" : 0.6011547842135201,
+            "y" : 0.4551755829345012
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.49730079117163,
+              "y" : 119.49724011677566
+            },
+            "radius" : 60.03124515814704
+          },
+          "outerRMS" : 0.06954264378849435,
+          "thinnestAngle" : 0.6480733082518846
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 188,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.49730079117163,
+          "y" : 119.49724011677566
+        },
+        "starRadius" : 60.03124515814704
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05287147580739798
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04570671862261175
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 5.5
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009968179282530807,
+        "y" : 0.007489875126814277
+      },
+      "estimate" : {
+        "confidence" : 0.8463486567998901,
+        "error" : 0.012468473347765857,
+        "mode" : "coarse",
+        "radius" : 60.0270244157824,
+        "sampleCount" : 13,
+        "vector" : {
+          "x" : 0.598360141173373,
+          "y" : 0.4495949171084419
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05298002447565554
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.04604104793679688
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.11985260328746,
+              "y" : 119.93672579588662
+            },
+            "radius" : 21.979763278975177
+          },
+          "innerRMS" : 0.05897443838067177,
+          "normalizedError" : 0.01279557879248693,
+          "offset" : {
+            "x" : 0.6286595815247153,
+            "y" : 0.4412666847453579
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.49119302176274,
+              "y" : 119.49545911114126
+            },
+            "radius" : 60.026081717282594
+          },
+          "outerRMS" : 0.0669945991369587,
+          "thinnestAngle" : 0.612011209784445
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.49119302176274,
+          "y" : 119.49545911114126
+        },
+        "starRadius" : 60.026081717282594
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05298002447565554
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.04604104793679688
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 6
+    },
+    {
+      "amountTexts" : [
+        "1\/16 turn",
+        "1\/16 turn"
+      ],
+      "became" : false,
+      "errorVector" : {
+        "x" : 0.009928664650751606,
+        "y" : 0.007487083227280042
+      },
+      "estimate" : {
+        "confidence" : 0.9136312945450019,
+        "error" : 0.012435224042987832,
+        "mode" : "coarse",
+        "radius" : 60.026624571403815,
+        "sampleCount" : 14,
+        "vector" : {
+          "x" : 0.5959842254860348,
+          "y" : 0.44942433401879356
+        }
+      },
+      "instructions" : [
+        {
+          "screw" : "c",
+          "turns" : 0.05287760174434
+        },
+        {
+          "screw" : "b",
+          "turns" : 0.045858537670439674
+        }
+      ],
+      "isCollimated" : false,
+      "result" : {
+        "background" : 12,
+        "coarse" : {
+          "inner" : {
+            "center" : {
+              "x" : 160.10559788833388,
+              "y" : 119.94703601026617
+            },
+            "radius" : 21.961752958134472
+          },
+          "innerRMS" : 0.07253770246488413,
+          "normalizedError" : 0.012364780349166965,
+          "offset" : {
+            "x" : 0.5936083097986966,
+            "y" : 0.4453561703516016
+          },
+          "outer" : {
+            "center" : {
+              "x" : 159.51198957853518,
+              "y" : 119.50167983991457
+            },
+            "radius" : 60.017269922153375
+          },
+          "outerRMS" : 0.05765463665806124,
+          "thinnestAngle" : 0.6436627451555508
+        },
+        "imageHeight" : 240,
+        "imageWidth" : 320,
+        "mode" : "coarse",
+        "peak" : 189,
+        "quality" : 0,
+        "saturatedFraction" : 0,
+        "starCenter" : {
+          "x" : 159.51198957853518,
+          "y" : 119.50167983991457
+        },
+        "starRadius" : 60.017269922153375
+      },
+      "spokenTexts" : [
+        "a sixteenth of a turn",
+        "a sixteenth of a turn"
+      ],
+      "state" : {
+        "calibrationStep" : 0.125,
+        "instructions" : [
+          {
+            "screw" : "c",
+            "turns" : 0.05287760174434
+          },
+          {
+            "screw" : "b",
+            "turns" : 0.045858537670439674
+          }
+        ],
+        "isCalibrated" : true,
+        "isCollimated" : false,
+        "measurementProgress" : 0,
+        "mode" : "coarse"
+      },
+      "time" : 6.5
+    }
+  ],
+  "threshold" : 0.009,
+  "tolerance" : "strict"
+}

@@ -1,0 +1,77 @@
+{
+  "holdSeconds" : 0,
+  "id" : "detect-instant",
+  "kind" : "detect",
+  "releaseFactor" : 1,
+  "steps" : [
+    {
+      "became" : true,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.04,
+        "mode" : "fine",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 0
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.06,
+        "mode" : "fine",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 0.1
+    },
+    {
+      "became" : true,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.04,
+        "mode" : "fine",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : true,
+      "reset" : false,
+      "time" : 0.2
+    },
+    {
+      "became" : false,
+      "estimate" : {
+        "confidence" : 1,
+        "error" : 0.0500001,
+        "mode" : "fine",
+        "radius" : 100,
+        "sampleCount" : 10,
+        "vector" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "isCollimated" : false,
+      "reset" : false,
+      "time" : 0.3
+    }
+  ],
+  "threshold" : 0.05
+}

@@ -1,0 +1,25 @@
+{
+  "defocused" : {
+    "background" : 12,
+    "brightness" : 170,
+    "center" : {
+      "x" : 47.5,
+      "y" : 39.5
+    },
+    "edgeWidth" : 1.5,
+    "height" : 80,
+    "innerRadius" : 11,
+    "noise" : 3,
+    "outerRadius" : 30,
+    "seed" : "18446744073709551615",
+    "shadowOffset" : {
+      "x" : -2.5,
+      "y" : 1.25
+    },
+    "thinSideBrightening" : 0,
+    "width" : 96
+  },
+  "file" : "defocused-max-seed.pgm",
+  "id" : "defocused-max-seed",
+  "kind" : "defocused"
+}

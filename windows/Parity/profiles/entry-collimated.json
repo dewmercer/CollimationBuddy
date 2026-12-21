@@ -1,0 +1,21 @@
+{
+  "entry" : {
+    "after" : {
+      "error" : 0.0070000000000000001,
+      "mode" : "fine"
+    },
+    "before" : {
+      "error" : 0.095000000000000001,
+      "mode" : "coarse",
+      "seeing" : "fair"
+    },
+    "collimatedAt" : 800004200.25,
+    "hasAfterPicture" : false,
+    "hasBeforePicture" : false,
+    "id" : "AAAAAAAA-0000-0000-0000-000000000002",
+    "profileID" : "11111111-2222-3333-4444-555555555555",
+    "started" : 800003600.25
+  },
+  "id" : "entry-collimated",
+  "kind" : "entry"
+}

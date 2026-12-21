@@ -1,0 +1,118 @@
+{
+  "axes" : [
+    {
+      "altitude" : 40,
+      "altitudeTurns" : 0.9444444444444444,
+      "azimuth" : 120,
+      "azimuthTurns" : 0.10944444444444446
+    },
+    {
+      "altitude" : 45,
+      "altitudeTurns" : 0.9583333333333334,
+      "azimuth" : 200,
+      "azimuthTurns" : 0.33166666666666667
+    },
+    {
+      "altitude" : 0,
+      "altitudeTurns" : 0.8333333333333334,
+      "azimuth" : 0,
+      "azimuthTurns" : 0.7761111111111111
+    },
+    {
+      "altitude" : 89,
+      "altitudeTurns" : 0.08055555555555556,
+      "azimuth" : 359.5,
+      "azimuthTurns" : 0.7747222222222222
+    },
+    {
+      "altitude" : -5,
+      "altitudeTurns" : 0.8194444444444444,
+      "azimuth" : 10,
+      "azimuthTurns" : 0.8038888888888889
+    }
+  ],
+  "cleared" : {
+    "altitudeConfirmed" : false,
+    "altitudeSign" : 1,
+    "azimuthConfirmed" : false,
+    "azimuthSign" : 1,
+    "syncs" : [
+
+    ]
+  },
+  "confirmed" : [
+    false,
+    false
+  ],
+  "id" : "too-close",
+  "kind" : "pointing",
+  "states" : [
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 23.400000000000006,
+          "name" : "A",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 100
+          }
+        }
+      ]
+    },
+    {
+      "altitudeConfirmed" : false,
+      "altitudeSign" : 1,
+      "azimuthConfirmed" : false,
+      "azimuthSign" : 1,
+      "syncs" : [
+        {
+          "altitudeAxis" : 350,
+          "azimuthAxis" : 23.400000000000006,
+          "name" : "A",
+          "sky" : {
+            "altitude" : 50,
+            "azimuth" : 100
+          }
+        },
+        {
+          "altitudeAxis" : 351,
+          "azimuthAxis" : 21.400000000000006,
+          "name" : "B",
+          "sky" : {
+            "altitude" : 51,
+            "azimuth" : 102
+          }
+        }
+      ]
+    }
+  ],
+  "syncs" : [
+    {
+      "altitudeAxis" : 350,
+      "azimuthAxis" : 23.400000000000006,
+      "name" : "A",
+      "sky" : {
+        "altitude" : 50,
+        "azimuth" : 100
+      }
+    },
+    {
+      "altitudeAxis" : 351,
+      "azimuthAxis" : 21.400000000000006,
+      "name" : "B",
+      "sky" : {
+        "altitude" : 51,
+        "azimuth" : 102
+      }
+    }
+  ],
+  "usable" : [
+    true,
+    true
+  ]
+}

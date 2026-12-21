@@ -1,0 +1,281 @@
+{
+  "id" : "text-turns",
+  "kind" : "text",
+  "values" : [
+    {
+      "formatted" : "a tiny amount",
+      "spoken" : "a tiny amount",
+      "turns" : 0
+    },
+    {
+      "formatted" : "1\/16 turn",
+      "spoken" : "a sixteenth of a turn",
+      "turns" : 0.03125
+    },
+    {
+      "formatted" : "1\/16 turn",
+      "spoken" : "a sixteenth of a turn",
+      "turns" : 0.0625
+    },
+    {
+      "formatted" : "1\/8 turn",
+      "spoken" : "an eighth of a turn",
+      "turns" : 0.09375
+    },
+    {
+      "formatted" : "1\/8 turn",
+      "spoken" : "an eighth of a turn",
+      "turns" : 0.125
+    },
+    {
+      "formatted" : "3\/16 turn",
+      "spoken" : "three sixteenths of a turn",
+      "turns" : 0.15625
+    },
+    {
+      "formatted" : "3\/16 turn",
+      "spoken" : "three sixteenths of a turn",
+      "turns" : 0.1875
+    },
+    {
+      "formatted" : "1\/4 turn",
+      "spoken" : "a quarter turn",
+      "turns" : 0.21875
+    },
+    {
+      "formatted" : "1\/4 turn",
+      "spoken" : "a quarter turn",
+      "turns" : 0.25
+    },
+    {
+      "formatted" : "5\/16 turn",
+      "spoken" : "five sixteenths of a turn",
+      "turns" : 0.28125
+    },
+    {
+      "formatted" : "5\/16 turn",
+      "spoken" : "five sixteenths of a turn",
+      "turns" : 0.3125
+    },
+    {
+      "formatted" : "3\/8 turn",
+      "spoken" : "three eighths of a turn",
+      "turns" : 0.34375
+    },
+    {
+      "formatted" : "3\/8 turn",
+      "spoken" : "three eighths of a turn",
+      "turns" : 0.375
+    },
+    {
+      "formatted" : "7\/16 turn",
+      "spoken" : "seven sixteenths of a turn",
+      "turns" : 0.40625
+    },
+    {
+      "formatted" : "7\/16 turn",
+      "spoken" : "seven sixteenths of a turn",
+      "turns" : 0.4375
+    },
+    {
+      "formatted" : "1\/2 turn",
+      "spoken" : "half a turn",
+      "turns" : 0.46875
+    },
+    {
+      "formatted" : "1\/2 turn",
+      "spoken" : "half a turn",
+      "turns" : 0.5
+    },
+    {
+      "formatted" : "9\/16 turn",
+      "spoken" : "nine sixteenths of a turn",
+      "turns" : 0.53125
+    },
+    {
+      "formatted" : "9\/16 turn",
+      "spoken" : "nine sixteenths of a turn",
+      "turns" : 0.5625
+    },
+    {
+      "formatted" : "5\/8 turn",
+      "spoken" : "five eighths of a turn",
+      "turns" : 0.59375
+    },
+    {
+      "formatted" : "5\/8 turn",
+      "spoken" : "five eighths of a turn",
+      "turns" : 0.625
+    },
+    {
+      "formatted" : "11\/16 turn",
+      "spoken" : "eleven sixteenths of a turn",
+      "turns" : 0.65625
+    },
+    {
+      "formatted" : "11\/16 turn",
+      "spoken" : "eleven sixteenths of a turn",
+      "turns" : 0.6875
+    },
+    {
+      "formatted" : "3\/4 turn",
+      "spoken" : "three quarters of a turn",
+      "turns" : 0.71875
+    },
+    {
+      "formatted" : "3\/4 turn",
+      "spoken" : "three quarters of a turn",
+      "turns" : 0.75
+    },
+    {
+      "formatted" : "13\/16 turn",
+      "spoken" : "thirteen sixteenths of a turn",
+      "turns" : 0.78125
+    },
+    {
+      "formatted" : "13\/16 turn",
+      "spoken" : "thirteen sixteenths of a turn",
+      "turns" : 0.8125
+    },
+    {
+      "formatted" : "7\/8 turn",
+      "spoken" : "seven eighths of a turn",
+      "turns" : 0.84375
+    },
+    {
+      "formatted" : "7\/8 turn",
+      "spoken" : "seven eighths of a turn",
+      "turns" : 0.875
+    },
+    {
+      "formatted" : "15\/16 turn",
+      "spoken" : "fifteen sixteenths of a turn",
+      "turns" : 0.90625
+    },
+    {
+      "formatted" : "15\/16 turn",
+      "spoken" : "fifteen sixteenths of a turn",
+      "turns" : 0.9375
+    },
+    {
+      "formatted" : "1 turn",
+      "spoken" : "one full turn",
+      "turns" : 0.96875
+    },
+    {
+      "formatted" : "1 turn",
+      "spoken" : "one full turn",
+      "turns" : 1
+    },
+    {
+      "formatted" : "1 1\/16 turns",
+      "spoken" : "one and a sixteenth turns",
+      "turns" : 1.03125
+    },
+    {
+      "formatted" : "1 1\/16 turns",
+      "spoken" : "one and a sixteenth turns",
+      "turns" : 1.0625
+    },
+    {
+      "formatted" : "1 1\/8 turns",
+      "spoken" : "one and an eighth turns",
+      "turns" : 1.09375
+    },
+    {
+      "formatted" : "1 1\/8 turns",
+      "spoken" : "one and an eighth turns",
+      "turns" : 1.125
+    },
+    {
+      "formatted" : "1 3\/16 turns",
+      "spoken" : "one and three sixteenths turns",
+      "turns" : 1.15625
+    },
+    {
+      "formatted" : "1 3\/16 turns",
+      "spoken" : "one and three sixteenths turns",
+      "turns" : 1.1875
+    },
+    {
+      "formatted" : "1 1\/4 turns",
+      "spoken" : "one and a quarter turns",
+      "turns" : 1.21875
+    },
+    {
+      "formatted" : "1 1\/4 turns",
+      "spoken" : "one and a quarter turns",
+      "turns" : 1.25
+    },
+    {
+      "formatted" : "a tiny amount",
+      "spoken" : "half a turn",
+      "turns" : -0.5
+    },
+    {
+      "formatted" : "a tiny amount",
+      "spoken" : "three sixteenths of a turn",
+      "turns" : -0.19
+    },
+    {
+      "formatted" : "3\/16 turn",
+      "spoken" : "three sixteenths of a turn",
+      "turns" : 0.19
+    },
+    {
+      "formatted" : "5\/16 turn",
+      "spoken" : "five sixteenths of a turn",
+      "turns" : 0.3
+    },
+    {
+      "formatted" : "1 turn",
+      "spoken" : "one full turn",
+      "turns" : 0.97
+    },
+    {
+      "formatted" : "1 turn",
+      "spoken" : "one full turn",
+      "turns" : 1.03
+    },
+    {
+      "formatted" : "1 3\/16 turns",
+      "spoken" : "one and three sixteenths turns",
+      "turns" : 1.2
+    },
+    {
+      "formatted" : "2 5\/16 turns",
+      "spoken" : "two and five sixteenths turns",
+      "turns" : 2.33
+    },
+    {
+      "formatted" : "3 1\/2 turns",
+      "spoken" : "three and a half turns",
+      "turns" : 3.5
+    },
+    {
+      "formatted" : "5 turns",
+      "spoken" : "five full turns",
+      "turns" : 5
+    },
+    {
+      "formatted" : "15 3\/4 turns",
+      "spoken" : "fifteen and three quarters turns",
+      "turns" : 15.75
+    },
+    {
+      "formatted" : "16 turns",
+      "spoken" : "16 full turns",
+      "turns" : 16
+    },
+    {
+      "formatted" : "17 1\/8 turns",
+      "spoken" : "17 and an eighth turns",
+      "turns" : 17.1
+    },
+    {
+      "formatted" : "32 turns",
+      "spoken" : "32 full turns",
+      "turns" : 31.97
+    }
+  ]
+}

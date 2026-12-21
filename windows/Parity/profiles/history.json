@@ -1,0 +1,83 @@
+{
+  "directory" : "history",
+  "firstEntries" : [
+    {
+      "after" : {
+        "error" : 0.0070000000000000001,
+        "mode" : "fine"
+      },
+      "before" : {
+        "error" : 0.095000000000000001,
+        "mode" : "coarse",
+        "seeing" : "fair"
+      },
+      "collimatedAt" : 800004200.25,
+      "hasAfterPicture" : false,
+      "hasBeforePicture" : false,
+      "id" : "AAAAAAAA-0000-0000-0000-000000000002",
+      "profileID" : "11111111-2222-3333-4444-555555555555",
+      "started" : 800003600.25
+    },
+    {
+      "before" : {
+        "error" : 0.095000000000000001,
+        "mode" : "coarse",
+        "seeing" : "fair"
+      },
+      "hasAfterPicture" : false,
+      "hasBeforePicture" : false,
+      "id" : "AAAAAAAA-0000-0000-0000-000000000001",
+      "profileID" : "11111111-2222-3333-4444-555555555555",
+      "started" : 800000000.25
+    }
+  ],
+  "firstProfileID" : "11111111-2222-3333-4444-555555555555",
+  "id" : "history",
+  "kind" : "history",
+  "pictures" : [
+    {
+      "after" : false,
+      "bytes" : [
+        255,
+        216,
+        1,
+        2,
+        3
+      ],
+      "id" : "AAAAAAAA-0000-0000-0000-000000000003"
+    },
+    {
+      "after" : true,
+      "bytes" : [
+        255,
+        216,
+        4,
+        5,
+        255,
+        217
+      ],
+      "id" : "AAAAAAAA-0000-0000-0000-000000000003"
+    }
+  ],
+  "secondEntries" : [
+    {
+      "after" : {
+        "error" : 0.0040000000000000001,
+        "mode" : "fine",
+        "seeing" : "good"
+      },
+      "before" : {
+        "error" : 0.040000000000000001,
+        "mode" : "fine",
+        "seeing" : "poor"
+      },
+      "collimatedAt" : 800007800.25,
+      "hasAfterPicture" : true,
+      "hasBeforePicture" : true,
+      "id" : "AAAAAAAA-0000-0000-0000-000000000003",
+      "profileID" : "66666666-7777-8888-9999-AAAAAAAAAAAA",
+      "started" : 800007200.25
+    }
+  ],
+  "secondProfileID" : "66666666-7777-8888-9999-AAAAAAAAAAAA"
+}

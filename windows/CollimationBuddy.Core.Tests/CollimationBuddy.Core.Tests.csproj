@@ -29,6 +29,13 @@
     <None Include="..\Parity\cases.json" Link="Parity\cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\inputs\*.pgm" LinkBase="Parity\inputs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\expected\*.json" LinkBase="Parity\expected" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\seeing\**" LinkBase="Parity\seeing" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\guidance\**" LinkBase="Parity\guidance" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\orientation\**" LinkBase="Parity\orientation" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\profiles\**" LinkBase="Parity\profiles" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\recording\**" LinkBase="Parity\recording" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\starrender\**" LinkBase="Parity\starrender" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\sky\**" LinkBase="Parity\sky" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

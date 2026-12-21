@@ -1,0 +1,15 @@
+[
+  "time",
+  "positions",
+  "misc",
+  "catalog",
+  "finder",
+  "pointing-empty",
+  "pointing-one-sync",
+  "pointing-two-syncs",
+  "pointing-too-close",
+  "pointing-not-level",
+  "pointing-alt-not-level",
+  "pointing-ten-syncs",
+  "state"
+]

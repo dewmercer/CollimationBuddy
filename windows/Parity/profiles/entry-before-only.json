@@ -1,0 +1,16 @@
+{
+  "entry" : {
+    "before" : {
+      "error" : 0.095000000000000001,
+      "mode" : "coarse",
+      "seeing" : "fair"
+    },
+    "hasAfterPicture" : false,
+    "hasBeforePicture" : false,
+    "id" : "AAAAAAAA-0000-0000-0000-000000000001",
+    "profileID" : "11111111-2222-3333-4444-555555555555",
+    "started" : 800000000.25
+  },
+  "id" : "entry-before-only",
+  "kind" : "entry"
+}
