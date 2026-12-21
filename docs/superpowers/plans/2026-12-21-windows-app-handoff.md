@@ -14,10 +14,14 @@ Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows
 - Plan 3 (PR #5): the AUX mount: packets and parser, `IMountController`, `SimulatedMount`, `AuxMount` (TCP), `MountCoordinator`. 785 tests.
 - Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
 
-## What is next
-Plan 4 is split in two. Write a proper plan for each (superpowers:writing-plans) before executing.
+- Plan 4a (branch `feature/windows-viewmodels`): `CollimationBuddy.ViewModels`, everything short of drawing. See `2026-12-21-windows-viewmodels.md`.
 
-### Plan 4a: `CollimationBuddy.ViewModels` (do this first)
+## What is next
+Plan 4 is split in two; 4a is done and 4b is next. Write a proper plan for each (superpowers:writing-plans) before executing.
+
+### Plan 4a: `CollimationBuddy.ViewModels` (done)
+Voice commands and spoken guidance were left out by decision; see Later. The outline below is the original one.
+
 Platform-free net8.0, xUnit, no UI. A port of the Swift `LocalSession` and `ControlSurface` logic.
 - A session object that runs frame source, analyser, guidance, focus, seeing, exposure assistant, recording and history.
 - Mount panel state over `MountCoordinator`, with the Wi-Fi-bound connector and the "iPhone" connect-timeout wording fixed.
@@ -42,7 +46,17 @@ Review focus:
 - The `CollimationUI` views, about 3,600 Swift lines in `Packages/CollimationKit/Sources/CollimationUI`: live image with overlays, guidance, focus meter, mount, camera, settings, history and Help.
 - Unpackaged, shipped as a portable zip. CI builds the app and runs the view-model tests; no screenshot tests.
 
+What 4a leaves for 4b:
+- Implement `IFeedback` (sounds), `IJpegEncoder` and `ILocationProvider`, and give `SessionServices` the folders, the version and `CreateCamera`. Until Plan 5, `CreateCamera` can give a source that fails with `CameraMissingException`, with `SimulatedByDefault` on.
+- Create the `UiContext` on the UI thread, then `ScopeSession.CreateAsync`, then `Activate` when the window shows.
+- On window close: cancel the close, await `ShutdownAsync` (at most 5 seconds), then close. Do the same on session end.
+- Panels raise `PropertyChanged` with an empty name, which means "read everything again". Two-way bindings can write straight to their properties.
+- Arrow buttons call `BeginJog` on press and `EndJog` on release, on lost pointer capture and when the window is deactivated.
+- Still to port: overlay drawing, star inset, sparkline and night tint. Help text uses `**bold**` as its only markup.
+- The Wi-Fi binding (`WifiConnector`) has not been tried with a real SkyPortal.
+
 ### Later
+- Voice commands and spoken guidance (`GuidanceAnnouncer` and `VoiceCommandGate` are already in Core).
 - Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (P/Invoke into `ASICamera2.dll`).
 - Order of work from the spec: simulated session with the UI, then the mount (done), then UVC, then ZWO. Each is its own feature branch.
 
@@ -52,7 +66,7 @@ Review focus:
 - The Wi-Fi network check (`requireWiFi` in Swift) is not ported. `AuxMount` takes a `connector` function; the app must supply one that binds the socket to the Wi-Fi interface, because SkyPortal is a Wi-Fi access point without internet.
 - Swift `AsyncStream` became a bounded drop-oldest `MountEventStream<T>`. The controller's `Log` and `ConnectionLost` streams have one consumer: the coordinator. The UI reads `MountCoordinator.Log`.
 - `MountCoordinator.Tuning` is `TuningOptions` in C# (a name clash with the property).
-- Plan 4 must fix the connect-timeout text, which still says "iPhone" (copied from Swift), and call `Stop` and `DisconnectAsync` on window close and app exit: the coordinator cannot stop a running AUX move once the link is gone.
+- The connect-timeout text says "this PC" (fixed in 4a). The app must call `Stop` and `DisconnectAsync` on window close and app exit: the coordinator cannot stop a running AUX move once the link is gone.
 - `OnChange` fires once per log line, so the view models must coalesce UI updates.
 
 ## Known Swift bug, ported as is
@@ -63,7 +77,7 @@ Issue #6: `AUXMount`'s single stale-reply slot is set by every timeout and clear
 - A failed pulse move is followed by a stop-all.
 - A connection loss that arrives while connecting is replayed after the connect succeeds.
 - Cancellation is honoured where Swift ignores it. A cancelled event-stream reader leaves the stream open for the next reader.
-- Kept Swift quirks: a version timeout during connect leaves the socket open (the coordinator always disconnects), and the "iPhone" text.
+- Kept Swift quirks: a version timeout during connect leaves the socket open (the coordinator always disconnects).
 
 ## Deferred minors (not blockers)
 - `AuxMount`: stale key set for a write that never reached the wire; `Connection.Cancel` is not disposed; DNS-name hosts untested.
