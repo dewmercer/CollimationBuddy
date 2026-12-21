@@ -37,6 +37,7 @@
     <None Include="..\Parity\starrender\**" LinkBase="Parity\starrender" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\sky\**" LinkBase="Parity\sky" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\aux\**" LinkBase="Parity\aux" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\sim\**" LinkBase="Parity\sim" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

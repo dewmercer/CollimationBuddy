@@ -1,0 +1,148 @@
+{
+  "id" : "negative-wrap",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "AZ − rate 9"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 9
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.9972222222222222,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 0.25
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "AZ stop"
+      ],
+      "positions" : [
+        0.9972222222222222,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 845.7233587073176,
+      "starY" : 307.81812899310177,
+      "step" : {
+        "axis" : "azimuth",
+        "op" : "stop"
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "ALT − rate 8"
+      ],
+      "positions" : [
+        0.9972222222222222,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 845.7233587073176,
+      "starY" : 307.81812899310177,
+      "step" : {
+        "axis" : "altitude",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 8
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.9972222222222222,
+        0.9611111111111111
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 845.7233587073176,
+      "starY" : 307.81812899310177,
+      "step" : {
+        "op" : "advance",
+        "value" : 7
+      }
+    },
+    {
+      "calls" : 2,
+      "log" : [
+        "Stop all"
+      ],
+      "positions" : [
+        0.9972222222222222,
+        0.9611111111111111
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 6170.713456640129,
+      "starY" : -11111.659987668689,
+      "step" : {
+        "op" : "stopAll"
+      }
+    }
+  ]
+}

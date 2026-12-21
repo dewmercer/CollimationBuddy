@@ -1,0 +1,262 @@
+{
+  "id" : "mixed",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "AZ + rate 6"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : 1,
+        "op" : "move",
+        "rate" : 6
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.0004166666666666667,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 0.5
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "ALT − rate 7"
+      ],
+      "positions" : [
+        0.0004166666666666667,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -126.85850380609764,
+      "starY" : -46.172719348965266,
+      "step" : {
+        "axis" : "altitude",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 7
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.0010416666666666667,
+        0.9989583333333333
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -126.85850380609764,
+      "starY" : -46.172719348965266,
+      "step" : {
+        "op" : "advance",
+        "value" : 0.75
+      }
+    },
+    {
+      "calls" : 2,
+      "log" : [
+        "AZ goto 0.1000"
+      ],
+      "positions" : [
+        0.0010416666666666667,
+        0.9989583333333333
+      ],
+      "slewDone" : [
+        false,
+        true
+      ],
+      "starX" : -174.5125961777581,
+      "starY" : -421.31067649728254,
+      "step" : {
+        "axis" : "azimuth",
+        "op" : "goto",
+        "position" : 0.1
+      }
+    },
+    {
+      "calls" : 2,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.012152777777777778,
+        0.9975694444444444
+      ],
+      "slewDone" : [
+        false,
+        true
+      ],
+      "starX" : -174.5125961777581,
+      "starY" : -421.31067649728254,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 3,
+      "log" : [
+        "AZ − rate 2"
+      ],
+      "positions" : [
+        0.012152777777777778,
+        0.9975694444444444
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -3367.227813223714,
+      "starY" : -2060.4216966361823,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 2
+      }
+    },
+    {
+      "calls" : 3,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.012013888888888888,
+        0.9934027777777777
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -3367.227813223714,
+      "starY" : -2060.4216966361823,
+      "step" : {
+        "op" : "advance",
+        "value" : 3
+      }
+    },
+    {
+      "calls" : 4,
+      "log" : [
+        "ALT stop"
+      ],
+      "positions" : [
+        0.012013888888888888,
+        0.9934027777777777
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -2754.4069919384037,
+      "starY" : -3268.5463026860048,
+      "step" : {
+        "axis" : "altitude",
+        "op" : "stop"
+      }
+    },
+    {
+      "calls" : 4,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.01200925925925926,
+        0.9934027777777777
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -2754.4069919384037,
+      "starY" : -3268.5463026860048,
+      "step" : {
+        "op" : "advance",
+        "value" : 0.1
+      }
+    },
+    {
+      "calls" : 5,
+      "log" : [
+        "Stop all"
+      ],
+      "positions" : [
+        0.01200925925925926,
+        0.9934027777777777
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -2752.997453007225,
+      "starY" : -3268.033272471016,
+      "step" : {
+        "op" : "stopAll"
+      }
+    },
+    {
+      "calls" : 5,
+      "log" : [
+        "Simulated mount disconnected"
+      ],
+      "starX" : -2752.997453007225,
+      "starY" : -3268.033272471016,
+      "step" : {
+        "op" : "disconnect"
+      }
+    }
+  ]
+}
