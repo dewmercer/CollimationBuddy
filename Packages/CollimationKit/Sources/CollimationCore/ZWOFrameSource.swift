@@ -220,7 +220,7 @@ private final class AsyncSerialLock: Sendable {
     }
 }
 
-fileprivate struct ZWOExposure: Equatable, Sendable {
+private struct ZWOExposure: Equatable, Sendable {
     var seconds: Double
     var gain: Int
 }

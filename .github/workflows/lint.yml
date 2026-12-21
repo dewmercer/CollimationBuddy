@@ -1,8 +1,9 @@
 # .github/workflows/lint.yml
 #
 # Purpose:
-#   Static checks that need no Apple toolchain: a syntax check and ShellCheck on every shell
-#   script and git hook. Runs on Linux, where runners are free and start at once.
+#   Static checks. Shell: a syntax check and ShellCheck on every shell script and git hook,
+#   run on Linux where runners are free and start at once. Swift: SwiftLint with the rules in
+#   .swiftlint.yml; errors fail the job, warnings are listed in the log only.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -39,3 +40,17 @@ jobs:
       - name: ShellCheck
         # ShellCheck is preinstalled on GitHub's Ubuntu runners.
         run: shellcheck --severity=warning .githooks/* .github/scripts/*.sh Tools/*.sh
+
+  swiftlint:
+    name: SwiftLint
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install SwiftLint
+        # Already on most macOS runner images; installed when missing.
+        run: command -v swiftlint >/dev/null || brew install swiftlint
+      - name: Lint
+        run: swiftlint lint --reporter github-actions-logging

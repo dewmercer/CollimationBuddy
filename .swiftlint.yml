@@ -1,0 +1,55 @@
+# .swiftlint.yml
+#
+# Purpose:
+#   SwiftLint configuration. Tuned to the existing code: short mathematical names (x, dx, fwhm)
+#   are normal in the optics and mount code, and long lines are used for readable tables, so
+#   the rules that fight that style are relaxed. The rest of SwiftLint's default rules apply.
+#   Run with: swiftlint lint   (CI fails on errors; warnings are listed but do not fail the build).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+# Folders that are not linted: vendored SDKs and build output.
+excluded:
+  - Vendor
+  - build
+  - .build
+  - Packages/CollimationKit/.build
+
+# Rules switched off, with the reason.
+disabled_rules:
+  - identifier_name        # Short names such as x, dx and fwhm are the convention in the math code.
+  - type_name              # Names such as AUXMount and HID-style acronyms are deliberate.
+  - todo                   # TODO comments are tracked in the feature backlog.
+  - trailing_comma         # The code uses trailing commas in multi-line literals, for cleaner diffs.
+  - shorthand_operator     # 'x = x * k' is kept where it reads like the formula it implements.
+  - large_tuple            # Small tuples are used for geometry and RGB values in tests and tools.
+  - force_try              # The remaining 'try!' calls are on constants that cannot fail (a fixed-size nonce, a literal regex).
+
+# Longest line, in characters. Warning at 200, error at 700 (the Help text is long prose strings).
+line_length:
+  warning: 200
+  error: 700
+  ignores_comments: true
+  ignores_urls: true
+
+# Largest function body, in lines. Warning at 80, error at 200.
+function_body_length:
+  warning: 80
+  error: 200
+
+# Largest type body, in lines. Warning at 400, error at 800.
+type_body_length:
+  warning: 400
+  error: 800
+
+# Largest file, in lines. Warning at 800, error at 1500.
+file_length:
+  warning: 800
+  error: 1500
+  ignore_comment_only_lines: true
+
+# Cyclomatic complexity limits. Warning at 15, error at 50.
+cyclomatic_complexity:
+  warning: 15
+  error: 50

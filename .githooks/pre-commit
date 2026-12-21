@@ -6,7 +6,8 @@
 #     - signing material or secrets (private keys, App Store Connect API keys, certificates,
 #       provisioning profiles, tokens);
 #     - a file larger than MAX_BYTES, apart from the vendored dylibs under Vendor/;
-#     - leftover merge-conflict markers or whitespace errors (git diff --check), outside Vendor/.
+#     - leftover merge-conflict markers or whitespace errors (git diff --check), outside Vendor/;
+#     - SwiftLint errors in the staged Swift files (only when swiftlint is installed).
 #   It also reminds you to run xcodegen when project.yml changed but the Xcode project did not.
 #   Enable once per clone with: git config core.hooksPath .githooks
 #   Bypass in an emergency with: git commit --no-verify
@@ -56,6 +57,18 @@ done <<< "$staged"
 if ! git diff --cached --check -- . ':(exclude)Vendor' >&2; then
     echo "pre-commit: fix the conflict markers or whitespace errors above." >&2
     failed=1
+fi
+
+# 4b. SwiftLint on the staged Swift files, when SwiftLint is installed (CI runs it regardless).
+#     Only errors stop the commit; warnings are printed.
+if command -v swiftlint >/dev/null 2>&1; then
+    swift_files=$(grep -E '\.swift$' <<< "$staged" | grep -v '^Vendor/' || true)
+    if [ -n "$swift_files" ]; then
+        if ! echo "$swift_files" | tr '\n' '\0' | xargs -0 swiftlint lint --quiet >&2; then
+            echo "pre-commit: fix the SwiftLint errors above." >&2
+            failed=1
+        fi
+    fi
 fi
 
 # 5. Reminder only: project.yml is the source of truth for the Xcode project.

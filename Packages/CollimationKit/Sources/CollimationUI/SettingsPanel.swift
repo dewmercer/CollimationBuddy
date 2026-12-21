@@ -58,9 +58,9 @@ public struct ImageOrientationOption: Equatable {
 }
 
 extension EnvironmentValues {
-    @Entry public var changeRole: ChangeRoleAction? = nil
-    @Entry public var remoteHostOptions: RemoteHostOptions? = nil
-    @Entry public var imageOrientation: ImageOrientationOption? = nil
+    @Entry public var changeRole: ChangeRoleAction?
+    @Entry public var remoteHostOptions: RemoteHostOptions?
+    @Entry public var imageOrientation: ImageOrientationOption?
 }
 
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
