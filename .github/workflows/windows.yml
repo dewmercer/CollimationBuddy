@@ -36,10 +36,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: compnerd/gha-setup-swift@9ff1ee4c44888c5817fc14d1b257ac8cabb4935f # v0.5.1
-        with:
-          swift-version: swift-6.1.2-release
-          swift-build: 6.1.2-RELEASE
+      # Installed with winget rather than a third-party action: the repository only allows
+      # actions pinned to a commit SHA, and the usual Swift setup action pulls in unpinned ones.
+      - name: Install Swift
+        shell: pwsh
+        run: |
+          winget install --id Swift.Toolchain --silent --accept-package-agreements --accept-source-agreements
+          # The installer puts Swift on the machine PATH; later steps need it in this job's PATH.
+          $machine = [Environment]::GetEnvironmentVariable("Path", "Machine")
+          $env:Path = $machine
+          Add-Content -Path $env:GITHUB_PATH -Value ($machine -split ";" | Where-Object { $_ -match "Swift" })
+          swift --version
       - name: Build CollimationCore
+        shell: pwsh
         working-directory: Packages/CollimationKit
         run: swift build --target CollimationCore
