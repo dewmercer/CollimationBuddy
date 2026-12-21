@@ -1,0 +1,18 @@
+{
+  "id" : "gradient-png",
+  "images" : [
+    {
+      "file" : "gradient-256x4.png",
+      "formula" : "x",
+      "height" : 4,
+      "width" : 256
+    },
+    {
+      "file" : "odd-7x5.png",
+      "formula" : "(x*37+y*91)%256",
+      "height" : 5,
+      "width" : 7
+    }
+  ],
+  "kind" : "png"
+}

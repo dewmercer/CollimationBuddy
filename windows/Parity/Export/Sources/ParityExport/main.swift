@@ -1023,6 +1023,171 @@ func exportProfiles(to root: URL) throws {
     print("profiles: \(index.count) cases")
 }
 
+// MARK: - Recording
+
+/// Renders one coarse frame for the recording fixtures.
+/// - Parameters:
+///   - shadow: Offset of the secondary shadow, pixels.
+///   - seed: Noise seed.
+/// - Returns: A 120x90 defocused star frame.
+func recordingCoarse(shadow: Point2, seed: UInt64) -> LumaImage {
+    var s = StarRenderer.Defocused()
+    s.width = 120
+    s.height = 90
+    s.center = Point2(59.5, 44.5)
+    s.outerRadius = 30
+    s.innerRadius = 11
+    s.shadowOffset = shadow
+    s.seed = seed
+    return StarRenderer.render(s)
+}
+
+/// Renders the near-focus frame for the recording fixtures.
+/// - Returns: A 120x90 near-focus star frame with an asymmetric ring.
+func recordingFine() -> LumaImage {
+    var s = StarRenderer.NearFocus()
+    s.width = 120
+    s.height = 90
+    s.center = Point2(59.5, 44.5)
+    s.ringRadii = [6, 9, 12]
+    s.asymmetry = 0.3
+    s.asymmetryAngle = 0.8
+    return StarRenderer.render(s)
+}
+
+/// One frame of a recording fixture: what the app saw (the image), what it had measured (the result it recorded) and when.
+struct RecordingFixtureFrame {
+    /// The frame.
+    let image: LumaImage
+    /// The mode the app analysed it in.
+    let mode: AnalysisMode
+    /// Seconds since the recording started.
+    let time: Double
+    /// The image the app's recorded result was computed from (differs from `image` to give a nonzero change).
+    let recordedFrom: LumaImage
+}
+
+/// The recording fixtures: id and frames. `three-frames` mixes both modes and records a result that differs from the
+/// re-analysis; `collimated-run` is twelve well-collimated frames half a second apart, long enough to show Collimated.
+/// - Returns: The cases in a fixed order.
+func recordingFixtures() -> [(id: String, frames: [RecordingFixtureFrame])] {
+    func same(_ image: LumaImage, _ mode: AnalysisMode, _ time: Double) -> RecordingFixtureFrame {
+        RecordingFixtureFrame(image: image, mode: mode, time: time, recordedFrom: image)
+    }
+    let two = recordingCoarse(shadow: Point2(1, 1), seed: 2)
+    let three: [RecordingFixtureFrame] = [
+        same(recordingCoarse(shadow: Point2(3, 0), seed: 1), .coarse, 0),
+        RecordingFixtureFrame(image: two, mode: .coarse, time: 0.5, recordedFrom: recordingCoarse(shadow: Point2(2, 1), seed: 2)),
+        same(recordingFine(), .fine, 1.25)
+    ]
+    let run = (0..<12).map { same(recordingCoarse(shadow: Point2(0.4, 0), seed: UInt64($0 + 1)), .coarse, Double($0) * 0.5) }
+    return [("three-frames", three), ("collimated-run", run)]
+}
+
+/// Writes a recording folder the way the Swift FrameRecorder does (same encoders, file names and settings), but with
+/// fixed times so the output is the same on every run (the recorder stamps frames with the wall clock).
+/// - Parameters:
+///   - frames: The frames to write.
+///   - folder: The folder to create (removed first).
+/// - Throws: File system or encoding errors.
+func writeRecordingFolder(_ frames: [RecordingFixtureFrame], to folder: URL) throws {
+    try? FileManager.default.removeItem(at: folder)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let infoEncoder = JSONEncoder()
+    infoEncoder.dateEncodingStrategy = .iso8601
+    infoEncoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let info = RecordingInfo(appVersion: "1.2.3", device: "iPhone Test", observingMode: .night, usesSimulatedStar: true,
+                             started: Date(timeIntervalSinceReferenceDate: 800_000_000))
+    try infoEncoder.encode(info).write(to: folder.appendingPathComponent(FrameRecording.infoFile))
+    let lineEncoder = JSONEncoder()
+    lineEncoder.outputFormatting = .sortedKeys
+    var lines = Data()
+    for (i, f) in frames.enumerated() {
+        var settings = CameraSettings()
+        settings.zoom = 1 + Double(i) / 4
+        settings.exposureDuration = 0.02
+        let record = RecordedFrame(index: i + 1, time: f.time, file: String(format: "frame-%05d.png", i + 1), analysisMode: f.mode,
+                                   cameraSettings: settings, result: RingAnalyzer.analyze(f.recordedFrom, mode: f.mode))
+        guard let png = FrameRecording.encodePNG(f.image) else { throw CocoaError(.fileWriteUnknown) }
+        try png.write(to: folder.appendingPathComponent(record.file))
+        lines.append(try lineEncoder.encode(record))
+        lines.append(0x0A)
+    }
+    try lines.write(to: folder.appendingPathComponent(FrameRecording.framesFile))
+}
+
+/// The numbers of a report as JSON-ready values, for the tolerance-based comparison.
+/// - Parameter report: The report.
+/// - Returns: A dictionary with `frames` and `summaries`; nil values are omitted.
+func reportJSON(_ report: RecordingReport) -> [String: Any] {
+    func clean(_ pairs: [(String, Any?)]) -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: pairs.compactMap { k, v in v.map { (k, $0) } })
+    }
+    let frames = report.frames.map { f in
+        clean([("index", f.index), ("time", f.time), ("mode", f.mode.rawValue), ("quality", f.quality.rawValue),
+               ("error", f.error), ("recordedError", f.recordedError), ("smoothedError", f.smoothedError)])
+    }
+    let summaries = report.summaries.map { s in
+        clean([("mode", s.mode.rawValue), ("frames", s.frames), ("usable", s.usable), ("qualityCounts", s.qualityCounts),
+               ("median", s.median), ("p10", s.p10), ("p90", s.p90), ("spread", s.spread),
+               ("underThreshold", Dictionary(uniqueKeysWithValues: s.underThreshold.map { ($0.key.rawValue, $0.value) })),
+               ("wouldDeclareCollimated", Dictionary(uniqueKeysWithValues: s.wouldDeclareCollimated.map { ($0.key.rawValue, $0.value) })),
+               ("maxChangeFromRecorded", s.maxChangeFromRecorded)])
+    }
+    return ["frames": frames, "summaries": summaries]
+}
+
+/// Writes windows/Parity/recording/: `index.json` listing the cases, and for each case `<id>/folder/` (a recording folder
+/// written with the Swift encoders), `<id>/expected/` (the report text with and without per-frame lines, the report numbers,
+/// and the pixels Swift decoded from each PNG as PGM). The `gradient-png` case holds PNGs written by Swift's ImageIO encoder
+/// whose pixels the C# test regenerates from the formulas in its `case.json`.
+/// - Parameter root: Output directory (windows/Parity).
+/// - Throws: File system or encoding errors.
+func exportRecording(to root: URL) throws {
+    let dir = root.appendingPathComponent("recording")
+    try? FileManager.default.removeItem(at: dir)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    var index: [String] = []
+    for (id, frames) in recordingFixtures() {
+        let caseDir = dir.appendingPathComponent(id)
+        let folder = caseDir.appendingPathComponent("folder")
+        let expected = caseDir.appendingPathComponent("expected")
+        try writeRecordingFolder(frames, to: folder)
+        try FileManager.default.createDirectory(at: expected, withIntermediateDirectories: true)
+        let (info, loaded) = try FrameRecording.load(folder)
+        guard info != nil, loaded.count == frames.count else { throw CocoaError(.fileReadCorruptFile) }
+        let report = RecordingReport.make(loaded)
+        try Data(report.text(perFrame: false).utf8).write(to: expected.appendingPathComponent("report.txt"))
+        try Data(report.text(perFrame: true).utf8).write(to: expected.appendingPathComponent("report-frames.txt"))
+        try canonicalJSON(JSONSerialization.data(withJSONObject: reportJSON(report))).write(to: expected.appendingPathComponent("report.json"))
+        for (record, image) in loaded {
+            try pgm(image).write(to: expected.appendingPathComponent(record.file.replacingOccurrences(of: ".png", with: ".pgm")))
+        }
+        try canonicalJSON(JSONSerialization.data(withJSONObject: ["kind": "recording", "id": id, "frames": frames.count] as [String: Any]))
+            .write(to: caseDir.appendingPathComponent("case.json"))
+        index.append(id)
+    }
+
+    // PNGs written by ImageIO.
+    let pngDir = dir.appendingPathComponent("gradient-png")
+    try FileManager.default.createDirectory(at: pngDir, withIntermediateDirectories: true)
+    let gradient = LumaImage(width: 256, height: 4, pixels: (0..<4).flatMap { _ in (0..<256).map { UInt8($0) } })
+    let odd = LumaImage(width: 7, height: 5, pixels: (0..<5).flatMap { y in (0..<7).map { x in UInt8((x * 37 + y * 91) % 256) } })
+    guard let g = FrameRecording.encodePNG(gradient), let o = FrameRecording.encodePNG(odd) else { throw CocoaError(.fileWriteUnknown) }
+    try g.write(to: pngDir.appendingPathComponent("gradient-256x4.png"))
+    try o.write(to: pngDir.appendingPathComponent("odd-7x5.png"))
+    try canonicalJSON(JSONSerialization.data(withJSONObject: [
+        "kind": "png", "id": "gradient-png",
+        "images": [
+            ["file": "gradient-256x4.png", "width": 256, "height": 4, "formula": "x"],
+            ["file": "odd-7x5.png", "width": 7, "height": 5, "formula": "(x*37+y*91)%256"]
+        ] as [[String: Any]]
+    ] as [String: Any])).write(to: pngDir.appendingPathComponent("case.json"))
+    index.append("gradient-png")
+    try canonicalJSON(JSONEncoder().encode(index)).write(to: dir.appendingPathComponent("index.json"))
+    print("recording: \(index.count) cases")
+}
+
 /// Writes every fixture under the given directory.
 /// - Parameter root: Output directory (windows/Parity).
 /// - Throws: File system or encoding errors.
@@ -1032,6 +1197,7 @@ func export(to root: URL) throws {
     try exportGuidance(to: root)
     try exportOrientation(to: root)
     try exportProfiles(to: root)
+    try exportRecording(to: root)
 }
 
 let args = CommandLine.arguments

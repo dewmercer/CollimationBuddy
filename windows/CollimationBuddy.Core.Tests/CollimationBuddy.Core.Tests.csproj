@@ -33,6 +33,7 @@
     <None Include="..\Parity\guidance\**" LinkBase="Parity\guidance" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\orientation\**" LinkBase="Parity\orientation" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Parity\profiles\**" LinkBase="Parity\profiles" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Parity\recording\**" LinkBase="Parity\recording" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

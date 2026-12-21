@@ -1,0 +1,11 @@
+# windows/.gitattributes
+#
+# Purpose:
+#   The expected report texts of the recording parity fixtures are compared byte for byte with the
+#   C# report, so git must neither convert their line endings nor flag their trailing spaces
+#   (a frame line with no flags ends in two spaces, as Swift writes it).
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
+Parity/recording/**/report*.txt -text -whitespace
