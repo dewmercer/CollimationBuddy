@@ -69,8 +69,8 @@ What 4a leaves for 4b:
 - The connect-timeout text says "this PC" (fixed in 4a). The app must call `Stop` and `DisconnectAsync` on window close and app exit: the coordinator cannot stop a running AUX move once the link is gone.
 - `OnChange` fires once per log line, so the view models must coalesce UI updates.
 
-## Known Swift bug, ported as is
-Issue #6: `AUXMount`'s single stale-reply slot is set by every timeout and cleared only by a matching reply, so after one silent spell every later request with the same motor and command times out until a reconnect. Fix it in Swift and C# together; `AuxMountTests.StaleKeyKeepsDroppingSameKeyRepliesUntilReconnect` pins it and must change with the fix. The fix needs the Mac (Swift tests and fixture regeneration).
+## Fixed Swift bug (issue #6)
+`AUXMount`'s stale-reply slot used to be re-armed by every timeout, so after one silent spell every later request with the same motor and command timed out until a reconnect. Fixed in Swift and C# together: a request whose wait already dropped a late reply as stale no longer re-arms the marker, so a mount that goes quiet and comes back loses at most one reply. Pinned by `AUXMountTests.recoversAfterTheMountGoesQuietAndComesBack` and `AuxMountTests.RecoversAfterTheMountGoesQuietAndComesBack`.
 
 ## Deviations from Swift worth knowing (all in the PR #5 description)
 - Non-finite slew targets, NaN or negative pulse times and non-finite or zero-size star fixes are refused.

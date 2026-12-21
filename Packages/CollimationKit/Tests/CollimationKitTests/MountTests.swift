@@ -80,6 +80,13 @@ final class FakeSkyPortal: @unchecked Sendable {
     private let queue = DispatchQueue(label: "FakeSkyPortal")
     private var received: [AUXPacket] = []
     private let lock = NSLock()
+    private var isSilent = false
+
+    /// While set, the fake neither echoes nor answers: a mount that has gone quiet.
+    var silent: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return isSilent }
+        set { lock.lock(); defer { lock.unlock() }; isSilent = newValue }
+    }
 
     var packets: [AUXPacket] {
         lock.lock()
@@ -119,7 +126,9 @@ final class FakeSkyPortal: @unchecked Sendable {
                 for p in parser.parser.feed(data) {
                     self.lock.lock()
                     self.received.append(p)
+                    let quiet = self.isSilent
                     self.lock.unlock()
+                    if quiet { continue }
                     var reply = AUXPacket(source: p.destination, destination: p.source, command: p.command)
                     switch AUXCommand(rawValue: p.command) {
                     case .getVersion: reply.data = [7, 11, 0x13, 0x88]
@@ -152,6 +161,28 @@ final class FakeSkyPortal: @unchecked Sendable {
         let sent = fake.packets.map(\.summary)
         #expect(sent.contains("APP→ALT MOVE_NEG [05]"))
         #expect(sent.contains("APP→ALT MOVE_POS [00]"))
+    }
+
+    /// A mount that goes quiet and comes back must not poison the request key: after one request
+    /// swallowed as stale, later requests with the same source and command succeed again.
+    @Test func recoversAfterTheMountGoesQuietAndComesBack() async throws {
+        let fake = try FakeSkyPortal()
+        let port = try await fake.start()
+        defer { fake.listener.cancel() }
+        let mount = AUXMount(host: "127.0.0.1", port: port, requireWiFi: false)
+        _ = try await mount.connect()
+        let version = AUXPacket(source: AUXDevice.app.rawValue, destination: AUXDevice.azimuthMotor.rawValue,
+                                command: AUXCommand.getVersion.rawValue)
+
+        fake.silent = true
+        await #expect(throws: MountError.self) { _ = try await mount.request(version, timeout: 0.2) }
+        fake.silent = false
+        // The first request after the quiet spell may lose its reply to the stale marker...
+        _ = try? await mount.request(version, timeout: 0.3)
+        // ...but the marker is not re-armed, so the next one is answered.
+        let reply = try await mount.request(version, timeout: 2)
+        #expect(reply.command == AUXCommand.getVersion.rawValue)
+        await mount.disconnect()
     }
 
     @Test func connectFailsWhenNothingListens() async {
