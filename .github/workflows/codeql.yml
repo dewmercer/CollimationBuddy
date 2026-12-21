@@ -2,9 +2,10 @@
 #
 # Purpose:
 #   CodeQL code scanning. Analyses the Swift code (by building both apps, so CodeQL sees every
-#   compiled file) and the GitHub Actions workflows. Results appear under Security > Code
-#   scanning. Runs on pushes to main, pull requests and once a week, so new CodeQL queries
-#   are applied to code that has not changed.
+#   compiled file), the C# code in windows/ (without building it, so it runs on Linux) and the
+#   GitHub Actions workflows. Results appear under Security > Code scanning. Runs on pushes to
+#   main, pull requests and once a week, so new CodeQL queries are applied to code that has
+#   not changed.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -45,6 +46,9 @@ jobs:
           - language: swift
             build-mode: manual
             runner: macos-latest
+          - language: csharp
+            build-mode: none
+            runner: ubuntu-latest
           - language: actions
             build-mode: none
             runner: ubuntu-latest
