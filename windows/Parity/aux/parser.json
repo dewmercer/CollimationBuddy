@@ -1,0 +1,1323 @@
+{
+  "kind" : "parser",
+  "runs" : [
+    {
+      "chunks" : [
+        [
+          0,
+          59,
+          59
+        ],
+        [
+          3,
+          32,
+          16
+        ],
+        [
+          1,
+          51,
+          59
+        ],
+        [
+          7,
+          16,
+          32
+        ],
+        [
+          254,
+          7,
+          11
+        ],
+        [
+          19,
+          136,
+          30
+        ],
+        [
+          85,
+          59,
+          4
+        ],
+        [
+          32,
+          17,
+          37
+        ],
+        [
+          9,
+          157
+        ]
+      ],
+      "name" : "swift-test-stream-by-3",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        },
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          0,
+          59,
+          59,
+          3,
+          32,
+          16,
+          1,
+          51,
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11,
+          19,
+          136,
+          30,
+          85,
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "swift-test-stream-whole",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        },
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          0
+        ],
+        [
+          59
+        ],
+        [
+          59
+        ],
+        [
+          3
+        ],
+        [
+          32
+        ],
+        [
+          16
+        ],
+        [
+          1
+        ],
+        [
+          51
+        ],
+        [
+          59
+        ],
+        [
+          7
+        ],
+        [
+          16
+        ],
+        [
+          32
+        ],
+        [
+          254
+        ],
+        [
+          7
+        ],
+        [
+          11
+        ],
+        [
+          19
+        ],
+        [
+          136
+        ],
+        [
+          30
+        ],
+        [
+          85
+        ],
+        [
+          59
+        ],
+        [
+          4
+        ],
+        [
+          32
+        ],
+        [
+          17
+        ],
+        [
+          37
+        ],
+        [
+          9
+        ],
+        [
+          157
+        ]
+      ],
+      "name" : "swift-test-stream-by-1",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        },
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+
+        ]
+      ],
+      "name" : "empty",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+
+      ],
+      "name" : "no-chunks",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          0,
+          1,
+          2,
+          255,
+          85
+        ]
+      ],
+      "name" : "garbage-only",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59
+        ]
+      ],
+      "name" : "lone-preamble",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          59,
+          59,
+          59
+        ]
+      ],
+      "name" : "repeated-preamble",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11
+        ]
+      ],
+      "name" : "half-packet",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          7,
+          16,
+          32
+        ],
+        [
+          254,
+          7,
+          11,
+          19,
+          136,
+          30
+        ]
+      ],
+      "name" : "half-packet-completed",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          0,
+          0,
+          0
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "length-0",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          255,
+          32,
+          16,
+          1
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "length-255",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          2,
+          32,
+          16
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "length-2",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          25,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "length-25",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          24,
+          1,
+          2,
+          3,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          125
+        ]
+      ],
+      "name" : "length-24-valid",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            24,
+            1,
+            2,
+            3,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            125
+          ],
+          "command" : 3,
+          "data" : [
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17,
+            17
+          ],
+          "destination" : 2,
+          "source" : 1,
+          "summary" : "MAIN→? 0x03 [11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11 11]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          3,
+          32,
+          16,
+          1,
+          51
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ]
+      ],
+      "name" : "wrong-checksum",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          16,
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157,
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11,
+          19,
+          136,
+          30
+        ]
+      ],
+      "name" : "stray-preamble-before-valid",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          24
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ],
+        [
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11,
+          19,
+          136,
+          30
+        ]
+      ],
+      "name" : "stray-preamble-stalls-then-skips",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          24,
+          1,
+          2
+        ]
+      ],
+      "name" : "stray-preamble-incomplete-waits",
+      "packets" : [
+
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11,
+          19,
+          136,
+          30,
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157,
+          59,
+          3,
+          32,
+          16,
+          1,
+          204
+        ]
+      ],
+      "name" : "back-to-back",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        },
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            3,
+            32,
+            16,
+            1,
+            204
+          ],
+          "command" : 1,
+          "data" : [
+
+          ],
+          "destination" : 16,
+          "source" : 32,
+          "summary" : "APP→AZM GET_POSITION"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157,
+          0,
+          59,
+          59,
+          59,
+          3,
+          32,
+          16,
+          1,
+          204,
+          59,
+          4,
+          59,
+          7,
+          16,
+          32,
+          254,
+          7,
+          11,
+          19,
+          136,
+          30
+        ]
+      ],
+      "name" : "interleaved-garbage",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            3,
+            32,
+            16,
+            1,
+            204
+          ],
+          "command" : 1,
+          "data" : [
+
+          ],
+          "destination" : 16,
+          "source" : 32,
+          "summary" : "APP→AZM GET_POSITION"
+        },
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          59
+        ],
+        [
+          59,
+          4
+        ],
+        [
+          32,
+          17
+        ],
+        [
+          37,
+          9
+        ],
+        [
+          157,
+          170
+        ],
+        [
+          59,
+          7
+        ],
+        [
+          16,
+          32
+        ],
+        [
+          254,
+          7
+        ],
+        [
+          11,
+          19
+        ],
+        [
+          136,
+          30
+        ],
+        [
+          59,
+          59
+        ],
+        [
+          3,
+          32
+        ],
+        [
+          16,
+          1
+        ],
+        [
+          204
+        ]
+      ],
+      "name" : "interleaved-split-by-2",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            7,
+            16,
+            32,
+            254,
+            7,
+            11,
+            19,
+            136,
+            30
+          ],
+          "command" : 254,
+          "data" : [
+            7,
+            11,
+            19,
+            136
+          ],
+          "destination" : 32,
+          "source" : 16,
+          "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+        },
+        {
+          "bytes" : [
+            59,
+            3,
+            32,
+            16,
+            1,
+            204
+          ],
+          "command" : 1,
+          "data" : [
+
+          ],
+          "destination" : 16,
+          "source" : 32,
+          "summary" : "APP→AZM GET_POSITION"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          6,
+          32,
+          16,
+          2,
+          59,
+          59,
+          59,
+          23
+        ]
+      ],
+      "name" : "embedded-preamble-in-data",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            6,
+            32,
+            16,
+            2,
+            59,
+            59,
+            59,
+            23
+          ],
+          "command" : 2,
+          "data" : [
+            59,
+            59,
+            59
+          ],
+          "destination" : 16,
+          "source" : 32,
+          "summary" : "APP→AZM GOTO_FAST [3B 3B 3B]"
+        }
+      ]
+    },
+    {
+      "chunks" : [
+        [
+          59,
+          7,
+          16,
+          32,
+          254,
+          7
+        ],
+        [
+          59,
+          4,
+          32,
+          17,
+          37,
+          9,
+          157
+        ],
+        [
+          59,
+          3,
+          32,
+          16,
+          1,
+          204
+        ]
+      ],
+      "name" : "truncated-then-new-packet",
+      "packets" : [
+        {
+          "bytes" : [
+            59,
+            4,
+            32,
+            17,
+            37,
+            9,
+            157
+          ],
+          "command" : 37,
+          "data" : [
+            9
+          ],
+          "destination" : 17,
+          "source" : 32,
+          "summary" : "APP→ALT MOVE_NEG [09]"
+        },
+        {
+          "bytes" : [
+            59,
+            3,
+            32,
+            16,
+            1,
+            204
+          ],
+          "command" : 1,
+          "data" : [
+
+          ],
+          "destination" : 16,
+          "source" : 32,
+          "summary" : "APP→AZM GET_POSITION"
+        }
+      ]
+    }
+  ]
+}

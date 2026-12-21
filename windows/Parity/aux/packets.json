@@ -1,0 +1,9985 @@
+{
+  "defaultHost" : "1.2.3.4",
+  "defaultPort" : 2000,
+  "devices" : [
+    {
+      "byte" : 0,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 1,
+      "name" : "MAIN",
+      "resolved" : 1
+    },
+    {
+      "byte" : 2,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 3,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 4,
+      "name" : "HC",
+      "resolved" : 4
+    },
+    {
+      "byte" : 5,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 6,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 7,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 8,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 9,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 10,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 11,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 12,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 13,
+      "name" : "NSHC",
+      "resolved" : 13
+    },
+    {
+      "byte" : 14,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 15,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 16,
+      "name" : "AZM",
+      "resolved" : 16
+    },
+    {
+      "byte" : 17,
+      "name" : "ALT",
+      "resolved" : 17
+    },
+    {
+      "byte" : 18,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 19,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 20,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 21,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 22,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 23,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 24,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 25,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 26,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 27,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 28,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 29,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 30,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 31,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 32,
+      "name" : "APP",
+      "resolved" : 32
+    },
+    {
+      "byte" : 33,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 34,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 35,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 36,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 37,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 38,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 39,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 40,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 41,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 42,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 43,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 44,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 45,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 46,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 47,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 48,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 49,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 50,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 51,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 52,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 53,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 54,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 55,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 56,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 57,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 58,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 59,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 60,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 61,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 62,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 63,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 64,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 65,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 66,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 67,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 68,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 69,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 70,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 71,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 72,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 73,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 74,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 75,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 76,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 77,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 78,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 79,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 80,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 81,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 82,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 83,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 84,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 85,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 86,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 87,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 88,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 89,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 90,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 91,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 92,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 93,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 94,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 95,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 96,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 97,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 98,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 99,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 100,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 101,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 102,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 103,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 104,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 105,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 106,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 107,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 108,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 109,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 110,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 111,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 112,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 113,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 114,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 115,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 116,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 117,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 118,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 119,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 120,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 121,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 122,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 123,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 124,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 125,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 126,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 127,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 128,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 129,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 130,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 131,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 132,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 133,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 134,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 135,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 136,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 137,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 138,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 139,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 140,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 141,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 142,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 143,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 144,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 145,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 146,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 147,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 148,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 149,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 150,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 151,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 152,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 153,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 154,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 155,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 156,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 157,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 158,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 159,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 160,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 161,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 162,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 163,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 164,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 165,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 166,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 167,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 168,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 169,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 170,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 171,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 172,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 173,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 174,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 175,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 176,
+      "name" : "GPS",
+      "resolved" : 176
+    },
+    {
+      "byte" : 177,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 178,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 179,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 180,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 181,
+      "name" : "WIFI",
+      "resolved" : 181
+    },
+    {
+      "byte" : 182,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 183,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 184,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 185,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 186,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 187,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 188,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 189,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 190,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 191,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 192,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 193,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 194,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 195,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 196,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 197,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 198,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 199,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 200,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 201,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 202,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 203,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 204,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 205,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 206,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 207,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 208,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 209,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 210,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 211,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 212,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 213,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 214,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 215,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 216,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 217,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 218,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 219,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 220,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 221,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 222,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 223,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 224,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 225,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 226,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 227,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 228,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 229,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 230,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 231,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 232,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 233,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 234,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 235,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 236,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 237,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 238,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 239,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 240,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 241,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 242,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 243,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 244,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 245,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 246,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 247,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 248,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 249,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 250,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 251,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 252,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 253,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 254,
+      "name" : "?",
+      "resolved" : 255
+    },
+    {
+      "byte" : 255,
+      "name" : "?",
+      "resolved" : 255
+    }
+  ],
+  "kind" : "packets",
+  "rows" : [
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        1,
+        219
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        1,
+        0,
+        218
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        1,
+        3,
+        215
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        1,
+        255,
+        128,
+        90
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        1,
+        1,
+        2,
+        3,
+        210
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        1,
+        59,
+        59,
+        59,
+        39
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        2,
+        218
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        2,
+        0,
+        217
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        2,
+        3,
+        214
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        2,
+        255,
+        128,
+        89
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        2,
+        1,
+        2,
+        3,
+        209
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        2,
+        59,
+        59,
+        59,
+        38
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        6,
+        214
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        6,
+        0,
+        213
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        6,
+        3,
+        210
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        6,
+        255,
+        128,
+        85
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        6,
+        1,
+        2,
+        3,
+        205
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        6,
+        59,
+        59,
+        59,
+        34
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        7,
+        213
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        7,
+        0,
+        212
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        7,
+        3,
+        209
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        7,
+        255,
+        128,
+        84
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        7,
+        1,
+        2,
+        3,
+        204
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        7,
+        59,
+        59,
+        59,
+        33
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        19,
+        201
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        19,
+        0,
+        200
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        19,
+        3,
+        197
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        19,
+        255,
+        128,
+        72
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        19,
+        1,
+        2,
+        3,
+        192
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        19,
+        59,
+        59,
+        59,
+        21
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        36,
+        184
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        36,
+        0,
+        183
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        36,
+        3,
+        180
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        36,
+        255,
+        128,
+        55
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        36,
+        1,
+        2,
+        3,
+        175
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        36,
+        59,
+        59,
+        59,
+        4
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        37,
+        183
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        37,
+        0,
+        182
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        37,
+        3,
+        179
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        37,
+        255,
+        128,
+        54
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        37,
+        1,
+        2,
+        3,
+        174
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        37,
+        59,
+        59,
+        59,
+        3
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        1,
+        254,
+        222
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        254,
+        0,
+        221
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        1,
+        254,
+        3,
+        218
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        1,
+        254,
+        255,
+        128,
+        93
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        254,
+        1,
+        2,
+        3,
+        213
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        1,
+        254,
+        59,
+        59,
+        59,
+        42
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 1,
+      "source" : 32,
+      "summary" : "APP→MAIN GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        1,
+        216
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        1,
+        0,
+        215
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        1,
+        3,
+        212
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        1,
+        255,
+        128,
+        87
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        1,
+        1,
+        2,
+        3,
+        207
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        1,
+        59,
+        59,
+        59,
+        36
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        2,
+        215
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        2,
+        0,
+        214
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        2,
+        3,
+        211
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        2,
+        255,
+        128,
+        86
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        2,
+        1,
+        2,
+        3,
+        206
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        2,
+        59,
+        59,
+        59,
+        35
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        6,
+        211
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        6,
+        0,
+        210
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        6,
+        3,
+        207
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        6,
+        255,
+        128,
+        82
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        6,
+        1,
+        2,
+        3,
+        202
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        6,
+        59,
+        59,
+        59,
+        31
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        7,
+        210
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        7,
+        0,
+        209
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        7,
+        3,
+        206
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        7,
+        255,
+        128,
+        81
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        7,
+        1,
+        2,
+        3,
+        201
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        7,
+        59,
+        59,
+        59,
+        30
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        19,
+        198
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        19,
+        0,
+        197
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        19,
+        3,
+        194
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        19,
+        255,
+        128,
+        69
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        19,
+        1,
+        2,
+        3,
+        189
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        19,
+        59,
+        59,
+        59,
+        18
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        36,
+        181
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        36,
+        0,
+        180
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        36,
+        3,
+        177
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        36,
+        255,
+        128,
+        52
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        36,
+        1,
+        2,
+        3,
+        172
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        36,
+        59,
+        59,
+        59,
+        1
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        37,
+        180
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        37,
+        0,
+        179
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        37,
+        3,
+        176
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        37,
+        255,
+        128,
+        51
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        37,
+        1,
+        2,
+        3,
+        171
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        37,
+        59,
+        59,
+        59,
+        0
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        4,
+        254,
+        219
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        254,
+        0,
+        218
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        4,
+        254,
+        3,
+        215
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        4,
+        254,
+        255,
+        128,
+        90
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        254,
+        1,
+        2,
+        3,
+        210
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        4,
+        254,
+        59,
+        59,
+        59,
+        39
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 4,
+      "source" : 32,
+      "summary" : "APP→HC GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        1,
+        207
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        1,
+        0,
+        206
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        1,
+        3,
+        203
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        1,
+        255,
+        128,
+        78
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        1,
+        1,
+        2,
+        3,
+        198
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        1,
+        59,
+        59,
+        59,
+        27
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        2,
+        206
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        2,
+        0,
+        205
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        2,
+        3,
+        202
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        2,
+        255,
+        128,
+        77
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        2,
+        1,
+        2,
+        3,
+        197
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        2,
+        59,
+        59,
+        59,
+        26
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        6,
+        202
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        6,
+        0,
+        201
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        6,
+        3,
+        198
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        6,
+        255,
+        128,
+        73
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        6,
+        1,
+        2,
+        3,
+        193
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        6,
+        59,
+        59,
+        59,
+        22
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        7,
+        201
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        7,
+        0,
+        200
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        7,
+        3,
+        197
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        7,
+        255,
+        128,
+        72
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        7,
+        1,
+        2,
+        3,
+        192
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        7,
+        59,
+        59,
+        59,
+        21
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        19,
+        189
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        19,
+        0,
+        188
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        19,
+        3,
+        185
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        19,
+        255,
+        128,
+        60
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        19,
+        1,
+        2,
+        3,
+        180
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        19,
+        59,
+        59,
+        59,
+        9
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        36,
+        172
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        36,
+        0,
+        171
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        36,
+        3,
+        168
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        36,
+        255,
+        128,
+        43
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        36,
+        1,
+        2,
+        3,
+        163
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        36,
+        59,
+        59,
+        59,
+        248
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        37,
+        171
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        37,
+        0,
+        170
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        37,
+        3,
+        167
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        37,
+        255,
+        128,
+        42
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        37,
+        1,
+        2,
+        3,
+        162
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        37,
+        59,
+        59,
+        59,
+        247
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        13,
+        254,
+        210
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        254,
+        0,
+        209
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        13,
+        254,
+        3,
+        206
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        13,
+        254,
+        255,
+        128,
+        81
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        254,
+        1,
+        2,
+        3,
+        201
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        13,
+        254,
+        59,
+        59,
+        59,
+        30
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 13,
+      "source" : 32,
+      "summary" : "APP→NSHC GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        1,
+        204
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        1,
+        0,
+        203
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        1,
+        3,
+        200
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        1,
+        255,
+        128,
+        75
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        1,
+        1,
+        2,
+        3,
+        195
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        1,
+        59,
+        59,
+        59,
+        24
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        2,
+        203
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        2,
+        0,
+        202
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        2,
+        3,
+        199
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        2,
+        255,
+        128,
+        74
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        2,
+        1,
+        2,
+        3,
+        194
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        2,
+        59,
+        59,
+        59,
+        23
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        6,
+        199
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        6,
+        0,
+        198
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        6,
+        3,
+        195
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        6,
+        255,
+        128,
+        70
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        6,
+        1,
+        2,
+        3,
+        190
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        6,
+        59,
+        59,
+        59,
+        19
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        7,
+        198
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        7,
+        0,
+        197
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        7,
+        3,
+        194
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        7,
+        255,
+        128,
+        69
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        7,
+        1,
+        2,
+        3,
+        189
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        7,
+        59,
+        59,
+        59,
+        18
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        19,
+        186
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        19,
+        0,
+        185
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        19,
+        3,
+        182
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        19,
+        255,
+        128,
+        57
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        19,
+        1,
+        2,
+        3,
+        177
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        19,
+        59,
+        59,
+        59,
+        6
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        36,
+        169
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        36,
+        0,
+        168
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        36,
+        3,
+        165
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        36,
+        255,
+        128,
+        40
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        36,
+        1,
+        2,
+        3,
+        160
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        36,
+        59,
+        59,
+        59,
+        245
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        37,
+        168
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        37,
+        0,
+        167
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        37,
+        3,
+        164
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        37,
+        255,
+        128,
+        39
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        37,
+        1,
+        2,
+        3,
+        159
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        37,
+        59,
+        59,
+        59,
+        244
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        254,
+        207
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        254,
+        0,
+        206
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        16,
+        254,
+        3,
+        203
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        16,
+        254,
+        255,
+        128,
+        78
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        254,
+        1,
+        2,
+        3,
+        198
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        16,
+        254,
+        59,
+        59,
+        59,
+        27
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        1,
+        203
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        1,
+        0,
+        202
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        1,
+        3,
+        199
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        1,
+        255,
+        128,
+        74
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        1,
+        1,
+        2,
+        3,
+        194
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        1,
+        59,
+        59,
+        59,
+        23
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        2,
+        202
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        2,
+        0,
+        201
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        2,
+        3,
+        198
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        2,
+        255,
+        128,
+        73
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        2,
+        1,
+        2,
+        3,
+        193
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        2,
+        59,
+        59,
+        59,
+        22
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        6,
+        198
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        6,
+        0,
+        197
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        6,
+        3,
+        194
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        6,
+        255,
+        128,
+        69
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        6,
+        1,
+        2,
+        3,
+        189
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        6,
+        59,
+        59,
+        59,
+        18
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        7,
+        197
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        7,
+        0,
+        196
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        7,
+        3,
+        193
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        7,
+        255,
+        128,
+        68
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        7,
+        1,
+        2,
+        3,
+        188
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        7,
+        59,
+        59,
+        59,
+        17
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        19,
+        185
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        19,
+        0,
+        184
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        19,
+        3,
+        181
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        19,
+        255,
+        128,
+        56
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        19,
+        1,
+        2,
+        3,
+        176
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        19,
+        59,
+        59,
+        59,
+        5
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        36,
+        168
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        36,
+        0,
+        167
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        36,
+        3,
+        164
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        36,
+        255,
+        128,
+        39
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        36,
+        1,
+        2,
+        3,
+        159
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        36,
+        59,
+        59,
+        59,
+        244
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        37,
+        167
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        37,
+        0,
+        166
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        37,
+        3,
+        163
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        37,
+        255,
+        128,
+        38
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        37,
+        1,
+        2,
+        3,
+        158
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        37,
+        59,
+        59,
+        59,
+        243
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        17,
+        254,
+        206
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        254,
+        0,
+        205
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        17,
+        254,
+        3,
+        202
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        17,
+        254,
+        255,
+        128,
+        77
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        254,
+        1,
+        2,
+        3,
+        197
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        17,
+        254,
+        59,
+        59,
+        59,
+        26
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 17,
+      "source" : 32,
+      "summary" : "APP→ALT GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        1,
+        188
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        1,
+        0,
+        187
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        1,
+        3,
+        184
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        1,
+        255,
+        128,
+        59
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        1,
+        1,
+        2,
+        3,
+        179
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        1,
+        59,
+        59,
+        59,
+        8
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        2,
+        187
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        2,
+        0,
+        186
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        2,
+        3,
+        183
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        2,
+        255,
+        128,
+        58
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        2,
+        1,
+        2,
+        3,
+        178
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        2,
+        59,
+        59,
+        59,
+        7
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        6,
+        183
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        6,
+        0,
+        182
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        6,
+        3,
+        179
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        6,
+        255,
+        128,
+        54
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        6,
+        1,
+        2,
+        3,
+        174
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        6,
+        59,
+        59,
+        59,
+        3
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        7,
+        182
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        7,
+        0,
+        181
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        7,
+        3,
+        178
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        7,
+        255,
+        128,
+        53
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        7,
+        1,
+        2,
+        3,
+        173
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        7,
+        59,
+        59,
+        59,
+        2
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        19,
+        170
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        19,
+        0,
+        169
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        19,
+        3,
+        166
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        19,
+        255,
+        128,
+        41
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        19,
+        1,
+        2,
+        3,
+        161
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        19,
+        59,
+        59,
+        59,
+        246
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        36,
+        153
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        36,
+        0,
+        152
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        36,
+        3,
+        149
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        36,
+        255,
+        128,
+        24
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        36,
+        1,
+        2,
+        3,
+        144
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        36,
+        59,
+        59,
+        59,
+        229
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        37,
+        152
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        37,
+        0,
+        151
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        37,
+        3,
+        148
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        37,
+        255,
+        128,
+        23
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        37,
+        1,
+        2,
+        3,
+        143
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        37,
+        59,
+        59,
+        59,
+        228
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        32,
+        254,
+        191
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        254,
+        0,
+        190
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        32,
+        254,
+        3,
+        187
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        32,
+        254,
+        255,
+        128,
+        62
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        254,
+        1,
+        2,
+        3,
+        182
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        32,
+        254,
+        59,
+        59,
+        59,
+        11
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 32,
+      "source" : 32,
+      "summary" : "APP→APP GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        1,
+        44
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        1,
+        0,
+        43
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        1,
+        3,
+        40
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        1,
+        255,
+        128,
+        171
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        1,
+        1,
+        2,
+        3,
+        35
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        1,
+        59,
+        59,
+        59,
+        120
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        2,
+        43
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        2,
+        0,
+        42
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        2,
+        3,
+        39
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        2,
+        255,
+        128,
+        170
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        2,
+        1,
+        2,
+        3,
+        34
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        2,
+        59,
+        59,
+        59,
+        119
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        6,
+        39
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        6,
+        0,
+        38
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        6,
+        3,
+        35
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        6,
+        255,
+        128,
+        166
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        6,
+        1,
+        2,
+        3,
+        30
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        6,
+        59,
+        59,
+        59,
+        115
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        7,
+        38
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        7,
+        0,
+        37
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        7,
+        3,
+        34
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        7,
+        255,
+        128,
+        165
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        7,
+        1,
+        2,
+        3,
+        29
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        7,
+        59,
+        59,
+        59,
+        114
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        19,
+        26
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        19,
+        0,
+        25
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        19,
+        3,
+        22
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        19,
+        255,
+        128,
+        153
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        19,
+        1,
+        2,
+        3,
+        17
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        19,
+        59,
+        59,
+        59,
+        102
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        36,
+        9
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        36,
+        0,
+        8
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        36,
+        3,
+        5
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        36,
+        255,
+        128,
+        136
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        36,
+        1,
+        2,
+        3,
+        0
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        36,
+        59,
+        59,
+        59,
+        85
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        37,
+        8
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        37,
+        0,
+        7
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        37,
+        3,
+        4
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        37,
+        255,
+        128,
+        135
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        37,
+        1,
+        2,
+        3,
+        255
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        37,
+        59,
+        59,
+        59,
+        84
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        176,
+        254,
+        47
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        254,
+        0,
+        46
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        176,
+        254,
+        3,
+        43
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        176,
+        254,
+        255,
+        128,
+        174
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        254,
+        1,
+        2,
+        3,
+        38
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        176,
+        254,
+        59,
+        59,
+        59,
+        123
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 176,
+      "source" : 32,
+      "summary" : "APP→GPS GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        1,
+        39
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        1,
+        0,
+        38
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        1,
+        3,
+        35
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        1,
+        255,
+        128,
+        166
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        1,
+        1,
+        2,
+        3,
+        30
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        1,
+        59,
+        59,
+        59,
+        115
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        2,
+        38
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        2,
+        0,
+        37
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        2,
+        3,
+        34
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        2,
+        255,
+        128,
+        165
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        2,
+        1,
+        2,
+        3,
+        29
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        2,
+        59,
+        59,
+        59,
+        114
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        6,
+        34
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        6,
+        0,
+        33
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        6,
+        3,
+        30
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        6,
+        255,
+        128,
+        161
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        6,
+        1,
+        2,
+        3,
+        25
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        6,
+        59,
+        59,
+        59,
+        110
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        7,
+        33
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        7,
+        0,
+        32
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        7,
+        3,
+        29
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        7,
+        255,
+        128,
+        160
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        7,
+        1,
+        2,
+        3,
+        24
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        7,
+        59,
+        59,
+        59,
+        109
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        19,
+        21
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        19,
+        0,
+        20
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        19,
+        3,
+        17
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        19,
+        255,
+        128,
+        148
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        19,
+        1,
+        2,
+        3,
+        12
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        19,
+        59,
+        59,
+        59,
+        97
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        36,
+        4
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        36,
+        0,
+        3
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        36,
+        3,
+        0
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        36,
+        255,
+        128,
+        131
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        36,
+        1,
+        2,
+        3,
+        251
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        36,
+        59,
+        59,
+        59,
+        80
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        37,
+        3
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        37,
+        0,
+        2
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        37,
+        3,
+        255
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        37,
+        255,
+        128,
+        130
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        37,
+        1,
+        2,
+        3,
+        250
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        37,
+        59,
+        59,
+        59,
+        79
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        181,
+        254,
+        42
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        254,
+        0,
+        41
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        181,
+        254,
+        3,
+        38
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        181,
+        254,
+        255,
+        128,
+        169
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        254,
+        1,
+        2,
+        3,
+        33
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        181,
+        254,
+        59,
+        59,
+        59,
+        118
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 181,
+      "source" : 32,
+      "summary" : "APP→WIFI GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        1,
+        221
+      ],
+      "command" : 1,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        1,
+        0,
+        220
+      ],
+      "command" : 1,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        1,
+        3,
+        217
+      ],
+      "command" : 1,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        1,
+        255,
+        128,
+        92
+      ],
+      "command" : 1,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        1,
+        1,
+        2,
+        3,
+        212
+      ],
+      "command" : 1,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        1,
+        59,
+        59,
+        59,
+        41
+      ],
+      "command" : 1,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_POSITION [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        2,
+        220
+      ],
+      "command" : 2,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        2,
+        0,
+        219
+      ],
+      "command" : 2,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        2,
+        3,
+        216
+      ],
+      "command" : 2,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        2,
+        255,
+        128,
+        91
+      ],
+      "command" : 2,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        2,
+        1,
+        2,
+        3,
+        211
+      ],
+      "command" : 2,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        2,
+        59,
+        59,
+        59,
+        40
+      ],
+      "command" : 2,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GOTO_FAST [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        6,
+        216
+      ],
+      "command" : 6,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        6,
+        0,
+        215
+      ],
+      "command" : 6,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        6,
+        3,
+        212
+      ],
+      "command" : 6,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        6,
+        255,
+        128,
+        87
+      ],
+      "command" : 6,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        6,
+        1,
+        2,
+        3,
+        207
+      ],
+      "command" : 6,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        6,
+        59,
+        59,
+        59,
+        36
+      ],
+      "command" : 6,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_POS_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        7,
+        215
+      ],
+      "command" : 7,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        7,
+        0,
+        214
+      ],
+      "command" : 7,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        7,
+        3,
+        211
+      ],
+      "command" : 7,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        7,
+        255,
+        128,
+        86
+      ],
+      "command" : 7,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        7,
+        1,
+        2,
+        3,
+        206
+      ],
+      "command" : 7,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        7,
+        59,
+        59,
+        59,
+        35
+      ],
+      "command" : 7,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SET_NEG_GUIDERATE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        19,
+        203
+      ],
+      "command" : 19,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        19,
+        0,
+        202
+      ],
+      "command" : 19,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        19,
+        3,
+        199
+      ],
+      "command" : 19,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        19,
+        255,
+        128,
+        74
+      ],
+      "command" : 19,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        19,
+        1,
+        2,
+        3,
+        194
+      ],
+      "command" : 19,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        19,
+        59,
+        59,
+        59,
+        23
+      ],
+      "command" : 19,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? SLEW_DONE [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        36,
+        186
+      ],
+      "command" : 36,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        36,
+        0,
+        185
+      ],
+      "command" : 36,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        36,
+        3,
+        182
+      ],
+      "command" : 36,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        36,
+        255,
+        128,
+        57
+      ],
+      "command" : 36,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        36,
+        1,
+        2,
+        3,
+        177
+      ],
+      "command" : 36,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        36,
+        59,
+        59,
+        59,
+        6
+      ],
+      "command" : 36,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_POS [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        37,
+        185
+      ],
+      "command" : 37,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        37,
+        0,
+        184
+      ],
+      "command" : 37,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        37,
+        3,
+        181
+      ],
+      "command" : 37,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        37,
+        255,
+        128,
+        56
+      ],
+      "command" : 37,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        37,
+        1,
+        2,
+        3,
+        176
+      ],
+      "command" : 37,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        37,
+        59,
+        59,
+        59,
+        5
+      ],
+      "command" : 37,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? MOVE_NEG [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        255,
+        254,
+        224
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        254,
+        0,
+        223
+      ],
+      "command" : 254,
+      "data" : [
+        0
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER [00]"
+    },
+    {
+      "bytes" : [
+        59,
+        4,
+        32,
+        255,
+        254,
+        3,
+        220
+      ],
+      "command" : 254,
+      "data" : [
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER [03]"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        32,
+        255,
+        254,
+        255,
+        128,
+        95
+      ],
+      "command" : 254,
+      "data" : [
+        255,
+        128
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER [FF 80]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        254,
+        1,
+        2,
+        3,
+        215
+      ],
+      "command" : 254,
+      "data" : [
+        1,
+        2,
+        3
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER [01 02 03]"
+    },
+    {
+      "bytes" : [
+        59,
+        6,
+        32,
+        255,
+        254,
+        59,
+        59,
+        59,
+        44
+      ],
+      "command" : 254,
+      "data" : [
+        59,
+        59,
+        59
+      ],
+      "destination" : 255,
+      "source" : 32,
+      "summary" : "APP→? GET_VER [3B 3B 3B]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        1,
+        16,
+        254,
+        238
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 1,
+      "summary" : "MAIN→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        4,
+        16,
+        254,
+        235
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 4,
+      "summary" : "HC→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        13,
+        16,
+        254,
+        226
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 13,
+      "summary" : "NSHC→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        16,
+        16,
+        254,
+        223
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 16,
+      "summary" : "AZM→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        17,
+        16,
+        254,
+        222
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 17,
+      "summary" : "ALT→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        32,
+        16,
+        254,
+        207
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 32,
+      "summary" : "APP→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        176,
+        16,
+        254,
+        63
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 176,
+      "summary" : "GPS→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        181,
+        16,
+        254,
+        58
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 181,
+      "summary" : "WIFI→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        255,
+        16,
+        254,
+        240
+      ],
+      "command" : 254,
+      "data" : [
+
+      ],
+      "destination" : 16,
+      "source" : 255,
+      "summary" : "?→AZM GET_VER"
+    },
+    {
+      "bytes" : [
+        59,
+        5,
+        153,
+        66,
+        127,
+        10,
+        188,
+        219
+      ],
+      "command" : 127,
+      "data" : [
+        10,
+        188
+      ],
+      "destination" : 66,
+      "source" : 153,
+      "summary" : "?→? 0x7F [0A BC]"
+    },
+    {
+      "bytes" : [
+        59,
+        3,
+        0,
+        255,
+        0,
+        254
+      ],
+      "command" : 0,
+      "data" : [
+
+      ],
+      "destination" : 255,
+      "source" : 0,
+      "summary" : "?→? 0x00"
+    },
+    {
+      "bytes" : [
+        59,
+        7,
+        16,
+        32,
+        254,
+        7,
+        11,
+        19,
+        136,
+        30
+      ],
+      "command" : 254,
+      "data" : [
+        7,
+        11,
+        19,
+        136
+      ],
+      "destination" : 32,
+      "source" : 16,
+      "summary" : "AZM→APP GET_VER [07 0B 13 88]"
+    },
+    {
+      "bytes" : [
+        59,
+        24,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0
+      ],
+      "command" : 255,
+      "data" : [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "destination" : 255,
+      "source" : 255,
+      "summary" : "?→? 0xFF [FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF]"
+    }
+  ]
+}

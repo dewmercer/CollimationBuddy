@@ -1199,6 +1199,7 @@ func export(to root: URL) async throws {
     try exportRecording(to: root)
     try await exportStarRender(to: root)
     try exportSky(to: root)
+    try exportAux(to: root)
     try removeStaleFixtures(in: root)
 }
 
