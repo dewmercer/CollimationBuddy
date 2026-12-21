@@ -42,10 +42,14 @@ jobs:
         shell: pwsh
         run: |
           winget install --id Swift.Toolchain --silent --accept-package-agreements --accept-source-agreements
-          # The installer puts Swift on the machine PATH; later steps need it in this job's PATH.
-          $machine = [Environment]::GetEnvironmentVariable("Path", "Machine")
-          $env:Path = $machine
-          Add-Content -Path $env:GITHUB_PATH -Value ($machine -split ";" | Where-Object { $_ -match "Swift" })
+          # Where the installer put things varies, so look for swift.exe and add its folder (and
+          # the Swift runtime folder that sits beside the toolchain) to this job's PATH.
+          $roots = @("$env:LOCALAPPDATA\Programs\Swift", "$env:ProgramFiles\Swift", "C:\Library")
+          $swift = Get-ChildItem -Path $roots -Recurse -Filter swift.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $swift) { throw "swift.exe not found after installing" }
+          Write-Host "Found $($swift.FullName)"
+          Add-Content -Path $env:GITHUB_PATH -Value $swift.DirectoryName
+          $env:Path = "$($swift.DirectoryName);$env:Path"
           swift --version
       - name: Build CollimationCore
         shell: pwsh
