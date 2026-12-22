@@ -32,8 +32,8 @@ namespace CollimationBuddy.Core;
 /// </summary>
 public sealed class AuxMount : IMountController, IAsyncDisposable
 {
-    /// <summary>The error text Swift gives when the TCP connect times out (kept verbatim; plan 4 should reword "iPhone" for Windows).</summary>
-    internal const string ConnectTimeoutText = "timed out. Is this iPhone joined to the SkyPortal WiFi?";
+    /// <summary>The error text when the TCP connect times out (Swift says "this iPhone").</summary>
+    internal const string ConnectTimeoutText = "timed out. Is this PC joined to the SkyPortal WiFi?";
 
     /// <summary>The reason <see cref="ConnectionLost"/> yields when the connection drops by itself.</summary>
     internal const string LostText = "The SkyPortal connection closed.";
@@ -275,17 +275,24 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
 
     /// <inheritdoc/>
     /// <remarks>Tries each axis in turn; a failure is logged as "Stop &lt;axis&gt; failed: &lt;message&gt;".</remarks>
-    public async Task StopAllAsync()
+    public async Task<bool> StopAllAsync()
     {
-        foreach (MountAxis axis in AllAxes)
+        // Deviation from Swift, which queues the second stop only when the first is answered: on a silent link other
+        // waiting requests then got between them, and the altitude motor ran on for seconds more.
+        bool[] stopped = await Task.WhenAll(TryStopAsync(MountAxis.Azimuth), TryStopAsync(MountAxis.Altitude)).ConfigureAwait(false);
+        return stopped.All(s => s);
+
+        async Task<bool> TryStopAsync(MountAxis axis)
         {
             try
             {
                 await StopAsync(axis, CancellationToken.None).ConfigureAwait(false);
+                return true;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 lock (gate) Note(MountLogEntry.LineKind.Error, $"Stop {axis.ShortName()} failed: {ex.Message}");
+                return false;
             }
         }
     }

@@ -437,6 +437,7 @@ public sealed partial class MountCoordinator
         {
             foreach (MountAxis axis in AllAxes)
             {
+                token.ThrowIfCancellationRequested(); // deviation: stopped while the first axis was being sent off
                 if (positions.TryGetValue(axis, out double p)) await c.GotoAsync(axis, p, CancellationToken.None);
             }
             double start = clock.Now;

@@ -11,7 +11,7 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 
 ### Windows (in progress)
 
-A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures; there is no app yet.
+A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures. The camera session and its panels (`CollimationBuddy.ViewModels`) are ported as tested view models, without voice commands and spoken guidance; there is no app to run yet.
 
 ## Supported cameras
 
@@ -95,4 +95,4 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
 * `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).
 * Git hooks live in `.githooks`; enable them once per clone with `git config core.hooksPath .githooks`. `pre-commit` stops commits that contain signing material or secrets, large files outside `Vendor/`, or conflict markers. `pre-push` runs the package tests before a push to `main` (skip them with `SKIP_TESTS=1 git push`).
-* GitHub Actions: **CI** runs the package tests, checks the Xcode project matches `project.yml`, and builds both apps; **CodeQL** scans the Swift code and workflows (weekly as well); **Dependency review** checks pull requests. **Claude** answers when the owner mentions `@claude` in an issue or pull request (it needs the Claude GitHub App and the `CLAUDE_CODE_OAUTH_TOKEN` secret). Dependabot keeps the SHA-pinned actions up to date. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+* GitHub Actions: **CI** runs the package tests, checks the Xcode project matches `project.yml`, and builds both apps; **CodeQL** scans the Swift code, the C# code and the workflows (weekly as well); **Dependency review** checks pull requests. **Claude** answers when the owner mentions `@claude` in an issue or pull request (it needs the Claude GitHub App and the `CLAUDE_CODE_OAUTH_TOKEN` secret). Dependabot keeps the SHA-pinned actions up to date. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).

@@ -643,13 +643,34 @@ public class AuxMountTests
         await mount.DisconnectAsync();
     }
 
+    /// <summary>Both stops are in the queue at once, so nothing asked for later goes between them, and a silent axis is reported.</summary>
+    [Fact]
+    public async Task StopAllAsksForBothStopsAtOnce()
+    {
+        await using var fake = new FakeSkyPortal();
+        var mount = MountFor(fake, requestTimeout: 0.3);
+        await mount.ConnectAsync(None);
+        Assert.True(await mount.StopAllAsync());
+        int before = fake.Packets.Count;
+        fake.Silent = true;
+        Task slewing = mount.IsSlewDoneAsync(MountAxis.Azimuth, None);
+        Task<bool> stopping = mount.StopAllAsync();
+        Task later = mount.StopTrackingAsync(None);
+        Assert.False(await stopping.WaitAsync(Patience));
+        await Assert.ThrowsAsync<MountException>(() => slewing);
+        await Assert.ThrowsAsync<MountException>(() => later);
+        Assert.Equal(new[] { "APP→AZM MOVE_POS [00]", "APP→ALT MOVE_POS [00]", "APP→AZM SET_POS_GUIDERATE [00 00 00]" },
+            fake.Summaries.Skip(before + 1).Take(3));
+        await mount.DisconnectAsync();
+    }
+
     /// <summary>StopAll after a failed connect does not throw and logs each axis's failure.</summary>
     [Fact]
     public async Task StopAllAfterAFailedConnectDoesNotThrow()
     {
         var mount = new AuxMount("127.0.0.1", 1);
         await Assert.ThrowsAsync<MountException>(() => mount.ConnectAsync(None).WaitAsync(Patience));
-        await mount.StopAllAsync().WaitAsync(Patience);
+        Assert.False(await mount.StopAllAsync().WaitAsync(Patience));
         List<MountLogEntry> log = await ReadLogUntilAsync(mount, e => e.Text.StartsWith("Stop ALT", StringComparison.Ordinal));
         Assert.Equal(
             new[] { "Stop AZ failed: The mount is not connected.", "Stop ALT failed: The mount is not connected." },
@@ -680,7 +701,7 @@ public class AuxMountTests
         var never = new TaskCompletionSource<Stream>();
         var mount = new AuxMount("h", 1, (_, _, _) => never.Task, connectTimeout: 0.2);
         MountException error = await ThrowsKindAsync(MountErrorKind.ConnectionFailed, () => mount.ConnectAsync(None));
-        Assert.Equal(MountException.ConnectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"), error);
+        Assert.Equal(MountException.ConnectionFailed("timed out. Is this PC joined to the SkyPortal WiFi?"), error);
 
         // A stream that turns up after the timeout is disposed, not leaked.
         var stream = new StubStream(ignoresCancel: false);
@@ -842,7 +863,7 @@ public class AuxMountTests
         }, connectTimeout: 0.2);
 
         MountException error = await ThrowsKindAsync(MountErrorKind.ConnectionFailed, () => mount.ConnectAsync(None));
-        Assert.Equal(MountException.ConnectionFailed("timed out. Is this iPhone joined to the SkyPortal WiFi?"), error);
+        Assert.Equal(MountException.ConnectionFailed("timed out. Is this PC joined to the SkyPortal WiFi?"), error);
         await stub.Disposed.WaitAsync(Patience);
     }
 

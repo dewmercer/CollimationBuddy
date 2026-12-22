@@ -169,6 +169,12 @@ public class MountCoordinatorTests
         /// <summary>When true, GotoAsync throws a timeout.</summary>
         public volatile bool FailGotos;
 
+        /// <summary>When true, StopAllAsync says a stop was not confirmed.</summary>
+        public volatile bool StopsUnconfirmed;
+
+        /// <summary>Awaited in every GotoAsync after it was noted; null for none.</summary>
+        public Func<Task>? OnGoto { get; set; }
+
         /// <summary>When true, IsSlewDoneAsync throws a timeout.</summary>
         public volatile bool FailSlewDone;
 
@@ -292,13 +298,14 @@ public class MountCoordinatorTests
         }
 
         /// <inheritdoc/>
-        public async Task StopAllAsync()
+        public async Task<bool> StopAllAsync()
         {
             Note("StopAllAsync");
             Func<Task>? hook = OnStopAll;
             if (hook is not null) await hook().ConfigureAwait(false);
-            await inner.StopAllAsync().ConfigureAwait(false);
+            bool stopped = await inner.StopAllAsync().ConfigureAwait(false);
             Note("StopAllAsync:done");
+            return stopped && !StopsUnconfirmed;
         }
 
         /// <inheritdoc/>
@@ -318,11 +325,12 @@ public class MountCoordinatorTests
         }
 
         /// <inheritdoc/>
-        public Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken)
+        public async Task GotoAsync(MountAxis axis, double position, CancellationToken cancellationToken)
         {
             Note("GotoAsync");
-            if (FailGotos) return Task.FromException(MountException.Timeout("goto"));
-            return inner.GotoAsync(axis, position, cancellationToken);
+            if (FailGotos) throw MountException.Timeout("goto");
+            if (OnGoto is { } hook) await hook().ConfigureAwait(false);
+            await inner.GotoAsync(axis, position, cancellationToken).ConfigureAwait(false);
         }
 
         /// <inheritdoc/>
@@ -387,10 +395,10 @@ public class MountCoordinatorTests
         }
 
         /// <inheritdoc/>
-        public Task StopAllAsync()
+        public Task<bool> StopAllAsync()
         {
             Interlocked.Increment(ref StopAlls);
-            return Task.FromException(Boom());
+            return Task.FromException<bool>(Boom());
         }
 
         /// <inheritdoc/>
@@ -1255,6 +1263,63 @@ public class MountCoordinatorTests
         rig.Clock.Advance(10);
         await rig.Mount.SyncAsync();
         Assert.Equal(star, rig.Field.Position);
+    }
+
+    /// <summary>Disconnect says when a motor may still run, and goes on saying so until a stop is confirmed.</summary>
+    [Fact]
+    public async Task DisconnectSaysWhenAStopWasNotConfirmed()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        Assert.True(await c.DisconnectAsync()); // never connected
+        await rig.Connect();
+        rig.Controller.StopsUnconfirmed = true;
+        Assert.False(await c.DisconnectAsync());
+        Assert.False(await c.DisconnectAsync());
+        rig.Controller.StopsUnconfirmed = false;
+        await rig.Connect();
+        Assert.True(await c.DisconnectAsync());
+    }
+
+    /// <summary>With the link down no stop can be sent: that matters only when the mount was moving as it dropped.</summary>
+    /// <param name="moving">Whether an arrow was held.</param>
+    /// <param name="giveUp">Whether reconnecting is given up first, which lets the mount go.</param>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task DisconnectAfterADropKnowsWhetherItWasMoving(bool moving, bool giveUp)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = giveUp ? 5 : 1e12, JogTimeout = 1e9 };
+        await rig.Connect();
+        rig.Controller.StopsUnconfirmed = true;
+        if (moving) await c.Jog(JogDirection.Right);
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        MountConnectionKind expected = giveUp ? MountConnectionKind.Failed : MountConnectionKind.Reconnecting;
+        await WaitFor("the drop", () => c.State.Connection.Kind == expected, rig.Clock);
+        Assert.Equal(!moving, await c.DisconnectAsync());
+    }
+
+    /// <summary>A slew stopped while the first axis is being sent off never sends the second one.</summary>
+    [Fact]
+    public async Task AStoppedSlewDoesNotMoveTheSecondAxis()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Controller.OnGoto = () => gate.Task;
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the first goto", () => rig.Controller.Calls("GotoAsync") == 1);
+        await c.Stop();
+        int stops = rig.Controller.Calls("StopAllAsync");
+        gate.SetResult();
+        await WaitFor("the slew's own stop", () => rig.Controller.Calls("StopAllAsync") > stops);
+        Assert.Equal(1, rig.Controller.Calls("GotoAsync"));
     }
 
     /// <summary>A drop forgets the jog without a stop command (the link is down); the reconnect stops everything.</summary>
@@ -2218,7 +2283,7 @@ public class MountCoordinatorTests
         public Task StopAsync(MountAxis axis, CancellationToken cancellationToken) => inner.StopAsync(axis, cancellationToken);
 
         /// <inheritdoc/>
-        public Task StopAllAsync() => inner.StopAllAsync();
+        public Task<bool> StopAllAsync() => inner.StopAllAsync();
 
         /// <inheritdoc/>
         public Task StopTrackingAsync(CancellationToken cancellationToken) => inner.StopTrackingAsync(cancellationToken);

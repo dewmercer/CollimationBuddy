@@ -190,7 +190,7 @@ public sealed class SimulatedMount : IMountController
         MoveAsync(axis, MoveDirection.Positive, 0, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task StopAllAsync()
+    public async Task<bool> StopAllAsync()
     {
         await SafeSyncAsync().ConfigureAwait(false);
         lock (gate)
@@ -198,6 +198,7 @@ public sealed class SimulatedMount : IMountController
             ClearMotion();
             Note("Stop all");
         }
+        return true;
     }
 
     /// <inheritdoc/>
