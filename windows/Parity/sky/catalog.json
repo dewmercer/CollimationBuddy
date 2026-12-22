@@ -19,7 +19,7 @@
     },
     {
       "constellation" : "Ursa Major",
-      "dec" : 61.75083333333333,
+      "dec" : 61.75111111111111,
       "magnitude" : 1.8,
       "name" : "Dubhe",
       "ra" : 165.93208333333334
@@ -27,7 +27,7 @@
     {
       "constellation" : "Ursa Major",
       "dec" : 56.3825,
-      "magnitude" : 2.4,
+      "magnitude" : 2.3,
       "name" : "Merak",
       "ra" : 165.4604166666667
     },
@@ -132,9 +132,9 @@
     {
       "constellation" : "Gemini",
       "dec" : 28.02611111111111,
-      "magnitude" : 1.1,
+      "magnitude" : 1.2,
       "name" : "Pollux",
-      "ra" : 116.32875
+      "ra" : 116.32916666666667
     },
     {
       "constellation" : "Taurus",
@@ -286,7 +286,7 @@
     {
       "constellation" : "Orion",
       "dec" : -8.201666666666666,
-      "magnitude" : 0.1,
+      "magnitude" : 0.2,
       "name" : "Rigel",
       "ra" : 78.63458333333332
     },
@@ -313,7 +313,7 @@
     },
     {
       "constellation" : "Ophiuchus",
-      "dec" : -15.724722222222223,
+      "dec" : -15.725,
       "magnitude" : 2.4,
       "name" : "Sabik",
       "ra" : 257.5945833333334
@@ -321,7 +321,7 @@
     {
       "constellation" : "Canis Major",
       "dec" : -16.71611111111111,
-      "magnitude" : -1.5,
+      "magnitude" : -1.4,
       "name" : "Sirius",
       "ra" : 101.28708333333333
     },
@@ -335,9 +335,9 @@
     {
       "constellation" : "Scorpius",
       "dec" : -26.431944444444447,
-      "magnitude" : 1,
+      "magnitude" : 1.1,
       "name" : "Antares",
-      "ra" : 247.3516666666667
+      "ra" : 247.35208333333335
     },
     {
       "constellation" : "Sagittarius",
@@ -369,8 +369,8 @@
     },
     {
       "constellation" : "Carina",
-      "dec" : -52.69583333333333,
-      "magnitude" : -0.7,
+      "dec" : -52.69555555555555,
+      "magnitude" : -0.6,
       "name" : "Canopus",
       "ra" : 95.98791666666668
     },
@@ -390,7 +390,7 @@
     },
     {
       "constellation" : "Crux",
-      "dec" : -59.68861111111111,
+      "dec" : -59.68888888888888,
       "magnitude" : 1.3,
       "name" : "Mimosa",
       "ra" : 191.93041666666667

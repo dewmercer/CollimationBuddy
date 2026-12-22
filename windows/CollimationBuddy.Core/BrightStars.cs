@@ -2,7 +2,9 @@
 // Purpose:
 //   The bright single stars used for collimating (port of BrightStars.swift): CatalogStar and the
 //   catalogue. The table was copied mechanically from the Swift file (same rows, order and values; the
-//   commit message records how) and the sky parity test checks every row against Swift.
+//   commit message records how) and the sky parity test checks every row against Swift. Positions and
+//   magnitudes are those of the Hipparcos Catalogue (ESA, 1997, SP-1200; VizieR I/239), as the Swift file
+//   explains. The app credits it in Help, under Acknowledgements.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
@@ -71,8 +73,8 @@ public static class BrightStars
     {
         new("Polaris", "Ursa Minor", 2, 31, 49.1, 1, 89, 15, 51, mag: 2.0, note: "Barely moves, so it stays put even without tracking."),
         new("Kochab", "Ursa Minor", 14, 50, 42.3, 1, 74, 9, 20, mag: 2.1),
-        new("Dubhe", "Ursa Major", 11, 3, 43.7, 1, 61, 45, 3, mag: 1.8),
-        new("Merak", "Ursa Major", 11, 1, 50.5, 1, 56, 22, 57, mag: 2.4),
+        new("Dubhe", "Ursa Major", 11, 3, 43.7, 1, 61, 45, 4, mag: 1.8),
+        new("Merak", "Ursa Major", 11, 1, 50.5, 1, 56, 22, 57, mag: 2.3),
         new("Alioth", "Ursa Major", 12, 54, 1.7, 1, 55, 57, 35, mag: 1.8),
         new("Alkaid", "Ursa Major", 13, 47, 32.4, 1, 49, 18, 48, mag: 1.9),
         new("Schedar", "Cassiopeia", 0, 40, 30.4, 1, 56, 32, 14, mag: 2.2),
@@ -87,7 +89,7 @@ public static class BrightStars
         new("Vega", "Lyra", 18, 36, 56.3, 1, 38, 47, 1, mag: 0.0),
         new("Mirach", "Andromeda", 1, 9, 43.9, 1, 35, 37, 14, mag: 2.1),
         new("Alpheratz", "Andromeda", 0, 8, 23.3, 1, 29, 5, 26, mag: 2.1),
-        new("Pollux", "Gemini", 7, 45, 18.9, 1, 28, 1, 34, mag: 1.1),
+        new("Pollux", "Gemini", 7, 45, 19.0, 1, 28, 1, 34, mag: 1.2),
         new("Elnath", "Taurus", 5, 26, 17.5, 1, 28, 36, 27, mag: 1.7),
         new("Scheat", "Pegasus", 23, 3, 46.5, 1, 28, 4, 58, mag: 2.4),
         new("Alphecca", "Corona Borealis", 15, 34, 41.3, 1, 26, 42, 53, mag: 2.2),
@@ -109,22 +111,22 @@ public static class BrightStars
         new("Procyon", "Canis Minor", 7, 39, 18.1, 1, 5, 13, 30, mag: 0.4),
         new("Menkar", "Cetus", 3, 2, 16.8, 1, 4, 5, 23, mag: 2.5),
         new("Alnilam", "Orion", 5, 36, 12.8, -1, 1, 12, 7, mag: 1.7),
-        new("Rigel", "Orion", 5, 14, 32.3, -1, 8, 12, 6, mag: 0.1),
+        new("Rigel", "Orion", 5, 14, 32.3, -1, 8, 12, 6, mag: 0.2),
         new("Alphard", "Hydra", 9, 27, 35.2, -1, 8, 39, 31, mag: 2.0),
         new("Zubeneschamali", "Libra", 15, 17, 0.4, -1, 9, 22, 59, mag: 2.6),
         new("Spica", "Virgo", 13, 25, 11.6, -1, 11, 9, 41, mag: 1.0),
-        new("Sabik", "Ophiuchus", 17, 10, 22.7, -1, 15, 43, 29, mag: 2.4),
-        new("Sirius", "Canis Major", 6, 45, 8.9, -1, 16, 42, 58, mag: -1.5),
+        new("Sabik", "Ophiuchus", 17, 10, 22.7, -1, 15, 43, 30, mag: 2.4),
+        new("Sirius", "Canis Major", 6, 45, 8.9, -1, 16, 42, 58, mag: -1.4),
         new("Diphda", "Cetus", 0, 43, 35.4, -1, 17, 59, 12, mag: 2.0),
-        new("Antares", "Scorpius", 16, 29, 24.4, -1, 26, 25, 55, mag: 1.0),
+        new("Antares", "Scorpius", 16, 29, 24.5, -1, 26, 25, 55, mag: 1.1),
         new("Nunki", "Sagittarius", 18, 55, 15.9, -1, 26, 17, 48, mag: 2.1),
         new("Fomalhaut", "Piscis Austrinus", 22, 57, 39.0, -1, 29, 37, 20, mag: 1.2),
         new("Shaula", "Scorpius", 17, 33, 36.5, -1, 37, 6, 14, mag: 1.6),
         new("Alnair", "Grus", 22, 8, 14.0, -1, 46, 57, 40, mag: 1.7),
-        new("Canopus", "Carina", 6, 23, 57.1, -1, 52, 41, 45, mag: -0.7),
+        new("Canopus", "Carina", 6, 23, 57.1, -1, 52, 41, 44, mag: -0.6),
         new("Peacock", "Pavo", 20, 25, 38.9, -1, 56, 44, 6, mag: 1.9),
         new("Achernar", "Eridanus", 1, 37, 42.8, -1, 57, 14, 12, mag: 0.5),
-        new("Mimosa", "Crux", 12, 47, 43.3, -1, 59, 41, 19, mag: 1.3),
+        new("Mimosa", "Crux", 12, 47, 43.3, -1, 59, 41, 20, mag: 1.3),
         new("Hadar", "Centaurus", 14, 3, 49.4, -1, 60, 22, 23, mag: 0.6),
     }.AsReadOnly();
 

@@ -123,6 +123,7 @@ struct HelpTopic: Identifiable {
             "An iPad or iPhone can be the remote: choose **Remote Control** on it, as described in Using a Remote. While the Mac is on the SkyPortal WiFi, connect the remote over Bluetooth: turn on **Allow Bluetooth Remotes** in Settings on the Mac.",
         ]),
         HelpTopic(title: "Acknowledgements", systemImage: "doc.text", paragraphs: [
+            "The positions and brightness of the stars in **Find a Star to Collimate On** are from the **Hipparcos Catalogue** (ESA, 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200), obtained through the VizieR service of the CDS, Strasbourg, France.",
             "The Mac app drives ZWO cameras with the **ZWO ASI Camera SDK**, Copyright (c) 2015, ZWO Company, All rights reserved, used under the MIT licence.",
             "It also uses **libusb** (https://libusb.info), licensed under the GNU Lesser General Public License 2.1. libusb is dynamically linked and unmodified, and it is a separate library inside the app that you can replace. Its source code is available at https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2, and we will provide it on request.",
             "It drives Player One cameras with the **Player One Camera SDK**, Copyright (C) Player One Astronomy Co., Ltd. All rights reserved, used under its licence.",

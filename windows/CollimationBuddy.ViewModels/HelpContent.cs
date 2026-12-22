@@ -77,6 +77,7 @@ public static class HelpContent
         }),
         new("Acknowledgements", new[]
         {
+            "The positions and brightness of the stars in **Find a Star to Collimate On** are from the **Hipparcos Catalogue** (ESA, 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200), obtained through the VizieR service of the CDS, Strasbourg, France.",
             "The app uses the **.NET Community Toolkit** (CommunityToolkit.Mvvm), Copyright (c) .NET Foundation and Contributors. All rights reserved, used under the MIT licence.",
             "ZWO cameras are driven by the **ZWO ASI Camera SDK**, Copyright (c) 2015, ZWO Company, used under the MIT licence.",
             "It includes **.NET** and the **Windows App SDK**, Copyright (c) Microsoft Corporation. All rights reserved.",
