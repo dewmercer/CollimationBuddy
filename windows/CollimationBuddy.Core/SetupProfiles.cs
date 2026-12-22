@@ -178,11 +178,44 @@ public sealed class ProfileStore : IEquatable<ProfileStore>
 
     /// <summary>Used by the JSON reader (already validated).</summary>
     /// <param name="profiles">At least one profile.</param>
-    /// <param name="activeID">The active profile's id (may match none; then the first profile is active).</param>
+    /// <param name="activeID">The active profile's id; when it matches none, the first profile becomes active.</param>
     internal ProfileStore(IEnumerable<SetupProfile> profiles, Guid activeID)
     {
-        this.profiles = profiles.ToList();
-        ActiveID = activeID;
+        this.profiles = WithOwnIds(profiles);
+        ActiveID = this.profiles.Any(p => p.Id == activeID) ? activeID : this.profiles[0].Id;
+    }
+
+    /// <summary>Gives profiles that repeat an earlier one's id their own: selecting and deleting go by id.</summary>
+    /// <param name="profiles">The profiles as read; ids repeat only in a damaged or hand-edited file.</param>
+    /// <returns>The same profiles, each with a different id.</returns>
+    private static List<SetupProfile> WithOwnIds(IEnumerable<SetupProfile> profiles)
+    {
+        var seen = new HashSet<Guid>();
+        return profiles.Select(p => seen.Add(p.Id) ? p : p with { Id = Guid.NewGuid() }).ToList();
+    }
+
+    /// <summary>The profiles that can still be read from a damaged store.</summary>
+    /// <param name="json">The JSON of a store.</param>
+    /// <returns>A store with the undamaged profiles, or null when there are none.</returns>
+    internal static ProfileStore? Salvaged(byte[] json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("profiles", out JsonElement saved) || saved.ValueKind != JsonValueKind.Array) return null;
+            var good = saved.EnumerateArray().Select(TryRead<SetupProfile>).OfType<SetupProfile>().ToList();
+            if (good.Count == 0) return null;
+            Guid active = document.RootElement.TryGetProperty("activeID", out JsonElement id) ? TryRead<Guid>(id) : default;
+            return new ProfileStore(good, active);
+        }
+        catch (JsonException) { return null; }
+
+        static T? TryRead<T>(JsonElement element)
+        {
+            try { return element.Deserialize<T>(SwiftJson.Options); }
+            catch (Exception e) when (e is JsonException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException) { return default; }
+        }
     }
 
     /// <summary>The profiles, in order (a snapshot).</summary>
@@ -291,16 +324,7 @@ public sealed class ProfileStoreJsonConverter : JsonConverter<ProfileStore>
     {
         var dto = JsonSerializer.Deserialize<Dto>(ref reader, options) ?? throw new JsonException("A profile store must be an object.");
         if (dto.Profiles.Count == 0 || dto.Profiles.Any(p => p is null)) throw new JsonException("A profile store needs at least one profile.");
-        return new ProfileStore(WithOwnIds(dto.Profiles), dto.ActiveID);
-    }
-
-    /// <summary>Gives profiles that repeat an earlier one's id their own: selecting and deleting go by id.</summary>
-    /// <param name="profiles">The profiles as read; ids repeat only in a damaged or hand-edited file.</param>
-    /// <returns>The same profiles, each with a different id.</returns>
-    private static List<SetupProfile> WithOwnIds(List<SetupProfile> profiles)
-    {
-        var seen = new HashSet<Guid>();
-        return profiles.Select(p => seen.Add(p.Id) ? p : p with { Id = Guid.NewGuid() }).ToList();
+        return new ProfileStore(dto.Profiles, dto.ActiveID);
     }
 
     /// <summary>Writes a store.</summary>

@@ -118,8 +118,8 @@ public static class ProfilePersistence
 
     /// <summary>
     /// Loads the saved store. When nothing valid is saved (never saved, empty, corrupt, truncated, or not a
-    /// profile store) it builds one profile, saves it and returns it; it never throws for bad data. A corrupt or newer-version
-    /// value is first copied to the key <c>setupProfiles.unreadable</c>, so it is not lost. When a saved value exists but cannot be
+    /// profile store) it builds one profile, saves it and returns it; it never throws for bad data. When only some profiles are
+    /// damaged, the others are kept. A corrupt or newer-version value is first copied to the key <c>setupProfiles.unreadable</c>, so it is not lost. When a saved value exists but cannot be
     /// read right now (locked, access denied) it returns a default store WITHOUT saving, so the real data is left alone.
     /// </summary>
     /// <param name="store">Where the profiles are kept.</param>
@@ -146,6 +146,7 @@ public static class ProfilePersistence
         if (!readable) return fresh;
         if (data is { Length: > 0 })
         {
+            fresh = ProfileStore.Salvaged(data) ?? fresh;
             try { store.Set(UnreadableKey, data); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return fresh; }
         }

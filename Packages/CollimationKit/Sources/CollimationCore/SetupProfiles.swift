@@ -61,10 +61,44 @@ public struct ProfileStore: Codable, Sendable, Equatable {
     /// Profiles that repeat an earlier one's id (a damaged file) get their own: selecting and deleting go by id.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        profiles = try c.decode([SetupProfile].self, forKey: .profiles)
-        activeID = try c.decode(UUID.self, forKey: .activeID)
+        guard let store = ProfileStore(try c.decode([SetupProfile].self, forKey: .profiles),
+                                       activeID: try c.decode(UUID.self, forKey: .activeID)) else {
+            throw DecodingError.dataCorruptedError(forKey: .profiles, in: c, debugDescription: "There are no profiles.")
+        }
+        self = store
+    }
+
+    /// - Parameters:
+    ///   - profiles: The profiles as saved. Nil is returned when there are none.
+    ///   - activeID: The active one's id; when it matches none, the first becomes active.
+    private init?(_ profiles: [SetupProfile], activeID: UUID?) {
+        guard let first = profiles.first else { return nil }
+        self.profiles = profiles
         var seen: Set<UUID> = []
-        for i in profiles.indices where !seen.insert(profiles[i].id).inserted { profiles[i].id = UUID() }
+        for i in profiles.indices where !seen.insert(profiles[i].id).inserted { self.profiles[i].id = UUID() }
+        self.activeID = activeID.flatMap { seen.contains($0) ? $0 : nil } ?? first.id
+    }
+
+    /// The profiles that can still be read from a damaged store.
+    /// - Parameter data: The JSON of a store.
+    /// - Returns: A store with the undamaged profiles, or nil when there are none.
+    static func salvaged(from data: Data) -> ProfileStore? {
+        struct Damaged: Decodable {
+            /// Never fails to decode, so that the profiles after a damaged one are read too.
+            struct Item: Decodable {
+                let profile: SetupProfile?
+                init(from decoder: any Decoder) { profile = try? SetupProfile(from: decoder) }
+            }
+            let profiles: [Item]
+            let activeID: UUID?
+            init(from decoder: any Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                profiles = try c.decode([Item].self, forKey: .profiles)
+                activeID = try? c.decode(UUID.self, forKey: .activeID)
+            }
+        }
+        guard let damaged = try? JSONDecoder().decode(Damaged.self, from: data) else { return nil }
+        return ProfileStore(damaged.profiles.compactMap(\.profile), activeID: damaged.activeID)
     }
 
     public var active: SetupProfile {
