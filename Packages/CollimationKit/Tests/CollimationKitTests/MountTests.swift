@@ -796,3 +796,45 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { try await inner.isSlewDone(axis) }
     func ping() async throws { try await inner.ping() }
 }
+
+/// A mount whose motor starts, but whose reply to the first move is lost.
+final class LostReplyMount: MountController, @unchecked Sendable {
+    let log = AsyncStream<MountLogEntry> { _ in }
+    let connectionLost = AsyncStream<String> { _ in }
+    private let lock = NSLock()
+    private var moving: Set<MountAxis> = []
+
+    /// The axes whose motors are running.
+    var movingAxes: Set<MountAxis> { lock.withLock { moving } }
+
+    func connect() async throws -> String { "Lost reply" }
+    func disconnect() async {}
+    func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
+        lock.withLock { _ = moving.insert(axis) }
+        throw MountError.timeout("move")
+    }
+    func stop(_ axis: MountAxis) async throws { lock.withLock { _ = moving.remove(axis) } }
+    func stopAll() async { lock.withLock { moving = [] } }
+    func stopTracking() async throws {}
+    func positions() async throws -> [MountAxis: Double] { [:] }
+    func goto(_ axis: MountAxis, position: Double) async throws {}
+    func isSlewDone(_ axis: MountAxis) async throws -> Bool { true }
+    func ping() async throws {}
+}
+
+@MainActor
+@Suite struct LostReplyTests {
+    @Test func aTimedMoveWhoseReplyIsLostIsStopped() async throws {
+        let mount = LostReplyMount()
+        let c = MountCoordinator(
+            calibration: nil,
+            measureStar: { StarFix(offset: Point2(100, 50), frameWidth: 960, frameHeight: 540) },
+            optics: { (1, .wide) }, clock: VirtualMountClock())
+        c.tuning.heartbeat = nil
+        await c.connect(mount, simulated: false, stopTracking: false)
+        c.calibrate()
+        for _ in 0..<2000 where c.isAutomating { try await Task.sleep(for: .milliseconds(2)) }
+        #expect(!c.isAutomating)
+        #expect(mount.movingAxes.isEmpty, "The motor may have started, so it must be told to stop")
+    }
+}
