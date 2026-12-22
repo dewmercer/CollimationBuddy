@@ -190,6 +190,19 @@ public enum UVCConversions {
         (ZWOGain.gain(isoEquivalent: iso) + range.lowerBound).clamped(to: range)
     }
 
+    /// How macOS says that a device is attached by USB: the four characters "usb ".
+    private static let usbTransport: Int32 = 0x7573_6220
+
+    /// Whether the Mac may use a video device as its scope camera: only one attached by USB, never
+    /// the Mac's own camera, a virtual one or an iPhone.
+    /// - Parameters:
+    ///   - transportType: The device's `transportType` (a four-character code).
+    ///   - isContinuityCamera: Whether it is an iPhone or iPad; one on a cable is attached by USB too.
+    /// - Returns: True for a USB camera.
+    public static func isUSBCamera(transportType: Int32, isContinuityCamera: Bool) -> Bool {
+        transportType == usbTransport && !isContinuityCamera
+    }
+
     /// The part of a video frame to analyse for a zoom, and the downscale to apply to it.
     /// At 1× the whole frame is box-downscaled to about 960 pixels wide; at 2× its centre half
     /// is downscaled half as much, so the star's scale doubles exactly. Cameras narrower than

@@ -32,6 +32,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Collimation Buddy uses the USB camera at your telescope to see the star while you collimate.</string>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Collimation Buddy connects to your telescope's SkyPortal WiFi module and to your other devices running Collimation Buddy.</string>
 	<key>NSLocationUsageDescription</key>

@@ -3,7 +3,7 @@
 // Purpose:
 //   The Mac's scope camera: a ZWO ASI camera when one is plugged in, then a Player One,
 //   ToupTek or QHYCCD camera (the last two only when the user installed the maker's
-//   SDK), otherwise the first external USB (UVC) camera. The choice is made on every
+//   SDK), otherwise the first USB (UVC) camera. The choice is made on every
 //   start, so plugging in any of them while the app waits for a camera picks it up on the
 //   next retry.
 //
@@ -36,7 +36,7 @@ final class MacCameraSource: FrameSource, CameraErrorReporting, @unchecked Senda
             source = toupTek
         } else if QHYSDK.connectedCount > 0 {
             source = qhy
-        } else if VideoCaptureSource.firstExternalDevice() != nil {
+        } else if VideoCaptureSource.firstUSBDevice() != nil {
             source = video
         } else {
             throw ZWOCameraError.noCamera

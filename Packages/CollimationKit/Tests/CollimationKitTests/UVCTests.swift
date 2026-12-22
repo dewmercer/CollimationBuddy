@@ -178,6 +178,22 @@ struct UVCConversionTests {
         #expect(crop == ZWORegion(x: 0, y: 0, width: 640, height: 480, downscale: 1))
     }
 
+    /// The Mac's own camera and an iPhone (Continuity Camera) must never be used. An iPhone is
+    /// listed as an external camera, by cable as well as wirelessly.
+    @Test(arguments: [
+        ("usb ", false, "UVC Camera VendorID_1133 ProductID_2093", true), // a webcam
+        ("othr", true, "iPhone13,3", false), // as macOS 27 lists an iPhone
+        ("usb ", true, "iPhone13,3", false), // an iPhone on a cable
+        ("othr", false, "iPhone13,3", false), // its Desk View
+        ("bltn", false, "MacBook Pro Camera", false),
+        ("virt", false, "OBS Virtual Camera", false),
+        ("", false, "", false)
+    ])
+    func onlyUSBCamerasAreUsed(transport: String, continuity: Bool, model: String, expected: Bool) {
+        let code = transport.utf8.reduce(Int32(0)) { $0 << 8 | Int32($1) }
+        #expect(UVCConversions.isUSBCamera(transportType: code, isContinuityCamera: continuity) == expected, "\(model)")
+    }
+
     @Test func capabilitiesDecodeWithoutManualExposure() throws {
         let caps = CameraCapabilities(lenses: [.wide], exposureRange: 0.001...1, isoRange: 100...1000,
                                       zoomRange: 1...1, supportsFocusLock: false, sensitivity: .gain,
