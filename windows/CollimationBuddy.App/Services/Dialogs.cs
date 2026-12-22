@@ -4,6 +4,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+using CollimationBuddy.App.Themes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -17,6 +18,9 @@ internal static class Dialogs
 
     /// <summary>Raised just before a dialog opens; whatever is being held down must end then.</summary>
     public static event Action? Opening;
+
+    /// <summary>Keeps the open dialog in the app's theme.</summary>
+    static Dialogs() => NightTheme.Changed += () => { if (open is not null) open.RequestedTheme = NightTheme.Current; };
 
     /// <summary>Shows a dialog in place of any other.</summary>
     /// <param name="dialog">The dialog.</param>
@@ -35,7 +39,7 @@ internal static class Dialogs
         Opening?.Invoke();
         open = dialog;
         dialog.XamlRoot = over.XamlRoot;
-        dialog.RequestedTheme = ElementTheme.Dark;
+        dialog.RequestedTheme = NightTheme.Current;
         try { return await dialog.ShowAsync(); }
         finally { if (open == dialog) open = null; }
     }

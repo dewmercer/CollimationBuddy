@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 
 using CollimationBuddy.App.Services;
+using CollimationBuddy.App.Themes;
 using CollimationBuddy.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -38,6 +39,7 @@ public partial class App : Application
     /// <inheritdoc/>
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        NightTheme.Install(Resources);
         window = new MainWindow();
         // Raised on another thread when a second copy was started and gave way to this one.
         AppInstance.GetCurrent().Activated += (_, _) => window.DispatcherQueue.TryEnqueue(window.ComeForward);

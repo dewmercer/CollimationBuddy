@@ -8,5 +8,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Collimation Buddy">
-    <Grid x:Name="Root" Background="Black" />
+    <Grid x:Name="Root" Background="{ThemeResource AppBackground}">
+        <ProgressRing x:Name="Opening" Width="40" Height="40" IsActive="True" AutomationProperties.Name="Opening" />
+    </Grid>
 </Window>

@@ -6,6 +6,8 @@
 
 using System.Runtime.InteropServices;
 using CollimationBuddy.App.Services;
+using CollimationBuddy.App.Themes;
+using CollimationBuddy.App.Views;
 using CollimationBuddy.ViewModels;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -20,6 +22,9 @@ public sealed partial class MainWindow : Window
 
     /// <summary>The smallest height, in units of 1/96 inch.</summary>
     private const int MinimumHeight = 480;
+
+    /// <summary>Windows' setting for the color of a window's edge.</summary>
+    private const uint BorderColor = 34;
 
     /// <summary>The window's handle.</summary>
     private readonly IntPtr handle;
@@ -46,6 +51,8 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1200 * scale), (int)(800 * scale)));
         SetMinimumSize(scale);
         Root.Loaded += (_, _) => Root.XamlRoot.Changed += (root, _) => SetMinimumSize(root.RasterizationScale);
+        NightTheme.Changed += ApplyTheme;
+        ApplyTheme();
         AppWindow.Closing += (_, e) =>
         {
             if (mayClose || guard is null) return;
@@ -66,8 +73,30 @@ public sealed partial class MainWindow : Window
     internal void Show(ScopeSession session)
     {
         guard = new ClosingGuard(session.ShutdownAsync, text => Dialogs.TellAsync("Before You Go", text, Root));
+        NightTheme.Set(session.ObservingMode == Core.ObservingMode.Night);
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ScopeSession.ObservingMode)) NightTheme.Set(session.ObservingMode == Core.ObservingMode.Night);
+        };
+        Root.Children.Clear();
+        Root.Children.Add(new SessionPage(session));
         session.Activate();
         awake.Set(Visible);
+    }
+
+    /// <summary>Shows the current theme everywhere, also in the parts of the window that Windows draws.</summary>
+    private void ApplyTheme()
+    {
+        Root.RequestedTheme = NightTheme.Current;
+        AppWindowTitleBar bar = AppWindow.TitleBar;
+        Windows.UI.Color back = NightTheme.Now(new Rgba(0, 0, 0)), text = NightTheme.Now(new Rgba(255, 255, 255)),
+            faint = NightTheme.Now(new Rgba(150, 150, 150)), hover = NightTheme.Now(new Rgba(60, 60, 60));
+        bar.BackgroundColor = bar.InactiveBackgroundColor = bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = back;
+        bar.ForegroundColor = bar.ButtonForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = text;
+        bar.InactiveForegroundColor = bar.ButtonInactiveForegroundColor = faint;
+        bar.ButtonHoverBackgroundColor = bar.ButtonPressedBackgroundColor = hover;
+        uint edge = (uint)(hover.R | hover.G << 8 | hover.B << 16);
+        _ = DwmSetWindowAttribute(handle, BorderColor, ref edge, sizeof(uint)); // Windows 11 only
     }
 
     /// <summary>Ends the session without a word.</summary>
@@ -117,6 +146,15 @@ public sealed partial class MainWindow : Window
         presenter.PreferredMinimumWidth = (int)(MinimumWidth * scale);
         presenter.PreferredMinimumHeight = (int)(MinimumHeight * scale);
     }
+
+    /// <summary>Changes how Windows draws a window's frame.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="attribute">Which setting.</param>
+    /// <param name="value">Its value.</param>
+    /// <param name="size">The size of the value in bytes.</param>
+    /// <returns>0 when done; an error on a Windows without the setting.</returns>
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, uint attribute, ref uint value, int size);
 
     /// <summary>The scaling of the monitor a window is on.</summary>
     /// <param name="window">The window.</param>
