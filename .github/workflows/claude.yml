@@ -5,6 +5,10 @@
 #   review comment, and Claude Code answers there, or makes the change on a branch and opens
 #   a pull request. This repository is public, so only comments by the repository owner start
 #   a run; anyone else's @claude is ignored and cannot spend the token.
+#   Text by others is kept away from Claude where possible, because this job can write to the
+#   repository: comments by anyone but the owner and Claude are left out, and the action skips
+#   pull requests from forks. The text of an issue is always included, so read a stranger's
+#   issue (also its source, for hidden comments) before mentioning @claude in it.
 #   Needs the Claude GitHub App installed on the repository and the CLAUDE_CODE_OAUTH_TOKEN
 #   secret (made with `claude setup-token`).
 #   It runs on Linux, where runners are always free; GitHub's macOS runners can queue for
@@ -54,6 +58,8 @@ jobs:
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Other people's comments could carry instructions for Claude.
+          include_comments_by_actor: "${{ github.repository_owner }},claude[bot]"
           additional_permissions: |
             actions: read
           # Git and the GitHub CLI for branches, pull requests and issues.
