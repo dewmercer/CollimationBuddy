@@ -448,14 +448,15 @@ struct L2CAPLinkTests {
         let hostSide = Box(a)
         let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
-        host.attach { q in
-            L2CAPLink(stream: L2CAPStream(input: hostSide.streams.0, output: hostSide.streams.1, owner: nil, queue: q), queue: q)
-        }
         let client = RemoteClient(deviceName: "iPad", pairing: .inMemory()) { q in
             L2CAPLink(stream: L2CAPStream(input: b.0, output: b.1, owner: nil, queue: q), queue: q)
         }
         var events = client.events.makeAsyncIterator()
         client.start()
+        // Only now: the scope camera speaks first, and the streams deliver it even to a remote that has not started.
+        host.attach { q in
+            L2CAPLink(stream: L2CAPStream(input: hostSide.streams.0, output: hostSide.streams.1, owner: nil, queue: q), queue: q)
+        }
 
         guard case .pairingRequested(let request)? = await hostEvents.next(),
               case .pinRequired? = await events.next() else {
