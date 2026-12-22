@@ -69,6 +69,8 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     /// `statusMessage` says why the camera isn't running; the first frame clears it.
     @ObservationIgnored private var statusIsCameraProblem = false
+    /// Why the camera refused the last settings, until it takes some; nil when it did not.
+    @ObservationIgnored private var settingsProblem: String?
     /// The source's last stop; the next run waits for it, so stop and start reach the source in order.
     @ObservationIgnored private var stopTask: Task<Void, Never>?
     @ObservationIgnored private var applyTask: Task<Void, Never>?
@@ -440,13 +442,16 @@ final class LocalSession: ControlSurface {
                     let (applied, caps) = try await source.apply(next)
                     guard let self, gen == self.generation else { return }
                     self.cameraCapabilities = caps
+                    if let problem = self.settingsProblem, self.statusMessage == problem { self.statusMessage = nil }
+                    self.settingsProblem = nil
                     if self.pendingSettings == nil {
                         self.cameraSettings = applied
                         self.persistSettings()
                     }
                 } catch {
                     guard let self, gen == self.generation else { return }
-                    self.statusMessage = error.localizedDescription
+                    self.settingsProblem = error.localizedDescription
+                    self.statusMessage = self.settingsProblem
                 }
             }
             if gen == self?.generation { self?.applyTask = nil }
