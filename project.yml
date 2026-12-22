@@ -156,6 +156,10 @@ targets:
         com.apple.security.personal-information.location: true
         com.apple.security.device.usb: true
         com.apple.security.device.camera: true
+        # Pairing tokens are kept in the Keychain (RemoteLink/Pairing.swift). macOS allows that only
+        # to an app with a group of its own, which makes Xcode sign it with a provisioning profile.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
         # ToupTek's and QHYCCD's SDKs are not shipped (no licence to redistribute them); the app
         # loads them from where the user installed them (Camera/InstalledLibrary.swift). That
         # needs read access to those folders and permission to load libraries signed by others.
