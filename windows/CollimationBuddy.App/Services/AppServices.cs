@@ -33,7 +33,8 @@ internal static class AppServices
             HistoryDirectory = Path.Combine(Program.DataFolder, "History"),
             RecordingsDirectory = RecordingsFolder,
             AppVersion = Version,
-            CreateCamera = () => new ZwoFrameSource(new AsiDriver()),
+            CreateCamera = () => new PcCameraSource(
+                AsiDriver.HasCamera, new ZwoFrameSource(new AsiDriver()), new VideoFrameSource(new WindowsVideoDriver())),
             Feedback = new SoundFeedback(),
             Jpeg = new JpegEncoder(),
             Location = new WindowsLocation(),

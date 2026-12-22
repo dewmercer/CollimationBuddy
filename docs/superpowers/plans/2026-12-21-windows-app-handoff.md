@@ -14,12 +14,13 @@ Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows
 - Plan 3 (PR #5): the AUX mount: packets and parser, `IMountController`, `SimulatedMount`, `AuxMount` (TCP), `MountCoordinator`. 785 tests.
 - Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
 
+- Plan 5 (branch `feature/windows-uvc`): ordinary USB cameras, not yet tried with a real one: check the picture, exposure, gain (`UvcGainProperty`), brightness range and unplugging first. See `2026-12-21-windows-uvc.md`.
 - Plan 6 (branch `feature/windows-zwo`): `CollimationBuddy.Cameras` with ZWO cameras, done before Plan 5 because that is the camera at hand. See `2026-12-21-windows-zwo.md`.
 - Plan 4b (branch `feature/windows-app`): `CollimationBuddy.App`, the WinUI 3 app. See `2026-12-21-windows-app.md`.
 - Plan 4a (PR #7): `CollimationBuddy.ViewModels`, everything short of drawing. See `2026-12-21-windows-viewmodels.md`.
 
 ## What is next
-Plan 4 is done (4a and 4b). Plan 5, the UVC camera, is next. Write a proper plan (superpowers:writing-plans) before executing.
+Plan 4 is done (4a and 4b). Plans 5 and 6, the cameras, are done too.
 
 ### Plan 4a: `CollimationBuddy.ViewModels` (done)
 Voice commands and spoken guidance were left out by decision; see Later. The outline below is the original one.
@@ -61,7 +62,7 @@ What 4a leaves for 4b:
 
 ### Later
 - Voice commands and spoken guidance (`GuidanceAnnouncer` and `VoiceCommandGate` are already in Core).
-- Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (done).
+- Plan 5: UVC camera (done). Plan 6: ZWO camera (done).
 - Order of work from the spec: simulated session with the UI, then the mount (done), then UVC, then ZWO. Each is its own feature branch.
 
 ## Decisions already made

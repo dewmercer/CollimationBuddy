@@ -31,6 +31,8 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <DefaultLanguage>en-US</DefaultLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- A USB camera's pictures are read from Windows' own memory. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Program.cs is the entry point: it allows one running copy. -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
