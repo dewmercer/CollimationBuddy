@@ -63,6 +63,9 @@ pairing with the iPhone and its own display preferences.
 On the iPhone at the telescope: your settings, telescope profiles (calibrations, camera and image
 settings), collimation history with its pictures, the last approximate location, pairings with
 your remotes, and any frames you recorded. On a remote: its pairings and display preferences.
+Pairings are kept in the Keychain, or with the settings on a Mac that gives the app no Keychain
+of its own. iOS can keep Keychain items after an app is deleted; if you install the app again, it
+erases them and starts unpaired.
 
 Delete individual history sessions, recordings or profiles in the app or the Files app, or delete
 everything by deleting the app.
