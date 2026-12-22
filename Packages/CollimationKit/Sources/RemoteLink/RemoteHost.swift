@@ -206,12 +206,8 @@ public final class RemoteHost: @unchecked Sendable {
         queue.async { [self] in
             lastState = data
             for p in peers.values where p.greeted {
-                if p.wire.isLowBandwidth {
-                    p.pendingState = data
-                    flushState(p)
-                } else {
-                    p.send(data)
-                }
+                p.pendingState = data
+                flushState(p)
             }
         }
     }
@@ -266,12 +262,19 @@ public final class RemoteHost: @unchecked Sendable {
         continuation.yield(.bluetoothProblem(nil))
     }
 
+    /// Sends a remote the newest state once the link has taken the one before, so that states don't
+    /// pile up for a remote on a slow network. Bluetooth remotes also get a pause in between.
     private func flushState(_ peer: Peer) {
         guard !peer.sendingState, let data = peer.pendingState else { return }
         peer.pendingState = nil
         peer.sendingState = true
         peer.send(data) { [weak self, weak peer] in
             guard let self, let peer else { return }
+            guard peer.wire.isLowBandwidth else {
+                peer.sendingState = false
+                self.flushState(peer)
+                return
+            }
             self.queue.asyncAfter(deadline: .now() + Self.lowBandwidthStateInterval) { [weak self, weak peer] in
                 guard let self, let peer else { return }
                 peer.sendingState = false

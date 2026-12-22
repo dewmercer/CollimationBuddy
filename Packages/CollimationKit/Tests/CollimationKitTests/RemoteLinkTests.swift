@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import CollimationCore
 @testable import RemoteLink
@@ -491,6 +492,89 @@ struct L2CAPLinkTests {
             if case .state(let st) = e { lastFPS = st.framesPerSecond; count += 1 }
         }
         #expect(count < 10, "\(count) states arrived")
+        client.cancel()
+        host.stop()
+    }
+}
+
+/// A link that can be made to look as slow as a bad WiFi connection: it takes data, but does not
+/// say it is ready for more until `release`.
+final class StallingLink: WireTransport, @unchecked Sendable {
+    private let link: TappedLink
+    // The owner's queue only, except `sent`.
+    private var isStalled = false
+    private var waiting: [@Sendable () -> Void] = []
+    /// Messages sent since `stall`.
+    let sent = Mutex(0)
+
+    init(_ link: TappedLink) { self.link = link }
+
+    var isLowBandwidth: Bool { link.isLowBandwidth }
+    var linkKind: LinkKind { link.linkKind }
+    var onReady: (() -> Void)? { get { link.onReady } set { link.onReady = newValue } }
+    var onMessage: ((WireMessage) -> Void)? { get { link.onMessage } set { link.onMessage = newValue } }
+    var onClose: ((String?) -> Void)? { get { link.onClose } set { link.onClose = newValue } }
+    func start() { link.start() }
+    func close(_ reason: String?) { link.close(reason) }
+    func send(_ data: Data, completion: (@Sendable () -> Void)?) {
+        sent.withLock { $0 += 1 }
+        link.send(data) { [self] in
+            if isStalled { waiting.append { completion?() } } else { completion?() }
+        }
+    }
+    /// Call on the owner's queue.
+    func stall() {
+        isStalled = true
+        sent.withLock { $0 = 0 }
+    }
+    /// Call on the owner's queue.
+    func release() {
+        isStalled = false
+        let all = waiting
+        waiting = []
+        all.forEach { $0() }
+    }
+}
+
+struct SlowRemoteTests {
+    /// States used to pile up in memory for a remote on a slow network, which then ran further and further behind.
+    @Test func aSlowRemoteGetsOnlyTheNewestState() async throws {
+        let pair = TappedLink.Pair()
+        let host = RemoteHost.patient(deviceName: "Scope")
+        var hostEvents = host.events.makeAsyncIterator()
+        let client = RemoteClient(deviceName: "iPad", pairing: .inMemory()) { pair.make($0) }
+        var events = client.events.makeAsyncIterator()
+        client.start()
+        let made = Mutex<(StallingLink, DispatchQueue)?>(nil)
+        host.attach { queue in
+            let link = StallingLink(pair.make(queue))
+            made.withLock { $0 = (link, queue) }
+            return link
+        }
+        guard case .pairingRequested(let request)? = await hostEvents.next(), case .pinRequired? = await events.next() else {
+            Issue.record("expected a pairing request")
+            return
+        }
+        client.submitPIN(request.pin)
+        guard case .connected? = await events.next() else {
+            Issue.record("pairing failed")
+            return
+        }
+        let (link, queue) = try #require(made.withLock { $0 })
+        queue.sync { link.stall() }
+        for n in 1...50 {
+            var state = MessageCodingTests.state
+            state.statusMessage = "\(n)"
+            host.publish(state: state)
+        }
+        queue.sync {} // all fifty have been handled
+        #expect(link.sent.withLock { $0 } == 1, "the others wait for the first to be taken")
+        queue.sync { link.release() }
+        var seen: [String?] = []
+        while seen.last != "50", let event = await events.next() {
+            if case .state(let s) = event { seen.append(s.statusMessage) }
+        }
+        #expect(seen == ["1", "50"])
         client.cancel()
         host.stop()
     }
