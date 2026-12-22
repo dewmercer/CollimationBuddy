@@ -14,6 +14,10 @@ public struct SessionView<S: ControlSurface>: View {
     /// Arrow key held down (hardware keyboard / Mac): jogs like the on-screen pad.
     @State private var heldKey: JogDirection?
     @FocusState private var focused: Bool
+    @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @Environment(\.appearsActive) private var windowIsActive
+    #endif
     @State private var layoutWidth: CGFloat = 0
     @State private var sidebarTab: SessionSidebarTab = .mount
     @AppStorage("showStarInset") private var showStarInset = true
@@ -77,6 +81,13 @@ public struct SessionView<S: ControlSurface>: View {
             surface.recenter()
             return .handled
         }
+        // Something else has the keyboard now (a sheet, another window or app), so the key's release
+        // would not arrive here: end the move.
+        .onChange(of: focused) { _, on in if !on { heldKey = nil } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { heldKey = nil } }
+        #if os(macOS)
+        .onChange(of: windowIsActive) { _, active in if !active { heldKey = nil } }
+        #endif
         .onChange(of: heldKey) { old, new in
             if old != nil, new == nil { surface.jog(nil) }
         }
