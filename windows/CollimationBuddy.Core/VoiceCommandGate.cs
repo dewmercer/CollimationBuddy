@@ -11,11 +11,15 @@ namespace CollimationBuddy.Core;
 /// Decides when a spoken "done" confirms a screw-calibration turn. The recognizer reports a running
 /// transcript of everything heard since it started. The gate counts "done" only when the wizard is
 /// waiting for that screw to be turned, the word was said after the step was asked for (plus a moment
-/// to start turning), and the app wasn't speaking at the time. Words heard otherwise are consumed, so
+/// to start turning), it doesn't follow a word that turns it around ("not done", "almost done"), and the
+/// app wasn't speaking at the time. Words heard otherwise are consumed, so
 /// they can't confirm later. A mutable class (Swift: mutating struct); <see cref="Clone"/> copies it.
 /// </summary>
 public sealed class VoiceCommandGate
 {
+    /// <summary>How many words before "done" may turn it around: "not done", "not quite done". Valid range: 1 or more.</summary>
+    private const int NegationReach = 2;
+
     /// <summary>The screw the wizard is waiting on; null when not armed.</summary>
     private ScrewID? armedScrew;
 
@@ -68,10 +72,10 @@ public sealed class VoiceCommandGate
         var words = Words(transcript);
         // A revised transcript can be shorter; keep the consumed count within it.
         consumedWords = Math.Min(consumedWords, words.Count);
-        var fresh = words.Skip(consumedWords);
+        var fresh = Enumerable.Range(consumedWords, words.Count - consumedWords);
         consumedWords = words.Count;
         if (armedScrew is null || !(time >= armedAt + ArmDelay) || !(time >= speakingUntil + SpeechTail)) return false;
-        if (!fresh.Any(IsDone)) return false;
+        if (!fresh.Any(i => Confirms(words, i))) return false;
         armedScrew = null; // one confirmation per step
         return true;
     }
@@ -80,7 +84,22 @@ public sealed class VoiceCommandGate
     /// <returns>A gate with the same state.</returns>
     public VoiceCommandGate Clone() => (VoiceCommandGate)MemberwiseClone();
 
-    /// <summary>Splits a transcript into lower-cased words of letters and apostrophes.</summary>
+    /// <summary>Whether a word is a "done" that isn't turned around by the words just before it.</summary>
+    /// <param name="words">The words of the transcript, also those already accounted for: "I'm not" may have arrived before "done" did.</param>
+    /// <param name="index">A valid index of <paramref name="words"/>.</param>
+    /// <returns>False for any other word, and for "not done", "isn't quite done", "almost done".</returns>
+    internal static bool Confirms(IReadOnlyList<string> words, int index)
+    {
+        if (!IsDone(words[index])) return false;
+        for (int i = index - 1; i >= Math.Max(0, index - NegationReach); i--)
+        {
+            if (IsDone(words[i])) return true; // what came before belongs to that one
+            if (words[i] is "not" or "never" or "almost" or "nearly" || words[i].EndsWith("n't", StringComparison.Ordinal)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Splits a transcript into lower-cased words of letters and apostrophes; typographic apostrophes are made plain.</summary>
     /// <param name="transcript">The transcript.</param>
     /// <returns>The words, in order; empty for none.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="transcript"/> is null.</exception>
@@ -89,7 +108,7 @@ public sealed class VoiceCommandGate
         ArgumentNullException.ThrowIfNull(transcript);
         var words = new List<string>();
         var current = new System.Text.StringBuilder();
-        foreach (char ch in transcript.ToLowerInvariant())
+        foreach (char ch in transcript.ToLowerInvariant().Replace('\u2019', '\''))
         {
             if (char.IsLetter(ch) || ch == '\'') { current.Append(ch); continue; }
             if (current.Length > 0) { words.Add(current.ToString()); current.Clear(); }

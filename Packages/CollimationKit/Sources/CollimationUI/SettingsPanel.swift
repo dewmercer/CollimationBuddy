@@ -244,7 +244,7 @@ struct SettingsPanel<S: ControlSurface>: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Speak Instructions says each screw instruction aloud on this device, so you can listen from the front of the telescope; AirPods work too. Turn it on only on the device you want to hear. It speaks even when the device is set to silent.")
-                    Text("Say \u{201C}Done\u{201D} listens while a calibration step waits for you to turn a screw, so you can say \u{201C}done\u{201D} instead of tapping Done. Speech is recognized on this device.")
+                    Text("Say \u{201C}Done\u{201D} listens while a calibration step waits for you to turn a screw, so you can say \u{201C}done\u{201D} instead of tapping Done. Speech is recognized on this device if it can do that, and by Apple if it can\u{2019}t.")
                     if voicePermissionDenied {
                         Text("Collimation Buddy needs the microphone and speech recognition. Allow them in Settings › Privacy & Security, then turn this on again.")
                             .foregroundStyle(.orange)

@@ -286,6 +286,7 @@ public final class MountCoordinator {
                         self.warnIfLeftMoving()
                         self.controller = nil
                         self.stopConnectionTasks()
+                        await controller.disconnect() // the last attempt may have left the connection open
                         return
                     }
                     self.state.connection = .reconnecting("\(reason) Attempt \(attempt + 1)…")

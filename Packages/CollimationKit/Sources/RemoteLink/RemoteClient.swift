@@ -47,6 +47,8 @@ public final class RemoteBrowser: @unchecked Sendable {
     private let continuation: AsyncStream<[DiscoveredHost]>.Continuation
     private let queue = DispatchQueue(label: "RemoteBrowser")
     private var browser: NWBrowser?
+    /// Seconds before the search is started again after it failed. Valid range: above 0.
+    private static let retryDelay: TimeInterval = 5
 
     public init() {
         (hosts, continuation) = AsyncStream.makeStream(of: [DiscoveredHost].self, bufferingPolicy: .bufferingNewest(1))
@@ -62,6 +64,17 @@ public final class RemoteBrowser: @unchecked Sendable {
                     return nil
                 }
                 self?.continuation.yield(found.sorted { $0.name < $1.name })
+            }
+            // The search ends for good when the network service restarts, for one; start a new one.
+            b.stateUpdateHandler = { [weak self, weak b] state in
+                guard case .failed = state, let self, let b, self.browser === b else { return }
+                b.cancel()
+                self.continuation.yield([])
+                self.queue.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self, weak b] in
+                    guard let self, let b, self.browser === b else { return } // stopped meanwhile
+                    self.browser = nil
+                    self.start()
+                }
             }
             b.start(queue: queue)
             browser = b

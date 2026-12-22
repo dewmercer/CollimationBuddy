@@ -30,6 +30,8 @@ concurrency:
 env:
   # The XcodeGen release used to check the project; keep it in step with the one used locally.
   XCODEGEN_VERSION: "2.49.1"
+  # SHA-256 of that version's xcodegen.zip, as GitHub shows it on the release page. Change both together.
+  XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
 
 jobs:
   package-tests:
@@ -58,6 +60,7 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Regenerate and compare

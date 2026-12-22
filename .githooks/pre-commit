@@ -22,7 +22,8 @@ MAX_BYTES=$((2 * 1024 * 1024))
 failed=0
 
 # Staged files that were added, copied, modified or renamed (deleted files need no checks).
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
+# core.quotePath=false: otherwise Git writes a name like "clé.p8" in quotes with escapes, and no check knows it.
+staged=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)
 [ -z "$staged" ] && exit 0
 
 # 1. Files that should never be in the repository, by name.

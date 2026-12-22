@@ -128,7 +128,8 @@ public final class FrameRecorder: @unchecked Sendable {
 
     public var isFull: Bool { frameCount >= Self.maxFrames }
 
-    /// Saves the frame unless the rate or size cap says to skip it. Returns true if saved.
+    /// Saves the frame unless the rate or size cap says to skip it. Returns true if it was accepted;
+    /// a frame that then can't be written (a full disk) is left out of the recording.
     @discardableResult
     public func add(_ image: LumaImage, result: AnalysisResult, mode: AnalysisMode, settings: CameraSettings, now: Date = Date()) -> Bool {
         guard !isFull else { return false }
@@ -141,19 +142,36 @@ public final class FrameRecorder: @unchecked Sendable {
         )
         let folder = self.folder
         queue.async {
-            guard let png = FrameRecording.encodePNG(image) else { return }
-            try? png.write(to: folder.appendingPathComponent(record.file))
+            let picture = folder.appendingPathComponent(record.file)
             let encoder = JSONEncoder()
             encoder.outputFormatting = .sortedKeys
-            guard var line = try? encoder.encode(record) else { return }
+            guard let png = FrameRecording.encodePNG(image), var line = try? encoder.encode(record),
+                  (try? png.write(to: picture, options: .atomic)) != nil else { return }
             line.append(0x0A)
-            if let handle = try? FileHandle(forWritingTo: folder.appendingPathComponent(FrameRecording.framesFile)) {
-                handle.seekToEndOfFile()
-                handle.write(line)
-                try? handle.close()
+            do {
+                try Self.append(line, to: folder.appendingPathComponent(FrameRecording.framesFile))
+            } catch {
+                try? FileManager.default.removeItem(at: picture) // no line names it
             }
         }
         return true
+    }
+
+    /// Appends data to a file, all of it or nothing: half a line would make the recording unreadable.
+    /// - Parameters:
+    ///   - data: What to append.
+    ///   - file: An existing file.
+    /// - Throws: The system's error when the file can't be opened or written (a full disk, say).
+    private static func append(_ data: Data, to file: URL) throws {
+        let handle = try FileHandle(forWritingTo: file)
+        defer { try? handle.close() }
+        let end = try handle.seekToEnd()
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            try? handle.truncate(atOffset: end)
+            throw error
+        }
     }
 
     /// Waits until everything queued is on disk.

@@ -50,6 +50,14 @@ public class UvcConversionTests
             Assert.Equal(gain, UvcConversions.Gain(UvcConversions.IsoEquivalent(gain, 16, 255), 16, 255));
     }
 
+    /// <summary>Some cameras report a gain of up to 65535; the ISO equivalent must stay a number that can be saved.</summary>
+    /// <param name="gain">The camera's highest gain.</param>
+    [Theory]
+    [InlineData(61_000)]
+    [InlineData(65_535)]
+    [InlineData(int.MaxValue)]
+    public void VeryHighGainsStayFinite(int gain) => Assert.True(double.IsFinite(UvcConversions.IsoEquivalent(gain, 0, gain)));
+
     /// <summary>Gain stays within the camera's range.</summary>
     [Fact]
     public void GainIsClampedToTheRange()

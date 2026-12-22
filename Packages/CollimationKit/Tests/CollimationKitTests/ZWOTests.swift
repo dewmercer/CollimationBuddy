@@ -4,6 +4,16 @@ import Synchronization
 @testable import CollimationCore
 
 struct ZWOGainTests {
+    /// Some USB cameras report a gain of up to 65535; an infinite value can't be sent to remotes.
+    @Test func veryHighGainsStayFinite() throws {
+        for gain in [61_000, 65_535, Int.max] {
+            let iso = ZWOGain.isoEquivalent(gain: gain)
+            #expect(iso.isFinite)
+            _ = try JSONEncoder().encode([iso])
+        }
+        #expect(ZWOGain.gain(isoEquivalent: ZWOGain.isoEquivalent(gain: 50_000)) == 50_000)
+    }
+
     @Test func isoEquivalentValues() {
         #expect(ZWOGain.isoEquivalent(gain: 0) == 100)
         #expect(abs(ZWOGain.isoEquivalent(gain: 200) - 1000) < 1e-9)
