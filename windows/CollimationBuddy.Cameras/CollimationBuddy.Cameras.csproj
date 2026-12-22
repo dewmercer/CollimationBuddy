@@ -17,6 +17,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Copied next to every program that uses this project, and into the published app. -->
+    <None Include="..\..\Vendor\ZWO\win-x64\ASICamera2.dll" Link="ASICamera2.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Vendor\ZWO\LICENSE.txt" Link="Licenses\ZWO.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\CollimationBuddy.Core\CollimationBuddy.Core.csproj" />
   </ItemGroup>
 

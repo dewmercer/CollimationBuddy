@@ -17,6 +17,11 @@
   `@rpath/libASICamera2.dylib`, and its libusb dependency now points at
   `@rpath/libusb-1.0.0.dylib`. ZWO's builds expected a Homebrew libusb or one next to the library;
   ours comes from `Vendor/libusb`.
+- `win-x64/ASICamera2.dll`: the 64-bit Windows library, unchanged, from `ASI_Windows_SDK_V1.42.zip`
+  (`ASI SDK/lib/x64`) inside the same zip; sha256
+  `7cca322c572b4712473168af7d4dbd1456bd975813dfa238e54b58eecc191218`. ZWO does not sign it. It needs
+  only Windows' own libraries, and the user must have installed ZWO's camera driver. The Windows app
+  ships it next to its exe, with `LICENSE.txt` as `Licenses/ZWO.txt`. To update it, copy the new one here.
 
 The Mac app embeds and signs both dylibs (Contents/Frameworks). To rebuild them:
 
