@@ -34,6 +34,14 @@ public static class Show
     /// <param name="value">The text, or null.</param>
     public static void SetText(DependencyObject element, string? value) => element.SetValue(TextProperty, value);
 
+    /// <summary>
+    /// Hides an element of a list row that has nothing to show, once it is on screen. Inside a template the text comes
+    /// from a classic binding, which does not report a value that is null from the start.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="text">Its text, or null.</param>
+    internal static void RowText(object element, string? text) => ((UIElement)element).Visibility = If(!string.IsNullOrEmpty(text));
+
     /// <summary>Shown when true.</summary>
     /// <param name="condition">The condition.</param>
     /// <returns>The visibility.</returns>

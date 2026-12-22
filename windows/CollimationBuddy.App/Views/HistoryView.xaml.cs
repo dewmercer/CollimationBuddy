@@ -95,6 +95,21 @@ public sealed partial class HistoryView : UserControl
         if (row.DataContext is HistoryRow session) AutomationProperties.SetName(row, $"{session.Date}, {session.Readings}, {session.Status}");
     }
 
+    /// <summary>Hides the seeing when it was not measured.</summary>
+    /// <param name="sender">The element.</param>
+    /// <param name="e">Unused.</param>
+    private void OnSeeingLoaded(object sender, RoutedEventArgs e) => Show.RowText(sender, (((FrameworkElement)sender).DataContext as HistoryRow)?.Seeing);
+
+    /// <summary>Hides the "After" side of a session that was not finished.</summary>
+    /// <param name="sender">The element.</param>
+    /// <param name="e">Unused.</param>
+    private void OnAfterLoaded(object sender, RoutedEventArgs e) => Show.RowText(sender, (((FrameworkElement)sender).DataContext as HistoryRow)?.After);
+
+    /// <summary>Hides the seeing at the end when it was not measured.</summary>
+    /// <param name="sender">The element.</param>
+    /// <param name="e">Unused.</param>
+    private void OnSeeingAfterLoaded(object sender, RoutedEventArgs e) => Show.RowText(sender, (((FrameworkElement)sender).DataContext as HistoryRow)?.SeeingAfter);
+
     /// <summary>A session is opened: loads its pictures.</summary>
     /// <param name="sender">The row.</param>
     /// <param name="args">Unused.</param>

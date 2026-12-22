@@ -38,7 +38,7 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource HeadlineText}" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource SecondaryText}" />
-                                <TextBlock local:Show.Text="{Binding Note}" Style="{StaticResource SecondaryText}" />
+                                <TextBlock Text="{Binding Note}" Loaded="OnNoteLoaded" Style="{StaticResource SecondaryText}" />
                             </StackPanel>
                             <Button Grid.Column="1" Content="Sync" Loaded="OnSyncLoaded" />
                             <Button Grid.Column="2" Content="Go" Style="{StaticResource AccentButtonStyle}" Loaded="OnGoLoaded" />

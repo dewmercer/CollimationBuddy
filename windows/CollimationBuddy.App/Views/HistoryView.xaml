@@ -42,7 +42,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding Date}" Style="{StaticResource HeadlineText}" />
                                     <TextBlock Text="{Binding Readings}" Style="{StaticResource BodyText}" />
-                                    <TextBlock local:Show.Text="{Binding Seeing}" Style="{StaticResource SecondaryText}" />
+                                    <TextBlock Text="{Binding Seeing}" Loaded="OnSeeingLoaded" Style="{StaticResource SecondaryText}" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Status}" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" />
                             </Grid>
@@ -59,11 +59,11 @@
                                     <Image Tag="before" Stretch="Uniform" AutomationProperties.Name="Picture before" />
                                     <TextBlock Text="{Binding Before}" Style="{StaticResource BodyText}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Spacing="4" local:Show.Text="{Binding After}">
+                                <StackPanel Grid.Column="1" Spacing="4" Loaded="OnAfterLoaded">
                                     <TextBlock Text="After" Style="{StaticResource HeadlineText}" />
                                     <Image Tag="after" Stretch="Uniform" AutomationProperties.Name="Picture after" />
                                     <TextBlock Text="{Binding After}" Style="{StaticResource BodyText}" />
-                                    <TextBlock local:Show.Text="{Binding SeeingAfter}" Style="{StaticResource SecondaryText}" />
+                                    <TextBlock Text="{Binding SeeingAfter}" Loaded="OnSeeingAfterLoaded" Style="{StaticResource SecondaryText}" />
                                 </StackPanel>
                             </Grid>
                             <Button Content="Delete…">

@@ -45,6 +45,11 @@ public sealed partial class StarGuideView : UserControl
         Highest.Set(Guide.MaxAltitude, Guide.LowestMaximum, 90);
     }
 
+    /// <summary>Hides a star's note when it has none.</summary>
+    /// <param name="sender">The element.</param>
+    /// <param name="e">Unused.</param>
+    private void OnNoteLoaded(object sender, RoutedEventArgs e) => Show.RowText(sender, (((FrameworkElement)sender).DataContext as StarRow)?.Note);
+
     /// <summary>A star's Sync button is on screen.</summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">Unused.</param>
