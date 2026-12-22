@@ -51,7 +51,7 @@ Not supported:
 - Brands built on ToupTek's hardware (Altair, Omegon, Risingcam, Bresser, Meade): each ships its own renamed copy of ToupTek's SDK that only sees its own cameras, and the app loads only ToupTek's.
 - Other cameras that need their maker's own SDK and are not UVC devices, such as SVBony models that are not UVC.
 - ASCOM Alpaca and INDI network cameras.
-- DSLRs and mirrorless cameras, except through their maker's webcam utility, which makes them a UVC camera.
+- DSLRs and mirrorless cameras, unless the camera itself can work as a USB webcam. A maker's webcam utility makes a virtual camera, which the app does not use.
 
 If several cameras are plugged into a Mac, it uses a ZWO camera first, then Player One, ToupTek and QHYCCD cameras, then the first USB camera. A Windows PC uses a ZWO camera first, then the first USB camera.
 
@@ -76,7 +76,7 @@ Open the app on an iPad (always a remote; only an iPhone or a Mac can be the sco
 
 A ZWO ASI USB camera can replace the iPhone as the scope camera. Put the camera in place of the diagonal at prime focus, plug it into the Mac, run the Mac app and choose **Scope Camera** (with **Simulated Star** off). Gain replaces ISO. Zoom is 1× (the whole sensor, downscaled 4×) or 2× (the centre half, downscaled 2×), so frames stay a quarter of the sensor's size (960×540 for a 3840×2160 sensor) and the image scale doubles at 2×. Join the Mac to the SkyPortal WiFi to move the scope; an iPad or iPhone can be the remote over Bluetooth. The camera keeps running while the window is open, even in the background. Recordings go to `~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings`. The camera needs hardware to test, so RAW16 alignment and USB bandwidth defaults are still unverified.
 
-Without a ZWO camera, the Mac uses the first external USB (UVC) camera: a webcam-style planetary or guide camera, a modified webcam or a capture device (never the built-in or a Continuity Camera). AVFoundation streams the video. AVFoundation can't set exposure on macOS, so the app sends UVC exposure-time and gain requests to the camera itself through IOKit (`CollimationBuddyMac/Camera/UVCDevice.c`, `UVCCameraControl.swift`). A camera without those controls keeps its own auto exposure, and the exposure controls are hidden. Frames are cropped for zoom and downscaled to about 960 pixels wide (`UVCConversions.crop`). This path is also untested with real cameras.
+Without a ZWO camera, the Mac uses the first external USB (UVC) camera: a webcam-style planetary or guide camera, a modified webcam or a capture device (never the built-in camera, a virtual one or a Continuity Camera). AVFoundation streams the video. AVFoundation can't set exposure on macOS, so the app sends UVC exposure-time and gain requests to the camera itself through IOKit (`CollimationBuddyMac/Camera/UVCDevice.c`, `UVCCameraControl.swift`). A camera without those controls keeps its own auto exposure, and the exposure controls are hidden. Frames are cropped for zoom and downscaled to about 960 pixels wide (`UVCConversions.crop`). This path is also untested with real cameras.
 
 ### SkyPortal
 

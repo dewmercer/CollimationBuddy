@@ -138,6 +138,9 @@ targets:
         NSLocationUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         NSLocationWhenInUseUsageDescription: Collimation Buddy uses your location to work out which stars are up, so it can suggest stars to collimate on and point the telescope at them.
         NSMicrophoneUsageDescription: Collimation Buddy listens for you to say "done" during screw calibration, when you turn on Say "Done" in Settings.
+        # Makes macOS list an iPhone as a Continuity Camera and not as an external one: the app must
+        # only use USB cameras (VideoCaptureSource.firstUSBDevice).
+        NSCameraUseContinuityCameraDeviceType: true
         NSCameraUsageDescription: Collimation Buddy uses the USB camera at your telescope to see the star while you collimate.
         NSSpeechRecognitionUsageDescription: Collimation Buddy recognizes the word "done" on this Mac, so you can confirm calibration steps without touching the keyboard.
         CFBundleShortVersionString: $(MARKETING_VERSION)

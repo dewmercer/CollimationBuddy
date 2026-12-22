@@ -4,7 +4,8 @@
 //   An ordinary USB (UVC) camera on the Mac as a frame source: a webcam-style planetary or
 //   guide camera, a modified webcam, or a capture device. AVFoundation streams the video;
 //   UVCCameraControl sets manual exposure and gain when the camera supports them, since
-//   AVFoundation cannot on macOS. Built-in and Continuity cameras are not used.
+//   AVFoundation cannot on macOS. Only cameras attached by USB are used:
+//   never the Mac's own, a virtual one or an iPhone (Continuity Camera).
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -61,10 +62,15 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     /// Told when the camera is unplugged or the session fails; empty while stopped.
     private var observers: [any NSObjectProtocol] = []
 
-    /// The first external (USB) video device, or nil when none is plugged in.
-    static func firstExternalDevice() -> AVCaptureDevice? {
+    /// The first camera attached by USB, or nil when there is none. Never the Mac's own camera or
+    /// an iPhone: "external" alone is not enough, as macOS can list an iPhone as external too
+    /// (NSCameraUseContinuityCameraDeviceType in Info.plist also keeps it off this list).
+    static func firstUSBDevice() -> AVCaptureDevice? {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .video, position: .unspecified)
-            .devices.first { $0.isConnected && !$0.isSuspended }
+            .devices.first {
+                $0.isConnected && !$0.isSuspended
+                    && UVCConversions.isUSBCamera(transportType: $0.transportType, isContinuityCamera: $0.isContinuityCamera)
+            }
     }
 
     // MARK: FrameSource
@@ -138,7 +144,7 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
 
     private func startSession(_ settings: CameraSettings) throws -> (CameraSettings, CameraCapabilities) {
         teardown()
-        guard let dev = Self.firstExternalDevice() else { throw ZWOCameraError.noCamera }
+        guard let dev = Self.firstUSBDevice() else { throw ZWOCameraError.noCamera }
 
         session.beginConfiguration()
         do {
