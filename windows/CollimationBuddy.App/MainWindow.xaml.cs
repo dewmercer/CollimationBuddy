@@ -79,7 +79,10 @@ public sealed partial class MainWindow : Window
             if (e.PropertyName == nameof(ScopeSession.ObservingMode)) NightTheme.Set(session.ObservingMode == Core.ObservingMode.Night);
         };
         Root.Children.Clear();
-        Root.Children.Add(new SessionPage(session));
+        var page = new SessionPage(session);
+        Root.Children.Add(page);
+        // Without the focus the window does not hear that a key or button went up.
+        Activated += (_, e) => { if (e.WindowActivationState == WindowActivationState.Deactivated) page.EndJog(); };
         session.Activate();
         awake.Set(Visible);
     }

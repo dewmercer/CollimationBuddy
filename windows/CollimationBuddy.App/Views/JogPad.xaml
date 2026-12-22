@@ -1,0 +1,32 @@
+<!-- windows/CollimationBuddy.App/Views/JogPad.xaml -->
+<!-- Purpose: -->
+<!--   Four arrows around a stop button. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.JogPad"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
+    IsTabStop="False">
+    <Grid RowSpacing="10" ColumnSpacing="10" HorizontalAlignment="Center">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56" />
+            <RowDefinition Height="56" />
+            <RowDefinition Height="56" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="56" />
+            <ColumnDefinition Width="56" />
+            <ColumnDefinition Width="56" />
+        </Grid.ColumnDefinitions>
+        <local:JogButton x:Name="Up" Grid.Column="1" />
+        <local:JogButton x:Name="Left" Grid.Row="1" />
+        <Button x:Name="Stop" Grid.Row="1" Grid.Column="1" Width="56" Height="56" Padding="0" CornerRadius="28"
+                BorderBrush="{ThemeResource AppDanger}" BorderThickness="2" AutomationProperties.Name="Stop mount">
+            <FontIcon Glyph="&#xE71A;" FontSize="18" />
+        </Button>
+        <local:JogButton x:Name="Right" Grid.Row="1" Grid.Column="2" />
+        <local:JogButton x:Name="Down" Grid.Row="2" Grid.Column="1" />
+    </Grid>
+</UserControl>

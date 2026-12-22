@@ -32,6 +32,10 @@
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style x:Key="GoodHeadlineText" TargetType="TextBlock" BasedOn="{StaticResource HeadlineText}">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="Foreground" Value="{ThemeResource AppGood}" />
+    </Style>
     <Style x:Key="SecondaryText" TargetType="TextBlock" BasedOn="{StaticResource BodyText}">
         <Setter Property="Foreground" Value="{ThemeResource AppSecondaryText}" />
         <Setter Property="FontSize" Value="12" />

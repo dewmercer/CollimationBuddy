@@ -8,7 +8,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:CollimationBuddy.App.Views"
-    SizeChanged="OnSizeChanged">
+    SizeChanged="OnSizeChanged"
+    PreviewKeyDown="OnKeyDown"
+    PreviewKeyUp="OnKeyUp">
     <Grid Background="{ThemeResource AppBackground}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -22,6 +24,7 @@
             </Grid.RowDefinitions>
             <Grid x:Name="Picture">
                 <local:LivePicture x:Name="Live" />
+                <Border x:Name="JogPlace" />
                 <Border x:Name="StatusPlace" MaxWidth="460" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Top" />
                 <local:StarInset x:Name="Inset" Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top" />
             </Grid>

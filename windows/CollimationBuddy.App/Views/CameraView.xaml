@@ -1,0 +1,63 @@
+<!-- windows/CollimationBuddy.App/Views/CameraView.xaml -->
+<!-- Purpose: -->
+<!--   The exposure and the optics. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.CameraView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
+    xmlns:panels="using:CollimationBuddy.ViewModels.Panels"
+    IsTabStop="False">
+    <ScrollViewer Padding="16,12" HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="8">
+            <TextBlock Text="Exposure" Style="{StaticResource SectionTitle}" />
+            <StackPanel Style="{StaticResource Card}">
+                <TextBlock Text="{x:Bind panels:CameraViewModel.AutoOnlyText}" Style="{StaticResource SecondaryText}"
+                           Visibility="{x:Bind local:Show.Unless(Camera.ShowsAutoExposure), Mode=OneWay}" />
+                <CheckBox Content="Auto exposure" IsChecked="{x:Bind Camera.AutoExposure, Mode=TwoWay}" Visibility="{x:Bind Camera.ShowsAutoExposure, Mode=OneWay}" />
+                <StackPanel Visibility="{x:Bind Camera.ShowsExposure, Mode=OneWay}">
+                    <Grid>
+                        <TextBlock Text="Exposure" Style="{StaticResource BodyText}" />
+                        <TextBlock Text="{x:Bind Camera.ExposureText, Mode=OneWay}" Style="{StaticResource BodyText}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="Exposure" AutomationProperties.Name="Exposure" />
+                    <Grid>
+                        <TextBlock Text="{x:Bind Camera.SensitivityTitle, Mode=OneWay}" Style="{StaticResource BodyText}" />
+                        <TextBlock Text="{x:Bind Camera.SensitivityText, Mode=OneWay}" Style="{StaticResource BodyText}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="Sensitivity" AutomationProperties.Name="{x:Bind Camera.SensitivityTitle, Mode=OneWay}" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind Camera.ShowsOptics, Mode=OneWay}">
+                <TextBlock Text="Optics" Style="{StaticResource SectionTitle}" />
+                <StackPanel Style="{StaticResource Card}">
+                    <ComboBox x:Name="Lens" Header="Lens" HorizontalAlignment="Stretch" DisplayMemberPath="Title"
+                              Visibility="{x:Bind Camera.ShowsLenses, Mode=OneWay}" SelectionChanged="OnLens" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind Camera.ShowsZoomChoice, Mode=OneWay}">
+                        <TextBlock Text="Zoom" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <RadioButton x:Name="Zoom1" GroupName="Zoom" Content="1×" MinWidth="0" Checked="OnZoom" AutomationProperties.Name="Zoom 1×" />
+                        <RadioButton x:Name="Zoom2" GroupName="Zoom" Content="2×" MinWidth="0" Checked="OnZoom" AutomationProperties.Name="Zoom 2×" />
+                    </StackPanel>
+                    <StackPanel Visibility="{x:Bind Camera.ShowsZoomSlider, Mode=OneWay}">
+                        <Grid>
+                            <TextBlock Text="Zoom" Style="{StaticResource BodyText}" />
+                            <TextBlock Text="{x:Bind Camera.ZoomText, Mode=OneWay}" Style="{StaticResource BodyText}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="Zoom" AutomationProperties.Name="Zoom" />
+                    </StackPanel>
+                    <StackPanel Visibility="{x:Bind Camera.ShowsFocus, Mode=OneWay}">
+                        <Grid>
+                            <TextBlock Text="Camera focus" Style="{StaticResource BodyText}" />
+                            <TextBlock Text="{x:Bind Camera.LensPositionText, Mode=OneWay}" Style="{StaticResource BodyText}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="FocusSlider" AutomationProperties.Name="Camera focus" />
+                        <TextBlock Text="{x:Bind panels:CameraViewModel.FocusHint}" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

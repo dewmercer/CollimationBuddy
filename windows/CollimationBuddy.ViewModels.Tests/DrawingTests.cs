@@ -171,6 +171,19 @@ public class DrawingTests
         Assert.All(Sparkline.Build(new double[] { 0, 0 }, 0, 100, 24)!.Points, p => Assert.True(double.IsFinite(p.Y)));
     }
 
+    /// <summary>The arrow buttons stand just outside the picture, or inside the view when there is no room.</summary>
+    [Fact]
+    public void ArrowButtonsStandAroundThePicture()
+    {
+        JogLayout wide = JogLayout.Around(Layout, 400, 400, 0, 44);
+        Assert.Equal((new Point2(200, 72), new Point2(200, 328)), (wide.Up, wide.Down)); // 28 outside
+        Assert.Equal((new Point2(28, 200), new Point2(372, 200)), (wide.Left, wide.Right)); // no room beside it
+        JogLayout full = JogLayout.Around(PictureLayout.Fit(400, 400, 400, 400)!.Value, 400, 400, 60, 44);
+        Assert.Equal((new Point2(200, 88), new Point2(200, 372)), (full.Up, full.Down)); // below the panel, above the edge
+        JogLayout flat = JogLayout.Around(PictureLayout.Fit(100, 50, 400, 90)!.Value, 400, 90, 0, 44);
+        Assert.True(flat.Down.Y - flat.Up.Y >= 88, "the buttons must not cover each other");
+    }
+
     /// <summary>The picture is gray by day and red at night.</summary>
     [Fact]
     public void ThePictureIsRedAtNight()

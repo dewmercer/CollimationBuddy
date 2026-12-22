@@ -48,13 +48,13 @@ internal static class NightTheme
         // A filled button is a large light: at night buttons are outlines.
         var clear = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
         SolidColorBrush bright = Brush(255), dim = Brush(110);
-        foreach (string kind in new[] { "Button", "AccentButton" })
+        foreach (string kind in new[] { "Button", "RepeatButton", "AccentButton" })
         {
             foreach (string state in new[] { "", "PointerOver", "Pressed", "Disabled" })
             {
                 night[$"{kind}Background{state}"] = state is "PointerOver" or "Pressed" ? Brush(60) : clear;
                 night[$"{kind}Foreground{state}"] = state == "Disabled" ? dim : bright;
-                night[$"{kind}BorderBrush{state}"] = state == "Disabled" ? dim : kind == "Button" ? Brush(170) : bright;
+                night[$"{kind}BorderBrush{state}"] = state == "Disabled" ? dim : kind == "AccentButton" ? bright : Brush(170);
             }
         }
         var themes = new ResourceDictionary();
