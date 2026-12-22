@@ -81,11 +81,43 @@ final class FakeSkyPortal: @unchecked Sendable {
     private var received: [AUXPacket] = []
     private let lock = NSLock()
     private var isSilent = false
+    private var heldReplies: [@Sendable () -> Void]?
+    private var isForHandControl = false
+    private var position: UInt8 = 0x40
 
     /// While set, the fake neither echoes nor answers: a mount that has gone quiet.
     var silent: Bool {
         get { lock.lock(); defer { lock.unlock() }; return isSilent }
         set { lock.lock(); defer { lock.unlock() }; isSilent = newValue }
+    }
+
+    /// While set, replies go out at once, addressed to the hand control instead of to the app.
+    var sendToHandControl: Bool {
+        get { lock.withLock { isForHandControl } }
+        set { lock.withLock { isForHandControl = newValue } }
+    }
+
+    /// The first byte of the positions answered from now on.
+    var nextPosition: UInt8 {
+        get { lock.withLock { position } }
+        set { lock.withLock { position = newValue } }
+    }
+
+    /// Keeps replies to the app back until `releaseReplies()`: a mount that answers late.
+    func holdReplies() {
+        lock.withLock { heldReplies = heldReplies ?? [] }
+    }
+
+    /// How many replies are held back.
+    var heldCount: Int { lock.withLock { heldReplies?.count ?? 0 } }
+
+    /// Sends the replies held back, in order, and stops holding.
+    func releaseReplies() {
+        let held = lock.withLock { () -> [@Sendable () -> Void] in
+            defer { heldReplies = nil }
+            return heldReplies ?? []
+        }
+        for send in held { send() }
     }
 
     var packets: [AUXPacket] {
@@ -127,15 +159,25 @@ final class FakeSkyPortal: @unchecked Sendable {
                     self.lock.lock()
                     self.received.append(p)
                     let quiet = self.isSilent
+                    let forHandControl = self.isForHandControl
+                    let position = self.position
                     self.lock.unlock()
                     if quiet { continue }
-                    var reply = AUXPacket(source: p.destination, destination: p.source, command: p.command)
+                    let destination = forHandControl ? AUXDevice.handControl.rawValue : p.source
+                    var reply = AUXPacket(source: p.destination, destination: destination, command: p.command)
                     switch AUXCommand(rawValue: p.command) {
                     case .getVersion: reply.data = [7, 11, 0x13, 0x88]
-                    case .getPosition: reply.data = [0x40, 0x00, 0x00] // quarter turn
+                    case .getPosition: reply.data = [position, 0x00, 0x00] // 0x40: a quarter turn
                     default: break
                     }
-                    conn.send(content: Data(p.bytes + reply.bytes), completion: .idempotent)
+                    let bytes = Data(p.bytes + reply.bytes)
+                    let send: @Sendable () -> Void = { conn.send(content: bytes, completion: .idempotent) }
+                    let isHeld = self.lock.withLock { () -> Bool in
+                        if forHandControl { return false }
+                        self.heldReplies?.append(send)
+                        return self.heldReplies != nil
+                    }
+                    if !isHeld { send() }
                 }
             }
             if !done, error == nil { self.receive(conn, parser: parser) }
@@ -182,6 +224,34 @@ final class FakeSkyPortal: @unchecked Sendable {
         // ...but the marker is not re-armed, so the next one is answered.
         let reply = try await mount.request(version, timeout: 2)
         #expect(reply.command == AUXCommand.getVersion.rawValue)
+        await mount.disconnect()
+    }
+
+    /// The mount's answer to the hand control must not be mistaken for our own late reply, which would
+    /// let that late reply answer the next request.
+    @Test func aReplyToTheHandControlIsNotTheLateReply() async throws {
+        let fake = try FakeSkyPortal()
+        let port = try await fake.start()
+        defer { fake.listener.cancel() }
+        let mount = AUXMount(host: "127.0.0.1", port: port, requireWiFi: false)
+        _ = try await mount.connect()
+        let position = AUXPacket(source: AUXDevice.app.rawValue, destination: AUXDevice.azimuthMotor.rawValue,
+                                 command: AUXCommand.getPosition.rawValue)
+
+        fake.holdReplies()
+        await #expect(throws: MountError.self) { _ = try await mount.request(position, timeout: 0.2) }
+        fake.sendToHandControl = true
+        await #expect(throws: MountError.self) { _ = try await mount.request(position, timeout: 0.2) }
+        #expect(fake.heldCount == 1)
+
+        // The third request is waiting when the first one's late reply comes, just before its own.
+        fake.sendToHandControl = false
+        fake.nextPosition = 0x80
+        async let third = mount.request(position, timeout: 5)
+        while fake.heldCount < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        fake.releaseReplies()
+        let reply = try await third
+        #expect(reply.data.first == 0x80)
         await mount.disconnect()
     }
 
@@ -601,6 +671,49 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// The slew's last stop comes before the arrow's move, or it would end the move while the arrow is held.
+    @Test func anArrowDuringASlewKeepsMoving() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.jogTimeout = 1e9
+        let gated = GatedGotoMount(rig.mount)
+        await c.connect(gated, simulated: true, stopTracking: false)
+        c.slew(to: [.azimuth: 0.4, .altitude: 0.2], name: "Deneb")
+        try await rig.wait("the first goto to be held") { gated.heldCount == 1 }
+        c.jog(.left)
+        gated.release()
+        try await rig.wait("the slew's stop") { gated.commands.contains("stopAll") }
+        c.jog(.left) // still held
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(gated.commands == ["stopAll", "move"])
+        #expect(c.state.activity == .jogging)
+        await c.disconnect()
+    }
+
+    /// A mount whose link dropped while it was moving is stopped by the next connect.
+    @Test func connectingStopsAMountThatWasLeftMoving() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.jogTimeout = 1e9
+        c.tuning.reconnectFor = 30
+        let mount = GatedGotoMount(rig.mount)
+        await c.connect(mount, simulated: true, stopTracking: false)
+        c.jog(.right)
+        await rig.mount.failNextConnects(1000)
+        await rig.mount.simulateConnectionLoss()
+        try await rig.wait("giving up") {
+            if case .failed = c.state.connection { return true }
+            return false
+        }
+        #expect(c.state.message == MountCoordinator.leftMoving)
+        await rig.mount.failNextConnects(0)
+        let stops = mount.commands.filter { $0 == "stopAll" }.count
+        await c.connect(mount, simulated: true, stopTracking: false)
+        #expect(mount.commands.filter { $0 == "stopAll" }.count == stops + 1)
+        #expect(c.state.message == nil)
+        await c.disconnect()
+    }
+
     @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -625,6 +738,7 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     private var released = false
     private var axes: [MountAxis] = []
     private var holds = 0
+    private var sent: [String] = []
 
     init(_ inner: SimulatedMount) { self.inner = inner }
 
@@ -632,6 +746,8 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     var heldCount: Int { lock.withLock { holds } }
     /// The axes a goto was completed for, in order.
     var gotoAxes: [MountAxis] { lock.withLock { axes } }
+    /// "move", "stop" and "stopAll", in the order they were sent.
+    var commands: [String] { lock.withLock { sent } }
 
     /// Lets the held goto go ahead.
     func release() {
@@ -664,10 +780,17 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     func connect() async throws -> String { try await inner.connect() }
     func disconnect() async { await inner.disconnect() }
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
+        lock.withLock { sent.append("move") }
         try await inner.move(axis, direction, rate: rate)
     }
-    func stop(_ axis: MountAxis) async throws { try await inner.stop(axis) }
-    func stopAll() async { await inner.stopAll() }
+    func stop(_ axis: MountAxis) async throws {
+        lock.withLock { sent.append("stop") }
+        try await inner.stop(axis)
+    }
+    func stopAll() async {
+        lock.withLock { sent.append("stopAll") }
+        await inner.stopAll()
+    }
     func stopTracking() async throws { try await inner.stopTracking() }
     func positions() async throws -> [MountAxis: Double] { try await inner.positions() }
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { try await inner.isSlewDone(axis) }

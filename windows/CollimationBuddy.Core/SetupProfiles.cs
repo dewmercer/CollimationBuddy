@@ -291,7 +291,16 @@ public sealed class ProfileStoreJsonConverter : JsonConverter<ProfileStore>
     {
         var dto = JsonSerializer.Deserialize<Dto>(ref reader, options) ?? throw new JsonException("A profile store must be an object.");
         if (dto.Profiles.Count == 0 || dto.Profiles.Any(p => p is null)) throw new JsonException("A profile store needs at least one profile.");
-        return new ProfileStore(dto.Profiles, dto.ActiveID);
+        return new ProfileStore(WithOwnIds(dto.Profiles), dto.ActiveID);
+    }
+
+    /// <summary>Gives profiles that repeat an earlier one's id their own: selecting and deleting go by id.</summary>
+    /// <param name="profiles">The profiles as read; ids repeat only in a damaged or hand-edited file.</param>
+    /// <returns>The same profiles, each with a different id.</returns>
+    private static List<SetupProfile> WithOwnIds(List<SetupProfile> profiles)
+    {
+        var seen = new HashSet<Guid>();
+        return profiles.Select(p => seen.Add(p.Id) ? p : p with { Id = Guid.NewGuid() }).ToList();
     }
 
     /// <summary>Writes a store.</summary>

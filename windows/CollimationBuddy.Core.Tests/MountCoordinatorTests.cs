@@ -2068,6 +2068,207 @@ public class MountCoordinatorTests
         await rig.AssertStill();
     }
 
+    // ---------------------------------------------------------------- A mount that may still be moving
+
+    /// <summary>The motor commands that reached the mount, in order.</summary>
+    /// <param name="rig">The rig.</param>
+    /// <returns>"MoveAsync:done", "StopAsync:done" and "StopAllAsync:done".</returns>
+    private static string[] MotorCommands(Rig rig) =>
+        rig.Controller.Order.Where(n => n is "MoveAsync:done" or "StopAsync:done" or "StopAllAsync:done").ToArray();
+
+    /// <summary>
+    /// A mount whose link dropped while it was moving is stopped by the next connect, whether the user gave up on
+    /// reconnecting or the app did. Until then the app says that it may still be moving.
+    /// </summary>
+    /// <param name="giveUp">Whether the app gave up, instead of the user.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConnectingStopsAMountThatWasLeftMoving(bool giveUp)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = giveUp ? 5 : 1e12, JogTimeout = 1e9 };
+        await rig.Connect();
+        await c.Jog(JogDirection.Right);
+        rig.Controller.StopsUnconfirmed = true;
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        MountConnectionKind expected = giveUp ? MountConnectionKind.Failed : MountConnectionKind.Reconnecting;
+        await WaitFor("the drop", () => c.State.Connection.Kind == expected, rig.Clock);
+        if (!giveUp) await c.DisconnectAsync();
+        Assert.Equal(MountCoordinator.LeftMoving, c.State.Message);
+
+        await rig.Connect(); // fails, so the mount is still moving
+        Assert.Equal(MountConnectionKind.Failed, c.State.Connection.Kind);
+        Assert.Equal(MountCoordinator.LeftMoving, c.State.Message);
+
+        rig.Controller.StopsUnconfirmed = false;
+        rig.Mount.FailNextConnects(0);
+        int stops = rig.Controller.Calls("StopAllAsync:done");
+        await rig.Connect();
+        Assert.Equal(stops + 1, rig.Controller.Calls("StopAllAsync:done"));
+        Assert.Null(c.State.Message);
+        Assert.True(await c.DisconnectAsync());
+        Assert.Null(c.State.Message);
+    }
+
+    /// <summary>A connect stops nothing when nothing was left moving: the hand control may be slewing.</summary>
+    [Fact]
+    public async Task ConnectingLeavesAMountAloneThatWasNotLeftMoving()
+    {
+        await using var rig = new Rig();
+        await rig.Connect();
+        await rig.Mount.SimulateConnectionLossAsync();
+        await rig.Coordinator.DisconnectAsync();
+        int stops = rig.Controller.Calls("StopAllAsync");
+        await rig.Connect();
+        Assert.Equal(stops, rig.Controller.Calls("StopAllAsync"));
+    }
+
+    /// <summary>When the stop at a connect or reconnect is not confirmed, the app says so instead of looking idle.</summary>
+    /// <param name="reconnect">Whether the app reconnects by itself.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUnconfirmedStopAfterADropIsSaid(bool reconnect)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = 1e12, JogTimeout = 1e9 };
+        await rig.Connect(stopTracking: true);
+        await c.Jog(JogDirection.Right);
+        rig.Controller.StopsUnconfirmed = true;
+        if (!reconnect) rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        if (!reconnect)
+        {
+            await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting);
+            await c.DisconnectAsync();
+            rig.Mount.FailNextConnects(0);
+            await rig.Connect(stopTracking: true);
+        }
+        await WaitFor("the warning", () => c.State.Connection.IsConnected && c.State.Message == MountCoordinator.MayBeMoving, rig.Clock);
+        rig.Controller.StopsUnconfirmed = false;
+        await c.Stop();
+        await WaitFor("the warning to go", () => c.State.Message is null);
+    }
+
+    /// <summary>Stopping the simulated mount says nothing about the real one, which is stopped once it is back.</summary>
+    [Fact]
+    public async Task TheSimulatedMountDoesNotSettleTheRealOnesStop()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { ReconnectFor = 1e12, JogTimeout = 1e9 };
+        await c.ConnectAsync(rig.Controller, simulated: false, stopTracking: false);
+        await c.Jog(JogDirection.Right);
+        rig.Controller.StopsUnconfirmed = true;
+        rig.Mount.FailNextConnects(int.MaxValue);
+        await rig.Mount.SimulateConnectionLossAsync();
+        await WaitFor("the drop", () => c.State.Connection.Kind == MountConnectionKind.Reconnecting);
+        await c.DisconnectAsync();
+        rig.Controller.StopsUnconfirmed = false;
+        rig.Mount.FailNextConnects(0);
+
+        var simulated = new RecordingController(new SimulatedMount(_ => Task.CompletedTask, clock: rig.Clock, tickInterval: null));
+        await c.ConnectAsync(simulated, simulated: true, stopTracking: false);
+        Assert.Equal(0, simulated.Calls("StopAllAsync"));
+        Assert.False(await c.DisconnectAsync());
+
+        int stops = rig.Controller.Calls("StopAllAsync:done");
+        await c.ConnectAsync(rig.Controller, simulated: false, stopTracking: false);
+        Assert.Equal(stops + 1, rig.Controller.Calls("StopAllAsync:done"));
+        Assert.True(await c.DisconnectAsync());
+    }
+
+    /// <summary>An arrow held during an automation moves the mount until it is let go: the automation's last stop comes first.</summary>
+    /// <param name="what">recenter or slew.</param>
+    [Theory]
+    [InlineData("recenter")]
+    [InlineData("slew")]
+    public async Task AnArrowDuringAnAutomationKeepsMoving(string what)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9 };
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        TaskCompletionSource gate;
+        if (what == "recenter")
+        {
+            rig.Field.Move(new Point2(-180, 90));
+            gate = rig.Controller.ArmMoveGate();
+            await c.Recenter();
+            await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        }
+        else
+        {
+            gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            rig.Controller.OnGoto = () => gate.Task;
+            await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+            await WaitFor("the first goto", () => rig.Controller.Calls("GotoAsync") == 1);
+        }
+        string stop = what == "recenter" ? "StopAsync:done" : "StopAllAsync:done";
+        int stops = rig.Controller.Calls(stop);
+        await c.Jog(JogDirection.Left);
+        gate.SetResult();
+        await WaitFor("the automation's stop", () => rig.Controller.Calls(stop) > stops);
+        for (int i = 0; i < 5; i++) await c.Jog(JogDirection.Left); // still held
+        await Settle(null);
+        Assert.Equal(MountActivityKind.Jogging, c.State.Activity.Kind);
+        Assert.Equal("MoveAsync:done", MotorCommands(rig)[^1]);
+        Point2 before = (await rig.Measure()).Offset;
+        rig.Clock.Advance(1);
+        Assert.True(((await rig.Measure()).Offset - before).Length > 5, "the arrow should move the star");
+        await c.Jog(null);
+        await WaitFor("the arrow's stop", () => MotorCommands(rig)[^1] == "StopAsync:done");
+        await rig.AssertStill();
+    }
+
+    /// <summary>An automation started right after Stop waits for the stopped one's last command, which could cut its first move short.</summary>
+    [Fact]
+    public async Task AnAutomationAfterStopWaitsForTheStoppedOne()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        rig.Field.Move(new Point2(-180, 90));
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Controller.OnGoto = () => gate.Task;
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the first goto", () => rig.Controller.Calls("GotoAsync") == 1);
+        await c.Stop();
+        await c.Recenter();
+        await Settle(null);
+        Assert.Equal(0, rig.Controller.Calls("MoveAsync"));
+        gate.SetResult();
+        await WaitFor("the recenter", () => !c.IsAutomating);
+        Assert.True(rig.Controller.Calls("MoveAsync") > 0);
+        await rig.AssertStill();
+    }
+
+    /// <summary>Stop also drops arrow moves that wait behind a slow command.</summary>
+    [Fact]
+    public async Task StopDropsQueuedJogMoves()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9 };
+        await rig.Connect();
+        TaskCompletionSource gate = rig.Controller.ArmMoveGate();
+        await c.Jog(JogDirection.Right);
+        await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        await c.Jog(JogDirection.Up);
+        await c.Stop();
+        gate.SetResult();
+        await WaitFor("the queued stops", () => rig.Controller.Calls("StopAsync:done") >= 2);
+        await Settle(null, 20);
+        Assert.Equal(1, rig.Controller.Calls("MoveAsync"));
+        await rig.AssertStill();
+    }
+
     // ---------------------------------------------------------------- Review fixes
 
     /// <summary>A slew with a NaN or infinite target is refused before any goto: a clear message and nothing moves.</summary>

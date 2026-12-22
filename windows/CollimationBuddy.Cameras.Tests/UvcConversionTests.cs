@@ -123,18 +123,24 @@ public class UvcConversionTests
     public void Brightness(byte value, bool isVideoRange, double brighten, byte expected) =>
         Assert.Equal(expected, UvcConversions.Luma(new[] { value }, 1, new ZwoRegion(0, 0, 1, 1, 1), isVideoRange, brighten).Pixels[0]);
 
-    /// <summary>Only cameras on a USB cable count: not built-in, virtual or network ones.</summary>
-    /// <param name="id">Windows' name for the device.</param>
-    /// <param name="isBuiltIn">Whether Windows knows where it is built in.</param>
+    /// <summary>
+    /// Only cameras plugged in by USB count. A built-in one belongs to the PC's own container; where it is says little,
+    /// because Windows gives a plugged-in camera the place of its USB port.
+    /// </summary>
+    /// <param name="id">The device's id.</param>
+    /// <param name="container">The container it belongs to, or null when Windows does not say.</param>
+    /// <param name="isInLid">Whether it is in the lid.</param>
     /// <param name="expected">Whether it counts.</param>
     [Theory]
-    [InlineData(@"\\?\USB#VID_046D&PID_0825&MI_00#6&1&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL", false, true)]
-    [InlineData(@"\\?\usb#vid_046d&pid_0825#6&1#{e5323777-f976-4f5b-9b55-b94699c46e44}\global", false, true)]
-    [InlineData(@"\\?\USB#VID_04F2&PID_B6D9&MI_00#6&1&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL", true, false)]
-    [InlineData(@"\\?\SWD#VCAMDEVAPI#1#{e5323777-f976-4f5b-9b55-b94699c46e44}", false, false)]
-    [InlineData(@"\\?\ROOT#CAMERA#0000#{e5323777-f976-4f5b-9b55-b94699c46e44}", false, false)]
-    [InlineData("", false, false)]
-    public void ExternalCameras(string id, bool isBuiltIn, bool expected) => Assert.Equal(expected, UvcConversions.IsExternalUsb(id, isBuiltIn));
+    [InlineData(@"\\?\USB#VID_046D&PID_0825&MI_00#6&1&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL", "5a0b4b1c-6f0e-5d4e-8b1a-0123456789ab", false, true)]
+    [InlineData(@"\\?\usb#vid_046d&pid_0825#6&1#{e5323777-f976-4f5b-9b55-b94699c46e44}\global", null, false, true)]
+    [InlineData(@"\\?\USB#VID_04F2&PID_B6D9&MI_00#6&1&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL", "00000000-0000-0000-ffff-ffffffffffff", false, false)]
+    [InlineData(@"\\?\USB#VID_04F2&PID_B6D9&MI_00#6&1&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\GLOBAL", "5a0b4b1c-6f0e-5d4e-8b1a-0123456789ab", true, false)]
+    [InlineData(@"\\?\SWD#VCAMDEVAPI#1#{e5323777-f976-4f5b-9b55-b94699c46e44}", null, false, false)]
+    [InlineData(@"\\?\ROOT#CAMERA#0000#{e5323777-f976-4f5b-9b55-b94699c46e44}", "00000000-0000-0000-ffff-ffffffffffff", false, false)]
+    [InlineData("", null, false, false)]
+    public void ExternalCameras(string id, string? container, bool isInLid, bool expected) =>
+        Assert.Equal(expected, UvcConversions.IsExternalUsb(id, container is null ? null : Guid.Parse(container), isInLid));
 
     /// <summary>The request for the gain has Windows' layout: property set, number, kind of request, then value and "manual".</summary>
     [Fact]

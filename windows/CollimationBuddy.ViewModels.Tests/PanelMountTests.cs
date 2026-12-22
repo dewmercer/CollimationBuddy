@@ -185,6 +185,33 @@ public class PanelMountTests
         Assert.False(vm.ForgetSyncsCommand.CanExecute(null));
     });
 
+    /// <summary>
+    /// Opening the guide asks where the PC is each time, because it may have moved since; the last place stays when that
+    /// fails. The clock is shown, because the Sun check depends on it too.
+    /// </summary>
+    [Fact]
+    public Task OpeningTheStarGuideUpdatesTheLocation() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        using var vm = new StarGuideViewModel(s);
+        await vm.OpenAsync();
+        f.Locate = () => Task.FromResult<(GeoLocation?, string?)>((new GeoLocation(-33.9, 151.2), null));
+        await vm.OpenAsync();
+        Assert.Equal(new GeoLocation(-33.9, 151.2).Text, vm.Location);
+        f.Locate = () => Task.FromResult<(GeoLocation?, string?)>((null, "Location is off."));
+        await vm.OpenAsync();
+        Assert.Equal(new GeoLocation(-33.9, 151.2).Text, vm.Location);
+        Assert.Equal("Location is off.", vm.LocationProblem);
+
+        string before = vm.Time;
+        DateTimeOffset local = f.Time.GetUtcNow().ToLocalTime();
+        Assert.Equal($"{local:g} (UTC{local:zzz})", before);
+        bool told = false;
+        vm.PropertyChanged += (_, _) => told |= vm.Time != before;
+        f.Time.Advance(TimeSpan.FromMinutes(1));
+        await WaitFor(() => told, "the time to move on");
+    });
+
     /// <summary>The altitude limits stay five degrees apart, and too narrow a range says so.</summary>
     [Fact]
     public Task StarAltitudes() => Run(async f =>

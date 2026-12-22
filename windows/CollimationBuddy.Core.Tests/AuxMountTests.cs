@@ -337,6 +337,35 @@ public class AuxMountTests
     }
 
     /// <summary>
+    /// The mount's answer to the hand control isn't mistaken for our own late reply, which would let that late reply
+    /// answer the next request.
+    /// </summary>
+    [Fact]
+    public async Task AReplyToTheHandControlIsNotTheLateReply()
+    {
+        await using var fake = new FakeSkyPortal();
+        var mount = MountFor(fake, ShortTimeout);
+        await mount.ConnectAsync(None);
+        fake.ReplyData = (p, i) => p.Command == (byte)AuxCommand.GetPosition ? new byte[] { 0x40, 0x00, (byte)i } : null;
+        AuxPacket getPosition = AuxPacket.To(AuxDevice.AzimuthMotor, AuxCommand.GetPosition);
+
+        // The first request is answered after 0.9 s, long after its 0.3 s timeout.
+        fake.Delays.Enqueue(TimeSpan.FromSeconds(0.9));
+        await ThrowsKindAsync(MountErrorKind.Timeout, () => mount.RequestAsync(getPosition, ShortTimeout, false, None));
+        int first = fake.Packets.Count;
+
+        // The second gets no answer; the hand control gets one, with the same source and command.
+        fake.Rewrite = p => p.Data.Length == 3 && p.Data[2] == first + 1 ? new AuxPacket(p.Source, (byte)AuxDevice.HandControl, p.Command, p.Data.ToArray()) : p;
+        await ThrowsKindAsync(MountErrorKind.Timeout, () => mount.RequestAsync(getPosition, ShortTimeout, false, None));
+
+        // The third is waiting when the first one's late reply comes.
+        fake.Delays.Enqueue(TimeSpan.FromSeconds(1.2));
+        AuxPacket reply = await mount.RequestAsync(getPosition, LongTimeout, false, None).WaitAsync(Patience);
+        Assert.Equal(first + 2, reply.Data[2]);
+        await mount.DisconnectAsync();
+    }
+
+    /// <summary>
     /// The lesson of Swift's PendingRepliesTests: an answered request's timer must not expire a later request.
     /// </summary>
     [Fact]

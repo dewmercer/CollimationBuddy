@@ -63,11 +63,13 @@ public interface IVideoDriver
 
     /// <summary>Sets the exposure. A camera that refuses it keeps the old one.</summary>
     /// <param name="step">The exposure is 2^step seconds.</param>
-    void SetExposure(int step);
+    /// <returns>Whether the camera took it.</returns>
+    bool SetExposure(int step);
 
     /// <summary>Sets the gain. A camera that refuses it keeps the old one.</summary>
     /// <param name="gain">The gain in the camera's unit.</param>
-    void SetGain(int gain);
+    /// <returns>Whether the camera took it.</returns>
+    bool SetGain(int gain);
 
     /// <summary>Stops the video and lets the camera go; does nothing when it is closed. Never fails.</summary>
     /// <returns>A task.</returns>

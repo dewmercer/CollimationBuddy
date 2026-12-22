@@ -26,6 +26,9 @@ public sealed partial class ScopeSession
     /// <summary>The longest <see cref="ShutdownAsync"/> takes, seconds.</summary>
     private const double ShutdownSeconds = 5;
 
+    /// <summary>The longest <see cref="PrepareForSleep"/> takes, seconds.</summary>
+    private const double SleepStopSeconds = 1.5;
+
     /// <summary>Drives the mount; its state is touched only on the UI thread.</summary>
     private readonly MountCoordinator coordinator;
 
@@ -52,6 +55,9 @@ public sealed partial class ScopeSession
 
     /// <summary>The shutdown, once asked for.</summary>
     private Task<ShutdownProblems>? shutdown;
+
+    /// <summary>The last stop before the PC slept, or null.</summary>
+    private Task<bool>? sleepStop;
 
     /// <summary>Backs <see cref="Mount"/>.</summary>
     private MountState mount = new();
@@ -180,6 +186,21 @@ public sealed partial class ScopeSession
         UpdatePreferences(p => p with { ObservingMode = mode });
         OnPropertyChanged(nameof(ObservingMode));
         _ = coordinator.SetTrackingAsync(mode != ObservingMode.Day); // kept for a reconnect
+    }
+
+    /// <summary>
+    /// Call when Windows says that the PC goes to sleep: once it sleeps nothing can stop a moving mount. Stops whatever
+    /// moves the mount, turns Keep Centered off, and holds up the window for up to 1.5 seconds until the mount has
+    /// confirmed, because Windows waits no longer than the call (and 2 seconds at most).
+    /// </summary>
+    public void PrepareForSleep()
+    {
+        services.Ui.VerifyAccess();
+        if (IsClosing || sleepStop is { IsCompleted: false }) return; // Windows may tell a window twice
+        sleepStop = coordinator.StopForSleep();
+        if (Mount.IsSimulated) return;
+        try { sleepStop.Wait(TimeSpan.FromSeconds(SleepStopSeconds)); } // in real time, like Windows' limit
+        catch (AggregateException) { } // the mount may still be moving, and the message says so
     }
 
     /// <summary>

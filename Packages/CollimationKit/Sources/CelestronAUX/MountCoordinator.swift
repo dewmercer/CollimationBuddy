@@ -94,11 +94,19 @@ public final class MountCoordinator {
     private var wantsTrackingOff = false
     private var activity: Task<Void, Never>?
     private var activityID = 0
+    /// The automation's movement in progress, or its last one: it ends once the movement's stop has
+    /// been sent, also after a cancellation.
+    private var automationMotion: Task<Void, Never>?
+    /// Which mounts may still be moving (true for the simulated one), because the link dropped while
+    /// they moved. The next connect or reconnect stops them.
+    private var stopsOwed: Set<Bool> = []
     // Jogging
     private var jogMove: (axis: MountAxis, direction: MoveDirection)?
     private var jogDeadline = 0.0
     private var jogWatchdog: Task<Void, Never>?
     private var jogCommands: Task<Void, Never>?
+    /// Raised by a stop, a drop and a disconnect: jog moves queued before it are not sent.
+    private var jogEpoch = 0
     // Keep centered
     private var driftSince: Double?
     /// The last place the star was seen, for searching; cleared once a search has used it.
@@ -123,6 +131,15 @@ public final class MountCoordinator {
 
     // MARK: Connection
 
+    /// Shown while disconnected from a mount that was left moving.
+    public static let leftMoving = "The mount may still be moving. Connect again to stop it, or use the hand control."
+
+    private var isStopOwed: Bool { stopsOwed.contains(state.isSimulated) }
+
+    private func warnIfLeftMoving() {
+        if isStopOwed { state.message = Self.leftMoving }
+    }
+
     public func connect(_ controller: any MountController, simulated: Bool, stopTracking: Bool) async {
         await disconnect()
         self.controller = controller
@@ -143,11 +160,17 @@ public final class MountCoordinator {
             let description = try await controller.connect()
             guard self.controller === controller else { return }
             state.connection = .connected(description)
+            if isStopOwed {
+                await controller.stopAll() // left moving when the link was lost
+                guard self.controller === controller, state.connection.isConnected else { return }
+                stopsOwed.remove(state.isSimulated)
+            }
             if stopTracking { await setTracking(enabled: false) }
             startHeartbeat(controller)
         } catch {
             guard self.controller === controller else { return }
             state.connection = .failed(error.localizedDescription)
+            warnIfLeftMoving()
             self.controller = nil
             stopConnectionTasks()
             await controller.disconnect()
@@ -155,16 +178,20 @@ public final class MountCoordinator {
     }
 
     public func disconnect() async {
+        jogEpoch += 1
         cancelActivity()
         endJog()
         state.keepCentered = false
         guard let controller else { return }
         self.controller = nil
         stopConnectionTasks()
+        let linkWasUp = state.connection.isConnected // without a link the stop doesn't arrive
         await controller.stopAll()
+        if linkWasUp { stopsOwed.remove(state.isSimulated) }
         await controller.disconnect()
         state.connection = .disconnected
         state.activity = .idle
+        warnIfLeftMoving()
     }
 
     private func stopConnectionTasks() {
@@ -209,6 +236,8 @@ public final class MountCoordinator {
     private func connectionLost(_ controller: any MountController, reason: String) {
         guard self.controller === controller, state.connection.isConnected else { return }
         let keepCentered = state.keepCentered
+        if state.activity != .idle { stopsOwed.insert(state.isSimulated) }
+        jogEpoch += 1
         cancelActivity()
         jogWatchdog?.cancel()
         jogWatchdog = nil
@@ -242,6 +271,7 @@ public final class MountCoordinator {
                     // state and its own reconnect task, so this one stops.
                     await controller.stopAll() // nothing should be moving after a drop
                     guard self.isCurrent(generation, controller) else { return }
+                    self.stopsOwed.remove(self.state.isSimulated)
                     if self.wantsTrackingOff { await self.setTracking(enabled: false) }
                     guard self.isCurrent(generation, controller) else { return }
                     self.state.keepCentered = keepCentered && self.state.isCalibrated
@@ -253,6 +283,7 @@ public final class MountCoordinator {
                     guard self.controller === controller else { return }
                     if clock.now - start >= tuning.reconnectFor {
                         self.state.connection = .failed("Lost the connection (\(reason)) and could not reconnect.")
+                        self.warnIfLeftMoving()
                         self.controller = nil
                         self.stopConnectionTasks()
                         return
@@ -306,6 +337,7 @@ public final class MountCoordinator {
 
     /// Cancels any automation and stops both axes.
     public func stop() {
+        jogEpoch += 1 // jog moves still queued behind a slow command are not sent
         cancelActivity()
         endJog()
         let controller = self.controller
@@ -374,10 +406,14 @@ public final class MountCoordinator {
     private func send(_ axis: MountAxis, _ direction: MoveDirection?, rate: Int) {
         guard let controller else { return }
         let previous = jogCommands
+        let epoch = jogEpoch
         jogCommands = Task { [weak self] in
             await previous?.value
+            // An automation that the arrow interrupted sends its last stop first, or that stop would end this move.
+            await self?.automationMotion?.value
             do {
                 if let direction, rate > 0 {
+                    guard self?.jogEpoch == epoch else { return }
                     try await controller.move(axis, direction, rate: rate)
                 } else {
                     try await controller.stop(axis)
@@ -497,6 +533,7 @@ public final class MountCoordinator {
         }
         endJog()
         let previous = activity
+        let jogs = jogCommands
         previous?.cancel()
         activityID += 1
         let id = activityID
@@ -505,6 +542,9 @@ public final class MountCoordinator {
             // Let the cancelled activity send its last stop first: otherwise that stop can
             // reach the mount after this activity's first move and cut it short.
             await previous?.value
+            // The same goes for an activity cancelled by a stop or an arrow, and for the arrow's own stop.
+            await self?.automationMotion?.value
+            await jogs?.value
             do {
                 try Task.checkCancellation()
                 try await body()
@@ -630,25 +670,27 @@ public final class MountCoordinator {
     private func runSlew(_ positions: [MountAxis: Double], name: String) async throws {
         guard let controller else { throw MountError.notConnected }
         state.activity = .slewing(name)
-        do {
-            for axis in MountAxis.allCases {
-                guard let p = positions[axis] else { continue }
-                try Task.checkCancellation() // a Stop during the first goto must not start the second axis
-                try await controller.goto(axis, position: p)
-            }
-            let start = clock.now
-            while true {
-                try await clock.sleep(0.5)
-                var done = true
-                for axis in MountAxis.allCases where !(try await controller.isSlewDone(axis)) { done = false }
-                if done { break }
-                if clock.now - start > tuning.slewTimeout {
-                    throw AutomationError("The mount did not reach \(name). Check nothing is in its way.")
+        try await inMotion {
+            do {
+                for axis in MountAxis.allCases {
+                    guard let p = positions[axis] else { continue }
+                    try Task.checkCancellation() // a Stop during the first goto must not start the second axis
+                    try await controller.goto(axis, position: p)
                 }
+                let start = clock.now
+                while true {
+                    try await clock.sleep(0.5)
+                    var done = true
+                    for axis in MountAxis.allCases where !(try await controller.isSlewDone(axis)) { done = false }
+                    if done { break }
+                    if clock.now - start > tuning.slewTimeout {
+                        throw AutomationError("The mount did not reach \(name). Check nothing is in its way.")
+                    }
+                }
+            } catch {
+                await controller.stopAll() // a goto keeps going on its own unless stopped
+                throw error
             }
-        } catch {
-            await controller.stopAll() // a goto keeps going on its own unless stopped
-            throw error
         }
         append(MountLogEntry(id: 0, kind: .info, text: "Arrived at \(name)"))
         try await clock.sleep(tuning.settle)
@@ -727,20 +769,31 @@ public final class MountCoordinator {
     private func pulse(_ axis: MountAxis, _ direction: MoveDirection, rate: Int, seconds: Double) async throws {
         guard let controller else { throw MountError.notConnected }
         try Task.checkCancellation()
-        try await controller.move(axis, direction, rate: rate)
-        do {
-            try await clock.sleep(seconds)
-        } catch {
-            try? await controller.stop(axis)
-            throw error
-        }
-        do {
-            try await controller.stop(axis)
-        } catch {
-            await controller.stopAll()
-            throw error
+        try await inMotion {
+            try await controller.move(axis, direction, rate: rate)
+            do {
+                try await clock.sleep(seconds)
+            } catch {
+                try? await controller.stop(axis)
+                throw error
+            }
+            do {
+                try await controller.stop(axis)
+            } catch {
+                await controller.stopAll()
+                throw error
+            }
         }
         try await clock.sleep(tuning.settle)
+    }
+
+    /// Runs a movement that ends with its own stop, and keeps it as `automationMotion` so that
+    /// whatever moves the mount next can wait for that stop.
+    private func inMotion(_ move: @MainActor () async throws -> Void) async throws {
+        let (ended, end) = AsyncStream.makeStream(of: Void.self)
+        automationMotion = Task { for await _ in ended {} }
+        defer { end.finish() }
+        try await move()
     }
 
     // MARK: Log

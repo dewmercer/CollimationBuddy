@@ -109,7 +109,7 @@ public sealed class VideoFrameSource(IVideoDriver driver, TimeSpan? silence = nu
     /// <summary>Uses settings from the next frame on.</summary>
     /// <param name="current">The running camera.</param>
     /// <param name="wanted">The settings, within the camera's ranges.</param>
-    /// <returns>The settings, with a zoom there is. The exposure stays as asked for: the picture is brightened to match it.</returns>
+    /// <returns>The settings, with a zoom there is. The exposure stays as asked for: the picture is brightened to match it. What the camera refuses stays as it was.</returns>
     private CameraSettings Use(Run current, CameraSettings wanted)
     {
         VideoCameraInfo info = current.Info!;
@@ -119,16 +119,18 @@ public sealed class VideoFrameSource(IVideoDriver driver, TimeSpan? silence = nu
         {
             int longest = Math.Min(steps.Longest, LongestStep), step;
             (step, brighten) = UvcConversions.ExposureStep(wanted.ExposureDuration, Math.Min(steps.Shortest, longest), longest);
-            if (step != current.Step) driver.SetExposure(step);
-            current.Step = step;
+            if (step == current.Step || driver.SetExposure(step)) current.Step = step;
+            else if (current is { Used: { } old, View: { } look, Step: not null }) // refused: the old exposure is still in use
+                (wanted, brighten) = (wanted with { ExposureDuration = old.ExposureDuration }, look.Brighten);
             if (info.Gain is { } range)
             {
                 int gain = UvcConversions.Gain(wanted.Iso, range.Lowest, range.Highest);
-                if (gain != current.Gain) driver.SetGain(gain);
-                current.Gain = gain;
+                if (gain == current.Gain || driver.SetGain(gain)) current.Gain = gain;
+                else if (current is { Used: { } old, Gain: not null }) wanted = wanted with { Iso = old.Iso };
             }
         }
         current.View = new Look(wanted.Zoom, brighten);
+        current.Used = wanted;
         return wanted;
     }
 
@@ -196,10 +198,13 @@ public sealed class VideoFrameSource(IVideoDriver driver, TimeSpan? silence = nu
         /// <summary>Whether the camera is open.</summary>
         public bool IsOpen { get; set; }
 
-        /// <summary>The exposure step set last, or null.</summary>
+        /// <summary>The settings in use, or null before the first.</summary>
+        public CameraSettings? Used { get; set; }
+
+        /// <summary>The exposure step the camera took last, or null.</summary>
         public int? Step { get; set; }
 
-        /// <summary>The gain set last, or null.</summary>
+        /// <summary>The gain the camera took last, or null.</summary>
         public int? Gain { get; set; }
 
         /// <summary>How pictures are made now, or null until the settings are known.</summary>

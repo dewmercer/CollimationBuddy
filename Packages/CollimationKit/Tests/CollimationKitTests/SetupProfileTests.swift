@@ -81,6 +81,20 @@ struct SetupProfileTests {
         #expect(store.profiles.first { $0.id == a }?.orientation.flipVertical == false)
     }
 
+    /// Profiles that share an id in a damaged file get their own, so deleting one leaves the others.
+    @Test func givesProfilesWithTheSameIDTheirOwn() throws {
+        struct Saved: Encodable { let profiles: [SetupProfile]; let activeID: UUID }
+        let a = SetupProfile(name: "A")
+        let saved = Saved(profiles: [a, SetupProfile(id: a.id, name: "B"), SetupProfile(name: "C")], activeID: a.id)
+        var store = try JSONDecoder().decode(ProfileStore.self, from: JSONEncoder().encode(saved))
+        #expect(store.profiles.map(\.name) == ["A", "B", "C"])
+        #expect(Set(store.profiles.map(\.id)).count == 3)
+        #expect(store.active == a)
+        try store.delete(a.id)
+        #expect(store.profiles.map(\.name) == ["B", "C"])
+        #expect(store.active.name == "B")
+    }
+
     @Test func roundTripsThroughJSON() throws {
         var store = Self.store()
         try store.create(name: "B")

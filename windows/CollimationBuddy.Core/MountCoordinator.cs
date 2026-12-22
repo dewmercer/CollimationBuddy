@@ -143,6 +143,12 @@ public sealed partial class MountCoordinator
 
     #region Fields
 
+    /// <summary>Shown while disconnected from a mount that was not confirmed to have stopped.</summary>
+    public const string LeftMoving = "The mount may still be moving. Connect again to stop it, or use the hand control.";
+
+    /// <summary>Shown while connected to a mount that did not confirm its stop.</summary>
+    public const string MayBeMoving = "The mount may still be moving. Press Stop, or use the hand control.";
+
     /// <summary>Most log lines kept (Swift keeps 200).</summary>
     private const int LogLimit = 200;
 
@@ -197,8 +203,11 @@ public sealed partial class MountCoordinator
     /// <summary>The disconnect still stopping and disconnecting the old controller, awaited by a later one; never faults.</summary>
     private Task? pendingTeardown;
 
-    /// <summary>True when a motor may still run: a stop was not confirmed, or the link dropped while moving. A confirmed stop of both axes clears it.</summary>
-    private bool stopOwed;
+    /// <summary>
+    /// Which mounts may still be moving, true for the simulated one: a stop was not confirmed, or the link dropped while
+    /// moving. A confirmed stop of both axes takes a mount out; the next connect sends the stop that is still owed.
+    /// </summary>
+    private readonly HashSet<bool> stopsOwed = new();
 
     /// <summary>
     /// Day mode asked for tracking off: redone after a reconnect. Follows the current observing mode through
@@ -218,6 +227,12 @@ public sealed partial class MountCoordinator
 
     /// <summary>Cancels <see cref="activity"/>.</summary>
     private CancellationTokenSource? activityCancel;
+
+    /// <summary>
+    /// The automation's movement in progress, or its last one: it completes once the movement's stop has been sent, also
+    /// after a cancellation. Never faults.
+    /// </summary>
+    private Task? automationMotion;
 
     /// <summary>Counts automation starts and cancellations; an automation acts only while its id is the latest.</summary>
     private int activityId;
@@ -336,7 +351,7 @@ public sealed partial class MountCoordinator
         session++;
         jogEpoch++;
         await TearDownAsync();
-        return !stopOwed;
+        return stopsOwed.Count == 0;
     });
 
     /// <summary>
@@ -380,13 +395,21 @@ public sealed partial class MountCoordinator
             if (!ReferenceEquals(controller, c) || session != mine) return;
             Mutate(s => s with { Connection = MountConnection.Connected(description) });
             if (ReplayLostWhileConnecting(c)) return;
+            if (IsStopOwed)
+            {
+                await SafeStopAllAsync(c); // left moving when the link was lost
+                if (!ReferenceEquals(controller, c) || session != mine || !state.Connection.IsConnected) return;
+            }
             if (stopTracking) await SetTrackingCoreAsync(false);
-            if (ReferenceEquals(controller, c) && session == mine) StartHeartbeat(c);
+            if (!ReferenceEquals(controller, c) || session != mine) return;
+            if (IsStopOwed) Mutate(s => s with { Message = MayBeMoving });
+            StartHeartbeat(c);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             if (!ReferenceEquals(controller, c) || session != mine) return;
             Mutate(s => s with { Connection = MountConnection.Failed(e.Message) });
+            WarnIfLeftMoving();
             controller = null;
             StopConnectionTasks();
             // A connect can fail with the socket still open (AUX version timeout): always disconnect.
@@ -422,12 +445,13 @@ public sealed partial class MountCoordinator
     {
         try
         {
-            bool owed = stopOwed;
-            if (!await SafeStopAllAsync(c) && !linkWasUp) stopOwed = owed;
+            bool owed = IsStopOwed;
+            if (!await SafeStopAllAsync(c) && !linkWasUp && !owed) stopsOwed.Remove(state.IsSimulated);
             await SafeDisconnectAsync(c);
             if (controller is not null) return; // a newer connect owns the state
             Mutate(s => s with { Connection = MountConnection.Disconnected });
             Mutate(s => s with { Activity = MountActivity.Idle });
+            WarnIfLeftMoving();
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -611,7 +635,7 @@ public sealed partial class MountCoordinator
         }
         if (!state.Connection.IsConnected) return;
         bool keepCentered = state.KeepCentered;
-        if (state.Activity.Kind != MountActivityKind.Idle) stopOwed = true;
+        if (state.Activity.Kind != MountActivityKind.Idle) stopsOwed.Add(state.IsSimulated);
         CancelActivity();
         Cancel(ref jogWatchdogCancel);
         jogMove = null;
@@ -688,7 +712,7 @@ public sealed partial class MountCoordinator
                     if (wantsTrackingOff) await SetTrackingCoreAsync(false);
                     if (!IsCurrent(generation, c, token)) return;
                     Mutate(s => s with { KeepCentered = keepCentered && s.IsCalibrated });
-                    Mutate(s => s with { Message = "Reconnected to the mount." });
+                    Mutate(s => s with { Message = IsStopOwed ? MayBeMoving : "Reconnected to the mount." });
                     reconnectCancel = null;
                     StartHeartbeat(c);
                     return;
@@ -699,6 +723,7 @@ public sealed partial class MountCoordinator
                     if (clock.Now - start >= t.ReconnectFor)
                     {
                         Mutate(s => s with { Connection = MountConnection.Failed($"Lost the connection ({reason}) and could not reconnect.") });
+                        WarnIfLeftMoving();
                         controller = null;
                         StopConnectionTasks();
                         await SafeDisconnectAsync(c); // deviation: the failed connect may have left the socket open
@@ -740,10 +765,54 @@ public sealed partial class MountCoordinator
     /// <returns>The stop-all, already sent (callers need not await it); never faults.</returns>
     private Task StopCore()
     {
+        jogEpoch++; // arrow moves still queued behind a slow command are not sent
         CancelActivity();
         EndJog();
         IMountController? c = controller;
         return c is null ? Task.CompletedTask : SafeStopAllAsync(c);
+    }
+
+    /// <summary>
+    /// The PC goes to sleep (Windows only; there is no Swift twin): stops whatever moves the mount and turns Keep
+    /// Centered off. A mount that isn't moving is left alone, because the hand control may be slewing it. Call it on the
+    /// scheduler's thread: the stop has been handed to the controller when it returns, and that thread may then wait for
+    /// the result.
+    /// </summary>
+    /// <returns>Whether the stop was confirmed; true when there was nothing to stop.</returns>
+    public Task<bool> StopForSleep()
+    {
+        const string slept = "The PC went to sleep, so ";
+        bool wasCentering = state.KeepCentered, simulated = state.IsSimulated;
+        bool moves = state.Activity.Kind != MountActivityKind.Idle || jogCommands is { IsCompleted: false } || automationMotion is { IsCompleted: false };
+        SetKeepCenteredCore(false);
+        if (controller is not { } c || !moves)
+        {
+            if (wasCentering) Mutate(s => s with { Message = slept + "Keep Centered was turned off." });
+            return Task.FromResult(true);
+        }
+        stopsOwed.Add(simulated); // until it is confirmed
+        jogEpoch++;
+        CancelActivity();
+        EndJog();
+        Mutate(s => s with { Message = MayBeMoving });
+        Task<bool> stop;
+        try { stop = c.StopAllAsync(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { return Task.FromResult(false); }
+        _ = ConfirmAsync();
+        return stop;
+
+        async Task ConfirmAsync()
+        {
+            try { if (!await stop.ConfigureAwait(false)) return; }
+            catch (Exception e) when (e is not OutOfMemoryException) { return; }
+            await OnScheduler(() =>
+            {
+                stopsOwed.Remove(simulated);
+                // Null: the cancelled automation's own stop was confirmed first.
+                if (state.Message is null or MayBeMoving or LeftMoving)
+                    Mutate(s => s with { Message = slept + "the mount was stopped" + (wasCentering ? " and Keep Centered was turned off." : ".") });
+            }).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Cancels the automation and invalidates it (its id moves on); the activity goes idle unless jogging.</summary>
@@ -877,11 +946,13 @@ public sealed partial class MountCoordinator
         try
         {
             if (previous is not null) await previous;
+            // An automation that the arrow interrupted sends its last stop first, or that stop would end this move.
+            if (automationMotion is { } motion) await motion;
             try
             {
                 if (direction is MoveDirection d && rate > 0)
                 {
-                    if (jogEpoch != sentIn) return; // deviation: no move after a drop, a disconnect or a newer connect
+                    if (jogEpoch != sentIn) return; // deviation: no move after a Stop, a drop, a disconnect or a newer connect
                     await c.MoveAsync(axis, d, rate, CancellationToken.None);
                 }
                 else
@@ -1049,7 +1120,7 @@ public sealed partial class MountCoordinator
     /// <returns>True when both stops were confirmed; a task that never faults.</returns>
     private async Task<bool> SafeStopAllAsync(IMountController c)
     {
-        bool stopped = false;
+        bool stopped = false, simulated = state.IsSimulated;
         try
         {
             stopped = await c.StopAllAsync();
@@ -1058,8 +1129,23 @@ public sealed partial class MountCoordinator
         {
             // Best effort, as the contract says.
         }
-        stopOwed = !stopped;
-        return stopped;
+        if (!stopped)
+        {
+            stopsOwed.Add(simulated);
+            return false;
+        }
+        stopsOwed.Remove(simulated);
+        if (state.Message is LeftMoving or MayBeMoving) Mutate(s => s with { Message = null });
+        return true;
+    }
+
+    /// <summary>Whether the mount in use, or used last, may still be moving.</summary>
+    private bool IsStopOwed => stopsOwed.Contains(state.IsSimulated);
+
+    /// <summary>Tells the user that a mount without a connection may still be moving, if that is so.</summary>
+    private void WarnIfLeftMoving()
+    {
+        if (IsStopOwed) Mutate(s => s with { Message = LeftMoving });
     }
 
     /// <summary>Disconnect that never throws, even when the controller breaks its contract.</summary>

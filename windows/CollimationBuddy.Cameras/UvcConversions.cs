@@ -116,14 +116,18 @@ public static class UvcConversions
         return new LumaImage(w, h, pixels);
     }
 
+    /// <summary>The container of everything that is part of the PC itself.</summary>
+    private static readonly Guid ThisPc = new("00000000-0000-0000-FFFF-FFFFFFFFFFFF");
+
     /// <summary>Whether a camera is plugged in by USB: not built in, not virtual, not a phone on the network.</summary>
     /// <param name="id">Windows' name for the device.</param>
-    /// <param name="isBuiltIn">Whether Windows knows on which side of the PC it is built in.</param>
+    /// <param name="container">The physical device it belongs to, or null when Windows does not say.</param>
+    /// <param name="isInLid">Whether Windows says that it is in the PC's lid.</param>
     /// <returns>True for a USB camera.</returns>
-    public static bool IsExternalUsb(string id, bool isBuiltIn)
+    public static bool IsExternalUsb(string id, Guid? container, bool isInLid)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return !isBuiltIn && id.StartsWith(@"\\?\USB#", StringComparison.OrdinalIgnoreCase);
+        return container != ThisPc && !isInLid && id.StartsWith(@"\\?\USB#", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The scaling that makes a whole picture about 960 pixels wide.</summary>

@@ -30,13 +30,16 @@ public sealed partial class MainWindow : Window
     private readonly IntPtr handle;
 
     /// <summary>Holds a sign-out until the session has ended.</summary>
-    private readonly SessionEnd sessionEnd;
+    private readonly SystemEvents systemEvents;
 
     /// <summary>Keeps the display on.</summary>
     private readonly DisplayAwake awake = new();
 
     /// <summary>Ends the session; null until there is one.</summary>
     private ClosingGuard? guard;
+
+    /// <summary>Stops the mount before the PC sleeps; null until there is a session.</summary>
+    private Action? prepareForSleep;
 
     /// <summary>True when the session has ended and the window may go.</summary>
     private bool mayClose;
@@ -60,18 +63,19 @@ public sealed partial class MainWindow : Window
             CloseSafely(quietly: false);
         };
         VisibilityChanged += (_, e) => awake.Set(e.Visible && guard is not null);
-        sessionEnd = new SessionEnd(handle, () =>
+        systemEvents = new SystemEvents(handle, needsTime: () =>
         {
             if (mayClose || guard is null) return false;
             CloseSafely(quietly: true);
             return true;
-        });
+        }, sleeping: () => prepareForSleep?.Invoke());
     }
 
     /// <summary>Shows the session and starts it.</summary>
     /// <param name="session">The session.</param>
     internal void Show(ScopeSession session)
     {
+        prepareForSleep = session.PrepareForSleep;
         guard = new ClosingGuard(session.ShutdownAsync, text => Dialogs.TellAsync("Before You Go", text, Root));
         NightTheme.Set(session.ObservingMode == Core.ObservingMode.Night);
         session.PropertyChanged += (_, e) =>
@@ -157,18 +161,21 @@ public sealed partial class MainWindow : Window
     /// <param name="size">The size of the value in bytes.</param>
     /// <returns>0 when done; an error on a Windows without the setting.</returns>
     [DllImport("dwmapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int DwmSetWindowAttribute(IntPtr window, uint attribute, ref uint value, int size);
 
     /// <summary>The scaling of the monitor a window is on.</summary>
     /// <param name="window">The window.</param>
     /// <returns>Dots per inch; 96 at 100%.</returns>
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetDpiForWindow(IntPtr window);
 
     /// <summary>Gives a window the keyboard and shows it in front.</summary>
     /// <param name="window">The window.</param>
     /// <returns>False when Windows refused.</returns>
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr window);
 }
