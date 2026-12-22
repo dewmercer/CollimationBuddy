@@ -141,6 +141,22 @@ public class SessionCameraTests
         f.Camera.ApplyError = null;
         s.SetCameraSettings(s.CameraSettings with { Iso = 150 });
         await WaitFor(() => f.Camera.Applied!.Iso == 150);
+        await WaitFor(() => s.StatusMessage is null, "the message to go");
+    });
+
+    /// <summary>A setting that works leaves other messages alone.</summary>
+    [Fact]
+    public Task AnAcceptedSettingKeepsOtherMessages() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        f.Store.FailSet = _ => true;
+        s.SetCameraSettings(s.CameraSettings with { Iso = 100 });
+        await WaitFor(() => s.StatusMessage is not null);
+        string? unsaved = s.StatusMessage;
+        s.SetCameraSettings(s.CameraSettings with { Iso = 150 });
+        await WaitFor(() => f.Camera.Applied!.Iso == 150);
+        await s.FlushAsync();
+        Assert.Equal(unsaved, s.StatusMessage);
     });
 
     /// <summary>A missing camera is tried again every 3 seconds, and the message stays until frames arrive.</summary>
