@@ -50,6 +50,98 @@ public class SessionMountTests
         return (s, mount);
     }
 
+    #region Sleep
+
+    /// <summary>Connects a mount that keeps moving until it is stopped, although its clock runs as fast as it can.</summary>
+    /// <param name="f">The fixture.</param>
+    /// <returns>The session and its mount.</returns>
+    private static async Task<(ScopeSession Session, FakeMount Mount)> ConnectForSleep(SessionFixture f)
+    {
+        var (s, mount) = await Connect(f);
+        s.Coordinator.Tuning = s.Coordinator.Tuning with { JogTimeout = 1e12, SlewTimeout = 1e12, Heartbeat = null };
+        return (s, mount);
+    }
+
+    /// <summary>
+    /// Before the PC sleeps the motors are told to stop: once it sleeps, nothing can. The stop is on its way before the
+    /// call returns, because Windows waits for no more than that.
+    /// </summary>
+    /// <param name="moving">jog, or slew.</param>
+    [Theory]
+    [InlineData("jog")]
+    [InlineData("slew")]
+    public Task SleepStopsTheMount(string moving) => Run(async f =>
+    {
+        Prepare(f, p => p with { MountCalibration = Calibration });
+        var (s, mount) = await ConnectForSleep(f);
+        mount.Arrives = false;
+        s.SetKeepCentered(true);
+        await WaitFor(() => s.Mount.KeepCentered);
+        if (moving == "jog") s.Jog(JogDirection.Left);
+        else _ = s.Coordinator.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor(() => mount.Calls.Contains(moving == "jog" ? "move" : "goto"));
+        s.PrepareForSleep();
+        Assert.Contains("stop all", mount.Calls);
+        Assert.Equal(MountActivityKind.Idle, s.Mount.Activity.Kind);
+        Assert.False(s.Mount.KeepCentered);
+        await WaitFor(() => s.Mount.Message == "The PC went to sleep, so the mount was stopped and Keep Centered was turned off.");
+        int moves = mount.Calls.Count(c => c is "move" or "goto");
+        await Task.Delay(50);
+        Assert.Equal(moves, mount.Calls.Count(c => c is "move" or "goto"));
+    });
+
+    /// <summary>A mount that isn't moving is left alone, also when nothing is connected; Keep Centered is still turned off.</summary>
+    [Fact]
+    public Task SleepLeavesAStillMountAlone() => Run(async f =>
+    {
+        Prepare(f, p => p with { MountCalibration = Calibration });
+        var (s, mount) = await ConnectForSleep(f);
+        s.PrepareForSleep();
+        await Task.Delay(20);
+        Assert.Null(s.Mount.Message);
+        s.SetKeepCentered(true);
+        await WaitFor(() => s.Mount.KeepCentered);
+        s.PrepareForSleep();
+        Assert.False(s.Mount.KeepCentered);
+        Assert.Equal("The PC went to sleep, so Keep Centered was turned off.", s.Mount.Message);
+        Assert.DoesNotContain("stop all", mount.Calls);
+        s.DisconnectMount();
+        await WaitFor(() => s.Mount.Connection.Kind == MountConnectionKind.Disconnected);
+        s.PrepareForSleep();
+    });
+
+    /// <summary>A mount that doesn't answer holds up the PC for less than the two seconds Windows gives, once, and is not called stopped.</summary>
+    [Fact]
+    public Task SleepDoesNotWaitLongForASilentMount() => Run(async f =>
+    {
+        var (s, mount) = await ConnectForSleep(f);
+        s.Jog(JogDirection.Left);
+        await WaitFor(() => mount.Calls.Contains("move"));
+        mount.NeverAnswers = true;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        s.PrepareForSleep();
+        s.PrepareForSleep(); // Windows may tell a window twice
+        Assert.InRange(watch.ElapsedMilliseconds, 1000, 1900);
+        Assert.Equal(1, mount.Calls.Count(c => c == "stop all"));
+        Assert.Equal(MountCoordinator.MayBeMoving, s.Mount.Message);
+    });
+
+    /// <summary>The answer to the stop may need the network thread only, never the window's, which is waiting.</summary>
+    [Fact]
+    public Task SleepWaitsForTheAnswer() => Run(async f =>
+    {
+        var (s, mount) = await ConnectForSleep(f);
+        s.Jog(JogDirection.Left);
+        await WaitFor(() => mount.Calls.Contains("move"));
+        mount.AnswerDelay = TimeSpan.FromMilliseconds(100);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        s.PrepareForSleep();
+        Assert.InRange(watch.ElapsedMilliseconds, 90, 900);
+        await WaitFor(() => s.Mount.Message == "The PC went to sleep, so the mount was stopped.");
+    });
+
+    #endregion
+
     #region Moving
 
     /// <summary>The simulated mount calibrates on the simulated star, centres it, and jogs it.</summary>

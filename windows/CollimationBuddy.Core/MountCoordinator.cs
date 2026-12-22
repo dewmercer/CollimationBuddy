@@ -772,6 +772,49 @@ public sealed partial class MountCoordinator
         return c is null ? Task.CompletedTask : SafeStopAllAsync(c);
     }
 
+    /// <summary>
+    /// The PC goes to sleep (Windows only; there is no Swift twin): stops whatever moves the mount and turns Keep
+    /// Centered off. A mount that isn't moving is left alone, because the hand control may be slewing it. Call it on the
+    /// scheduler's thread: the stop has been handed to the controller when it returns, and that thread may then wait for
+    /// the result.
+    /// </summary>
+    /// <returns>Whether the stop was confirmed; true when there was nothing to stop.</returns>
+    public Task<bool> StopForSleep()
+    {
+        const string slept = "The PC went to sleep, so ";
+        bool wasCentering = state.KeepCentered, simulated = state.IsSimulated;
+        bool moves = state.Activity.Kind != MountActivityKind.Idle || jogCommands is { IsCompleted: false } || automationMotion is { IsCompleted: false };
+        SetKeepCenteredCore(false);
+        if (controller is not { } c || !moves)
+        {
+            if (wasCentering) Mutate(s => s with { Message = slept + "Keep Centered was turned off." });
+            return Task.FromResult(true);
+        }
+        stopsOwed.Add(simulated); // until it is confirmed
+        jogEpoch++;
+        CancelActivity();
+        EndJog();
+        Mutate(s => s with { Message = MayBeMoving });
+        Task<bool> stop;
+        try { stop = c.StopAllAsync(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { return Task.FromResult(false); }
+        _ = ConfirmAsync();
+        return stop;
+
+        async Task ConfirmAsync()
+        {
+            try { if (!await stop.ConfigureAwait(false)) return; }
+            catch (Exception e) when (e is not OutOfMemoryException) { return; }
+            await OnScheduler(() =>
+            {
+                stopsOwed.Remove(simulated);
+                // Null: the cancelled automation's own stop was confirmed first.
+                if (state.Message is null or MayBeMoving or LeftMoving)
+                    Mutate(s => s with { Message = slept + "the mount was stopped" + (wasCentering ? " and Keep Centered was turned off." : ".") });
+            }).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Cancels the automation and invalidates it (its id moves on); the activity goes idle unless jogging.</summary>
     private void CancelActivity()
     {

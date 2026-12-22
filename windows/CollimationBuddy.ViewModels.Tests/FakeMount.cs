@@ -26,6 +26,9 @@ internal sealed class FakeMount : IMountController
     /// <summary>When true, no stop or disconnect ever completes.</summary>
     public bool NeverAnswers { get; set; }
 
+    /// <summary>How long a stop or disconnect takes to be answered.</summary>
+    public TimeSpan AnswerDelay { get; set; }
+
     /// <summary>When true, no stop is confirmed and connecting fails, as when the WiFi is gone.</summary>
     public bool LinkDown { get; set; }
 
@@ -84,7 +87,7 @@ internal sealed class FakeMount : IMountController
     public async Task<bool> StopAllAsync()
     {
         Record("stop all");
-        await Answer();
+        await Answer().ConfigureAwait(false); // like the real mount, it must not need the UI thread
         return !LinkDown;
     }
 
@@ -116,7 +119,8 @@ internal sealed class FakeMount : IMountController
 
     /// <summary>Completes, unless the mount never answers.</summary>
     /// <returns>The answer.</returns>
-    private Task Answer() => NeverAnswers ? new TaskCompletionSource().Task : Task.CompletedTask;
+    private Task Answer() => NeverAnswers ? new TaskCompletionSource().Task
+        : AnswerDelay > TimeSpan.Zero ? Task.Delay(AnswerDelay) : Task.CompletedTask;
 
     /// <summary>Notes a command.</summary>
     /// <param name="call">The command.</param>
