@@ -110,6 +110,7 @@ public class CameraModelsTests
     [Fact]
     public void SwiftJson_ReadsSwiftEncodedCameraSettings()
     {
+        // Camera settings as Swift writes them.
         const string json = "{\"iso\":800,\"lensPosition\":0.5,\"exposureDuration\":0.25,\"lens\":\"telephoto\",\"zoom\":2.5}";
         var s = JsonSerializer.Deserialize<CameraSettings>(json, SwiftJson.Options)!;
         Assert.Equal(new CameraSettings { Lens = CameraLens.Telephoto, ExposureDuration = 0.25, Iso = 800, Zoom = 2.5, LensPosition = 0.5 }, s);
@@ -130,6 +131,7 @@ public class CameraModelsTests
     [Fact]
     public void SwiftJson_ReadsSwiftEncodedCapabilities()
     {
+        // Camera capabilities as Swift writes them.
         const string json = "{\"zoomRange\":[1,5],\"isoRange\":[50,3200],\"lenses\":[\"wide\",\"telephoto\"],\"exposureRange\":[0.001,1],\"supportsFocusLock\":true,\"manualExposure\":false,\"sensitivity\":\"gain\"}";
         var c = JsonSerializer.Deserialize<CameraCapabilities>(json, SwiftJson.Options)!;
         var expected = new CameraCapabilities(new[] { CameraLens.Wide, CameraLens.Telephoto }, new ClosedRange(0.001, 1),
@@ -148,6 +150,7 @@ public class CameraModelsTests
     }
 
     /// <summary>Swift rejects reversed or short ranges; so do we.</summary>
+    /// <param name="json">The range as JSON.</param>
     [Theory]
     [InlineData("[5,1]")]
     [InlineData("[1]")]
@@ -170,6 +173,7 @@ public class CameraModelsTests
     [Fact]
     public void Dictionary_FlatArray_RoundTrips()
     {
+        // A dictionary as Swift writes it: keys and values in turn.
         const string swift = "[\"a\",{\"x\":1,\"y\":2},\"c\",{\"x\":3,\"y\":4}]";
         var d = JsonSerializer.Deserialize<Dictionary<TestScrew, Point2>>(swift, SwiftJson.Options)!;
         Assert.Equal(2, d.Count);
@@ -209,6 +213,7 @@ public class CameraModelsTests
     [Fact]
     public void SwiftJson_DateAndGuidMatchSwift()
     {
+        // A date and a UUID as Swift writes them.
         const string swift = "{\"d\":12345.5,\"u\":\"0A1B2C3D-0000-4000-8000-0123456789AB\"}";
         var w = JsonSerializer.Deserialize<DateAndId>(swift, SwiftJson.Options)!;
         Assert.Equal(new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero).AddSeconds(12345.5), w.D);

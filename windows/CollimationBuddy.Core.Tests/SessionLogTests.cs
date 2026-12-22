@@ -216,6 +216,7 @@ public class SessionLogTests
     [Fact]
     public void Json_ReadsSwiftEntryWithSameInstant()
     {
+        // A history entry as Swift writes it.
         const string swift = "{\"collimatedAt\":800000600.25,\"before\":{\"mode\":\"coarse\",\"error\":0.05,\"seeing\":\"fair\"},\"started\":800000000.25,"
             + "\"id\":\"AAAAAAAA-2222-3333-4444-555555555555\",\"hasAfterPicture\":false,\"profileID\":\"11111111-2222-3333-4444-555555555555\","
             + "\"after\":{\"mode\":\"fine\",\"error\":0.007},\"hasBeforePicture\":true}";
@@ -231,6 +232,7 @@ public class SessionLogTests
     [Fact]
     public void Json_MissingRequiredKey_Throws()
     {
+        // An entry without the flags that say which pictures exist.
         const string noFlags = "{\"before\":{\"mode\":\"coarse\",\"error\":0.05},\"started\":1,\"id\":\"AAAAAAAA-2222-3333-4444-555555555555\","
             + "\"profileID\":\"11111111-2222-3333-4444-555555555555\"}";
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<SessionLogEntry>(noFlags, SwiftJson.Options));

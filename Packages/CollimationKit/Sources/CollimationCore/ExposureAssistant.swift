@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/ExposureAssistant.swift
+//
+// Purpose:
+//   Suggests exposure and ISO that show the star bright but not overexposed.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Adjusts exposure and ISO so the ring is bright but not clipped.
@@ -12,10 +20,17 @@ public enum ExposureAssistant {
         /// ISO the assistant falls back to before shortening exposure.
         public var preferredISO: Double = 200
 
+        /// The app's normal targets.
         public init() {}
     }
 
     /// Returns new settings, or nil when the current exposure is fine.
+    /// - Parameters:
+    ///   - current: The settings in use.
+    ///   - caps: What the camera can do.
+    ///   - result: The analysis of the latest frame.
+    ///   - cfg: The brightness to aim for.
+    /// - Returns: The settings to use instead, or nil.
     public static func suggest(
         current: CameraSettings,
         capabilities caps: CameraCapabilities,

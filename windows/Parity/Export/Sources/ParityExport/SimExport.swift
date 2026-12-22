@@ -76,9 +76,9 @@ actor SimStarRecorder {
 /// - Parameters:
 ///   - op: The action.
 ///   - axis: Axis name, if any.
-///   - direction: 1 or -1, if any.
+///   - dir: Direction: 1 or -1, if any.
 ///   - rate: Rate, if any.
-///   - position: Goto fraction, if any.
+///   - pos: Goto target as a fraction of a turn, if any. Valid range: 0 up to 1.
 ///   - value: Seconds or speed, if any.
 /// - Returns: The step.
 func simStep(_ op: String, _ axis: String? = nil, dir: Int? = nil, rate: Int? = nil, pos: Double? = nil, value: Double? = nil) -> SimStep {

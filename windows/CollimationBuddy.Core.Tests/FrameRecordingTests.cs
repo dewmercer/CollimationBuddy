@@ -111,6 +111,7 @@ public class FrameRecordingTests : IDisposable
     [Fact]
     public void Info_Dates_FollowSwiftIso8601()
     {
+        // The JSON of a recording that started at the given time, itself given as JSON.
         string Json(string started) => "{\"appVersion\":\"a\",\"device\":\"d\",\"observingMode\":\"day\",\"usesSimulatedStar\":false,\"started\":" + started + "}";
         var utc = new DateTimeOffset(2026, 5, 9, 6, 13, 20, TimeSpan.Zero);
         Assert.Equal(utc, JsonSerializer.Deserialize<RecordingInfo>(Json("\"2026-05-09T06:13:20Z\""), SwiftJson.Options)!.Started);

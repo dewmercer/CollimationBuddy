@@ -1,12 +1,19 @@
-// Re-analyzes a recording made with "Record Frames" in Collimation Buddy and reports the
-// measurement spread and what each collimation tolerance would have decided.
+// Packages/CollimationKit/Sources/CollimationReplay/main.swift
 //
-// Usage: swift run collimation-replay <recording folder> [--frames]
+// Purpose:
+//   Re-analyzes a recording made with "Record Frames" in Collimation Buddy and reports the
+//   measurement spread and what each collimation tolerance would have decided. Usage: swift run
+//   collimation-replay <recording folder> [--frames]
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 
 import CollimationCore
 import Foundation
 
+/// The arguments after the program's name.
 let args = CommandLine.arguments.dropFirst()
+// The recording's folder: the first argument that isn't an option.
 guard let path = args.first(where: { !$0.hasPrefix("--") }) else {
     print("Usage: collimation-replay <recording folder> [--frames]")
     exit(2)

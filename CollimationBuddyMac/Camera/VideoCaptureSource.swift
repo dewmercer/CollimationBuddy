@@ -52,6 +52,7 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     private static let maxExposure = 5.0
     /// Exposure and ISO shown when the camera sets its own exposure.
     private static let fixedExposure = 1.0 / 30
+    /// The ISO shown for a camera whose gain can't be set.
     private static let fixedISO = 100.0
 
     // sessionQueue only
@@ -65,6 +66,7 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     /// The first camera attached by USB, or nil when there is none. Never the Mac's own camera or
     /// an iPhone: "external" alone is not enough, as macOS can list an iPhone as external too
     /// (NSCameraUseContinuityCameraDeviceType in Info.plist also keeps it off this list).
+    /// - Returns: The camera, or nil.
     static func firstUSBDevice() -> AVCaptureDevice? {
         AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .video, position: .unspecified)
             .devices.first {
@@ -75,6 +77,11 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
 
     // MARK: FrameSource
 
+    /// Starts the USB camera, asking for permission first. An earlier stream finishes.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: `VideoCaptureError.notAuthorized` when access isn't allowed, `ZWOCameraError.noCamera`
+    ///   without a USB camera, or an error when it can't be set up.
     func start(settings: CameraSettings) async throws -> FrameStreamStart {
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw VideoCaptureError.notAuthorized }
         let (stream, cont) = AsyncStream.makeStream(of: CapturedFrame.self, bufferingPolicy: .bufferingNewest(1))
@@ -95,6 +102,10 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
         }
     }
 
+    /// Changes the camera's settings.
+    /// - Parameter settings: The settings.
+    /// - Returns: The settings in use and what the camera can do.
+    /// - Throws: `ZWOCameraError.noCamera` when the camera isn't running.
     func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
         try await onSessionQueue {
             guard let caps = self.capabilities else { throw ZWOCameraError.noCamera }
@@ -102,6 +113,7 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
         }
     }
 
+    /// Stops the camera and finishes the stream.
     func stop() async {
         state.withLock { s in
             s.continuation?.finish()
@@ -114,6 +126,11 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
 
     // MARK: Frames (videoQueue)
 
+    /// Turns a frame from the camera into a grayscale image and passes it on. Runs on the video queue.
+    /// - Parameters:
+    ///   - output: The camera's output.
+    ///   - sampleBuffer: The frame.
+    ///   - connection: Where it comes from.
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         CVPixelBufferLockBaseAddress(pb, .readOnly)
@@ -136,12 +153,20 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
 
     // MARK: Session (sessionQueue)
 
+    /// Runs something on the session's queue and waits for it.
+    /// - Parameter body: What to run.
+    /// - Returns: What `body` returns.
+    /// - Throws: Whatever `body` throws.
     private func onSessionQueue<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { cont in
             sessionQueue.async { cont.resume(with: Result { try body() }) }
         }
     }
 
+    /// Sets up the first USB camera and starts it. Runs on the session's queue.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The settings in use and what the camera can do.
+    /// - Throws: `ZWOCameraError.noCamera` without a USB camera, or an error when it can't be set up.
     private func startSession(_ settings: CameraSettings) throws -> (CameraSettings, CameraCapabilities) {
         teardown()
         guard let dev = Self.firstUSBDevice() else { throw ZWOCameraError.noCamera }
@@ -192,6 +217,10 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     }
 
     /// Clamps the settings, sends exposure and gain to the camera, and records the zoom.
+    /// - Parameters:
+    ///   - settings: The settings asked for.
+    ///   - caps: What the camera can do.
+    /// - Returns: The settings in use.
     private func applyLocked(_ settings: CameraSettings, caps: CameraCapabilities) -> CameraSettings {
         var s = caps.clamped(settings)
         if caps.zoomRange.upperBound >= 2 { s.zoom = ZWORegion.snappedZoom(s.zoom) }
@@ -206,6 +235,7 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
         return s
     }
 
+    /// Stops the session and lets go of the camera.
     private func teardown() {
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
@@ -238,6 +268,10 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
 
     /// What the camera offers: UVC exposure and gain when it has them, otherwise a fixed
     /// exposure that the camera chooses itself.
+    /// - Parameters:
+    ///   - controls: The camera's USB controls, or nil when it has none.
+    ///   - frameWidth: Width of its frames in pixels.
+    /// - Returns: The capabilities.
     static func capabilities(controls: UVCCameraControl?, frameWidth: Int) -> CameraCapabilities {
         let zoom = UVCConversions.zoomRange(width: frameWidth)
         guard let controls, let units = controls.exposureRange else {
@@ -255,6 +289,8 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     }
 
     /// The format with the most pixels, preferring higher frame rates among equal sizes.
+    /// - Parameter device: The camera.
+    /// - Returns: The format, or nil when the camera has none.
     private static func largestFormat(of device: AVCaptureDevice) -> AVCaptureDevice.Format? {
         device.formats.max { a, b in
             let da = CMVideoFormatDescriptionGetDimensions(a.formatDescription)
@@ -270,12 +306,19 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     /// USB vendor and product IDs from a UVC device's model ID ("UVC Camera VendorID_1133
     /// ProductID_2093"), and its IOKit location ID from the start of its unique ID
     /// ("0x14100000046d085c"). Nil when the model ID has no USB IDs.
+    /// - Parameter device: The camera.
+    /// - Returns: The IDs, or nil when the model ID doesn't hold them.
     static func usbIDs(of device: AVCaptureDevice) -> (vendor: UInt16, product: UInt16, location: UInt32)? {
         usbIDs(modelID: device.modelID, uniqueID: device.uniqueID)
     }
 
     /// See `usbIDs(of:)`. The location is 0 (any device) when the unique ID has none.
+    /// - Parameters:
+    ///   - modelID: The camera's model ID.
+    ///   - uniqueID: The camera's unique ID.
+    /// - Returns: The IDs, or nil when the model ID doesn't hold them.
     static func usbIDs(modelID: String, uniqueID: String) -> (vendor: UInt16, product: UInt16, location: UInt32)? {
+        /// The number right after a word in the model ID.
         func number(after key: String) -> UInt16? {
             guard let r = modelID.range(of: key) else { return nil }
             return UInt16(modelID[r.upperBound...].prefix { $0.isNumber })

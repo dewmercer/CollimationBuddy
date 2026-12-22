@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/RemoteLink/Messages.swift
+//
+// Purpose:
+//   The messages between the scope camera and its remotes: greetings, commands, the session's state
+//   and frames.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 
@@ -17,6 +26,14 @@ public struct HelloInfo: Codable, Sendable, Equatable {
     /// The sender's one-time X25519 public key for this connection (see `LinkSecurity`).
     public var keyShare: Data?
 
+    /// How a device introduces itself.
+    /// - Parameters:
+    ///   - protocolVersion: The version of the messages it speaks.
+    ///   - deviceName: Its name, for the user.
+    ///   - deviceID: Its pairing ID.
+    ///   - nonce: Random bytes for this connection; from the scope camera only.
+    ///   - proof: Proof that it knows the pairing token; from a paired remote only.
+    ///   - keyShare: Its public key for this connection.
     public init(protocolVersion: Int = RemoteLink.protocolVersion, deviceName: String,
                 deviceID: String? = nil, nonce: Data? = nil, proof: Data? = nil, keyShare: Data? = nil) {
         self.protocolVersion = protocolVersion
@@ -65,6 +82,32 @@ public struct SessionState: Codable, Sendable, Equatable {
     /// Goes up whenever the collimation history changes, so an open History screen reloads.
     public var historyRevision: Int
 
+    /// The state of the session on the scope camera.
+    /// - Parameters:
+    ///   - analysisMode: Coarse or fine.
+    ///   - observingMode: Night or day mode.
+    ///   - cameraSettings: The camera settings in use.
+    ///   - cameraCapabilities: What the camera can do, or nil before it has started.
+    ///   - autoExposure: Whether the app sets the exposure.
+    ///   - usesSimulatedStar: Whether the simulated star is shown.
+    ///   - framesPerSecond: How many frames are analyzed per second.
+    ///   - statusMessage: A message for the user, or nil.
+    ///   - estimate: The smoothed error, or nil when there is none.
+    ///   - guidance: The guidance shown.
+    ///   - soundCues: Whether sounds are on.
+    ///   - isCapturing: Whether the camera is running.
+    ///   - remoteViewers: How many remotes are connected.
+    ///   - mount: The mount's state.
+    ///   - mountLog: The newest lines of the mount's log.
+    ///   - tolerance: How strict "collimated" is.
+    ///   - recordedFrames: Frames recorded so far, or nil when not recording.
+    ///   - autoRecenter: Whether the star is recentered while collimating.
+    ///   - focus: The focus reading, or nil.
+    ///   - starGuide: The suggested stars.
+    ///   - seeing: The seeing, or nil when unknown.
+    ///   - profiles: The telescope profiles.
+    ///   - activeProfileID: The profile in use.
+    ///   - historyRevision: Changes whenever the history does.
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
         cameraCapabilities: CameraCapabilities?, autoExposure: Bool, usesSimulatedStar: Bool,
@@ -170,6 +213,12 @@ public struct FrameHeader: Codable, Sendable, Equatable {
     public var height: Int
     public var result: AnalysisResult?
 
+    /// What is sent ahead of a frame's picture.
+    /// - Parameters:
+    ///   - frameID: The frame's number.
+    ///   - width: The frame's width in pixels.
+    ///   - height: The frame's height in pixels.
+    ///   - result: The frame's analysis, or nil.
     public init(frameID: UInt64, width: Int, height: Int, result: AnalysisResult?) {
         self.frameID = frameID
         self.width = width

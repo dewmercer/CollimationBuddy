@@ -79,6 +79,7 @@ public sealed partial class ScrewDiagram : Canvas
     {
         double one = (-150 - 60) * Math.PI / 180, other = 0; // 210 degrees, turned with the diagram
         (double start, double end) = tighten ? (one, other) : (other, one);
+        // The point on the arc at an angle in radians.
         Point On(double angle) => new(center.X + radius * Math.Cos(angle), center.Y + radius * Math.Sin(angle));
         var arc = new PathFigure { StartPoint = On(start) };
         arc.Segments.Add(new ArcSegment

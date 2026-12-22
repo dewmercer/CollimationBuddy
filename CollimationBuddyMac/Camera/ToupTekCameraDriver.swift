@@ -90,10 +90,15 @@ struct ToupTekSDK: @unchecked Sendable {
     static let deviceEntryBytes = 256
     /// Bytes reserved for the frame-info struct Toupcam_WaitImage fills (about 150 in V4).
     static let frameInfoBytes = 1024
+    /// Option for frames as the sensor gives them, without color processing.
     static let optionRaw: UInt32 = 0x04
+    /// Option for more than 8 bits per pixel.
     static let optionBitDepth: UInt32 = 0x06
+    /// Event: the camera has failed.
     static let eventError: UInt32 = 0x80
+    /// Event: the camera was unplugged.
     static let eventDisconnected: UInt32 = 0x81
+    /// Event: no frame arrived in time.
     static let eventNoFrameTimeout: UInt32 = 0x82
     static let timeout = Int32(bitPattern: 0x8001_011F)    // E_TIMEOUT
     static let pending = Int32(bitPattern: 0x8000_000A)    // E_PENDING
@@ -176,6 +181,9 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Opens the first camera found.
+    /// - Returns: What the camera reports about itself.
+    /// - Throws: `ZWOCameraError` when the library or a camera is missing, or it can't be opened.
     func open() throws -> ZWOCameraInfo {
         guard let sdk = ToupTekSDK.shared else { throw ZWOCameraError.noCamera }
         return try state.withLock { s in
@@ -218,6 +226,9 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the part of the sensor to read.
+    /// - Parameter r: The part to read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses it.
     func setRegion(_ r: ZWORegion) throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -231,6 +242,11 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the exposure time and the gain.
+    /// - Parameters:
+    ///   - seconds: The exposure time, within the camera's range.
+    ///   - gain: The gain, within the range the driver reports.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses them.
     func setExposure(seconds: Double, gain: Int) throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -243,6 +259,8 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Starts the stream of frames, unless it is running.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or can't start.
     func startVideo() throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -254,6 +272,12 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Reads the next frame.
+    /// - Parameters:
+    ///   - buffer: Gets the pixels, row by row; must hold a whole frame.
+    ///   - timeout: Seconds to wait. Valid range: above 0.
+    /// - Returns: Whether a frame was read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or is gone.
     func readFrame(into buffer: UnsafeMutableBufferPointer<UInt16>, timeout: Double) throws -> Bool {
         let sdk = try Self.sdk()
         let (h, region, bitDepth) = try state.withLock { s in
@@ -307,6 +331,7 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
         return true
     }
 
+    /// Stops the video and closes the camera.
     func close() {
         guard let sdk = ToupTekSDK.shared else { return }
         state.withLock { Self.close(&$0, sdk) }
@@ -314,28 +339,48 @@ final class ToupTekCameraDriver: ZWOCameraDriver {
 
     // MARK: Helpers
 
+    /// Closes the camera, if it is open.
+    /// - Parameters:
+    ///   - s: The driver's state.
+    ///   - sdk: ToupTek's library.
     private static func close(_ s: inout State, _ sdk: ToupTekSDK) {
         guard let h = s.handle else { return }
         sdk.close(h) // also stops the camera
         s = State()
     }
 
+    /// ToupTek's library.
+    /// - Returns: The library.
+    /// - Throws: `ZWOCameraError.noCamera` when it isn't installed.
     private static func sdk() throws -> ToupTekSDK {
         guard let sdk = ToupTekSDK.shared else { throw ZWOCameraError.noCamera }
         return sdk
     }
 
+    /// The open camera.
+    /// - Parameter s: The driver's state.
+    /// - Returns: Its handle.
+    /// - Throws: `ZWOCameraError.sdk` when no camera is open.
     private static func openHandle(_ s: State) throws -> ToupTekSDK.Handle {
         guard let h = s.handle else { throw ZWOCameraError.sdk("The camera is not open.") }
         return h
     }
 
     /// Throws when an HRESULT is a failure (negative).
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - what: What was tried, for the message.
+    /// - Throws: `ZWOCameraError.sdk` when it is a failure.
     private static func check(_ result: Int32, _ what: String) throws {
         guard result < 0 else { return }
         throw error(result, what)
     }
 
+    /// The error for a failed call.
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - what: What was tried.
+    /// - Returns: The error, with the result in hexadecimal.
     private static func error(_ result: Int32, _ what: String) -> ZWOCameraError {
         .sdk("ToupTek camera: \(what) failed (0x\(String(UInt32(bitPattern: result), radix: 16)))")
     }

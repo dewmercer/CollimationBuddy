@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/GuidanceAnnouncer.swift
+//
+// Purpose:
+//   Decides what spoken guidance says and when, so that it is helpful without repeating itself.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Decides what to say aloud as guidance changes, so the user can listen from the front of the
@@ -19,6 +27,7 @@ public struct GuidanceAnnouncer: Sendable {
         /// "Lost the star" after it has been missing this long.
         public var starLostSeconds = 4.0
 
+        /// The app's normal timing.
         public init() {}
     }
 
@@ -32,6 +41,10 @@ public struct GuidanceAnnouncer: Sendable {
         var sixteenths: Int
         var time: Double
 
+        /// Whether two instructions sound the same to the user: same screw, same direction and about the
+        /// same amount.
+        /// - Parameter other: The instruction to compare with.
+        /// - Returns: True when they count as the same.
         func matches(_ other: Heard) -> Bool {
             screw == other.screw && tighten == other.tighten
                 && abs(sixteenths - other.sixteenths) <= GuidanceAnnouncer.tolerance(other.sixteenths)
@@ -51,6 +64,8 @@ public struct GuidanceAnnouncer: Sendable {
     private var starMissingSince: Double?
     private var starLostSaid = false
 
+    /// An announcer that has said nothing yet.
+    /// - Parameter tuning: Its timing.
     public init(tuning: Tuning = Tuning()) {
         self.tuning = tuning
     }
@@ -58,6 +73,7 @@ public struct GuidanceAnnouncer: Sendable {
     /// - Parameters:
     ///   - starMissing: true when the latest frame has no star, nil when there are no frames.
     ///   - time: seconds on any monotonic clock.
+    ///   - g: The guidance now.
     /// - Returns: a phrase to speak now, or nil.
     public mutating func update(_ g: GuidanceState, starMissing: Bool?, time: Double) -> String? {
         if !started || g.mode != mode {
@@ -77,10 +93,13 @@ public struct GuidanceAnnouncer: Sendable {
     }
 
     /// Spoken amounts within this many sixteenths count as the same instruction.
+    /// - Parameter sixteenths: The amount, in sixteenths of a turn. Valid range: 0 or more.
+    /// - Returns: The tolerance in sixteenths, at least 1.
     static func tolerance(_ sixteenths: Int) -> Int {
         max(1, Int((Double(sixteenths) * 0.25).rounded()))
     }
 
+    /// Forgets the last instruction, so that the next one is spoken afresh.
     private mutating func forgetInstruction() {
         candidate = nil
         spoken = nil
@@ -89,6 +108,9 @@ public struct GuidanceAnnouncer: Sendable {
 
     // MARK: Calibration wizard
 
+    /// What to say when the calibration moves to another step.
+    /// - Parameter g: The guidance now.
+    /// - Returns: The phrase, or nil when the step is the same or needs no words.
     private mutating func phaseChange(_ g: GuidanceState) -> String? {
         guard g.calibrationPhase != phase else { return nil }
         let previous = phase
@@ -112,6 +134,9 @@ public struct GuidanceAnnouncer: Sendable {
 
     // MARK: Collimated
 
+    /// What to say when the telescope becomes collimated.
+    /// - Parameter g: The guidance now.
+    /// - Returns: The phrase, or nil.
     private mutating func collimationChange(_ g: GuidanceState) -> String? {
         guard g.isCollimated != collimated else { return nil }
         collimated = g.isCollimated
@@ -124,6 +149,12 @@ public struct GuidanceAnnouncer: Sendable {
 
     // MARK: Star
 
+    /// What to say when the star is lost or found again.
+    /// - Parameters:
+    ///   - g: The guidance now.
+    ///   - starMissing: Whether the latest frame has no star; nil without frames.
+    ///   - time: Seconds on the same clock as in `update`.
+    /// - Returns: The phrase, or nil.
     private mutating func starCheck(_ g: GuidanceState, starMissing: Bool?, time: Double) -> String? {
         guard let missing = starMissing else {
             starMissingSince = nil
@@ -147,6 +178,11 @@ public struct GuidanceAnnouncer: Sendable {
 
     // MARK: Instructions
 
+    /// What to say about the first screw to turn, once the instruction is steady.
+    /// - Parameters:
+    ///   - g: The guidance now.
+    ///   - time: Seconds on the same clock as in `update`.
+    /// - Returns: The phrase, or nil.
     private mutating func instruction(_ g: GuidanceState, time: Double) -> String? {
         guard g.calibrationPhase == nil, !g.isCollimated, !starLostSaid, let first = g.instructions.first else {
             candidate = nil
@@ -170,6 +206,9 @@ public struct GuidanceAnnouncer: Sendable {
         return Self.phrase(first)
     }
 
+    /// A screw instruction as it is spoken.
+    /// - Parameter step: The instruction.
+    /// - Returns: The phrase.
     static func phrase(_ step: ScrewInstruction) -> String {
         var s = "Screw \(step.screw.label), \(step.tighten ? "tighten" : "loosen") \(ScrewInstruction.spokenTurns(step.turns))."
         if abs(step.turns) > 0.5 { s += " That's a big correction. Do about half, then check again." }

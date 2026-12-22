@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/RemoteLink/ImageCodec.swift
+//
+// Purpose:
+//   Turns camera frames into JPEG pictures for the remote, and back.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import CoreGraphics
 import Foundation
@@ -8,9 +16,13 @@ import UniformTypeIdentifiers
 public enum ImageCodec {
     /// Largest side of frames sent over Bluetooth; the remote scales them back up.
     public static let lowBandwidthMaxDimension = 640
+    /// JPEG quality for slow links such as Bluetooth. Valid range: 0 to 1.
     public static let lowBandwidthQuality = 0.5
 
     /// - Parameter maxDimension: shrink the image first so neither side exceeds this.
+    /// - Parameter image: The frame.
+    /// - Parameter quality: JPEG quality. Valid range: 0 to 1.
+    /// - Returns: The JPEG data, or nil when it can't be made.
     public static func encodeJPEG(_ image: LumaImage, quality: Double = 0.6, maxDimension: Int? = nil) -> Data? {
         guard var cg = cgImage(image) else { return nil }
         if let maxDimension, max(image.width, image.height) > maxDimension {
@@ -26,6 +38,9 @@ public enum ImageCodec {
         return out as Data
     }
 
+    /// A frame as a system image.
+    /// - Parameter image: The frame.
+    /// - Returns: The image, or nil when it can't be made.
     private static func cgImage(_ image: LumaImage) -> CGImage? {
         guard let provider = CGDataProvider(data: Data(image.pixels) as CFData) else { return nil }
         return CGImage(
@@ -36,6 +51,12 @@ public enum ImageCodec {
         )
     }
 
+    /// An image in another size.
+    /// - Parameters:
+    ///   - cg: The image.
+    ///   - width: The new width in pixels. Valid range: above 0.
+    ///   - height: The new height in pixels. Valid range: above 0.
+    /// - Returns: The new image, or nil when it can't be made.
     private static func resized(_ cg: CGImage, width: Int, height: Int) -> CGImage? {
         guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
@@ -52,6 +73,10 @@ public enum ImageCodec {
 
     /// - Parameters: width, height: scale the decoded image to this size (a frame sent smaller
     ///   over Bluetooth is restored to the camera's size so overlays line up).
+    ///   - data: The JPEG data.
+    ///   - width: The width to scale to, or nil for the picture's own.
+    ///   - height: The height to scale to, or nil for the picture's own.
+    /// - Returns: The frame, or nil when the data isn't a picture that can be read.
     public static func decodeJPEG(_ data: Data, width: Int? = nil, height: Int? = nil) -> LumaImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil)

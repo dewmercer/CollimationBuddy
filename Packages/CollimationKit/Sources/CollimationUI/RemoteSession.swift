@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/RemoteSession.swift
+//
+// Purpose:
+//   A session on a remote: mirrors the state of the scope camera and sends it the user's commands.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 import Observation
@@ -52,6 +60,7 @@ public final class RemoteSession: ControlSurface {
         let entryID: UUID
         let after: Bool
     }
+    /// How long to wait for an answer about the history.
     @ObservationIgnored private let historyReplies = PendingReplies<UUID, [SessionLogEntry]?>()
     @ObservationIgnored private let pictureReplies = PendingReplies<PictureKey, Data?>()
     static let replyTimeout = Duration.seconds(5)
@@ -66,6 +75,10 @@ public final class RemoteSession: ControlSurface {
     /// Ignore echoed camera settings briefly after a local change, so sliders don't jump back.
     @ObservationIgnored private var lastLocalCameraChange = Date.distantPast
 
+    /// A session with a scope camera; not connected yet.
+    /// - Parameters:
+    ///   - host: The scope camera.
+    ///   - deviceName: This device's name, shown on the scope camera.
     public init(host: DiscoveredHost, deviceName: String) {
         hostName = host.name
         isBluetooth = host.isBluetooth
@@ -73,6 +86,7 @@ public final class RemoteSession: ControlSurface {
         statusMessage = "Connecting to \(host.name)…"
     }
 
+    /// Connects, once.
     public func connect() {
         guard eventTask == nil else { return }
         let events = client.events
@@ -84,6 +98,7 @@ public final class RemoteSession: ControlSurface {
         }
     }
 
+    /// Disconnects.
     public func disconnect() {
         client.cancel()
     }
@@ -96,10 +111,13 @@ public final class RemoteSession: ControlSurface {
     }
 
     /// Sends the PIN shown on the scope camera.
+    /// - Parameter pin: What the user typed.
     public func submitPIN(_ pin: String) {
         client.submitPIN(pin) // stays on the PIN screen until welcomed or told it was wrong
     }
 
+    /// Handles what the connection reports.
+    /// - Parameter event: What happened.
     private func handle(_ event: RemoteClient.Event) {
         switch event {
         case .pinRequired(let attemptsLeft):
@@ -127,6 +145,9 @@ public final class RemoteSession: ControlSurface {
         }
     }
 
+    /// Takes over the scope camera's state. Settings the user has just changed here are kept for a moment,
+    /// so that they don't jump back.
+    /// - Parameter s: The state.
     private func apply(_ s: SessionState) {
         analysisMode = s.analysisMode
         observingMode = s.observingMode
@@ -161,113 +182,178 @@ public final class RemoteSession: ControlSurface {
 
     // MARK: ControlSurface (optimistic local update + command)
 
+    /// Asks the scope camera for coarse or fine analysis.
+    /// - Parameter mode: The mode.
     public func setAnalysisMode(_ mode: AnalysisMode) {
         analysisMode = mode
         client.send(.setAnalysisMode(mode))
     }
 
+    /// Asks the scope camera for night or day mode.
+    /// - Parameter mode: The mode.
     public func setObservingMode(_ mode: ObservingMode) {
         observingMode = mode
         client.send(.setObservingMode(mode))
     }
 
+    /// Sends new camera settings.
+    /// - Parameter settings: The settings; limited to what the camera can do.
     public func setCameraSettings(_ settings: CameraSettings) {
         cameraSettings = cameraCapabilities?.clamped(settings) ?? settings
         lastLocalCameraChange = Date()
         client.send(.setCameraSettings(cameraSettings))
     }
 
+    /// Turns automatic exposure on or off on the scope camera.
+    /// - Parameter enabled: Whether it is on.
     public func setAutoExposure(_ enabled: Bool) {
         autoExposure = enabled
         client.send(.setAutoExposure(enabled))
     }
 
+    /// Switches the scope camera between its camera and the simulated star.
+    /// - Parameter enabled: Whether it is on.
     public func setUsesSimulatedStar(_ enabled: Bool) {
         usesSimulatedStar = enabled
         client.send(.setUsesSimulatedStar(enabled))
     }
 
+    /// Asks the scope camera to start the screw calibration.
     public func startScrewCalibration() { client.send(.startScrewCalibration) }
+    /// Tells the scope camera that the screw has been turned.
     public func confirmScrewTurned() { client.send(.confirmScrewTurned) }
+    /// Asks the scope camera to stop the screw calibration.
     public func cancelScrewCalibration() { client.send(.cancelScrewCalibration) }
+    /// Asks the scope camera to forget the screw calibration.
     public func clearScrewCalibration() { client.send(.clearScrewCalibration) }
 
+    /// Turns the scope camera's sounds on or off.
+    /// - Parameter enabled: Whether it is on.
     public func setSoundCues(_ enabled: Bool) {
         soundCues = enabled
         client.send(.setSoundCues(enabled))
     }
 
+    /// Asks for a screw turn on the simulated telescope.
+    /// - Parameter instruction: The turn.
     public func simulateScrewTurn(_ instruction: ScrewInstruction) {
         client.send(.simulateScrewTurn(instruction))
     }
 
+    /// Asks the scope camera to connect to the mount.
     public func connectMount() { client.send(.connectMount) }
+    /// Asks the scope camera to disconnect the mount.
     public func disconnectMount() { client.send(.disconnectMount) }
+    /// Moves the star with the mount while called repeatedly.
+    /// - Parameter direction: Where the star should go on the screen, or nil to stop.
     public func jog(_ direction: JogDirection?) { client.send(.jog(direction)) }
 
+    /// Sets the speed of the arrows.
+    /// - Parameter rate: Hand-control rate. Valid range: 1 to 9.
     public func setJogRate(_ rate: Int) {
         mount.jogRate = rate
         client.send(.setJogRate(rate))
     }
 
+    /// Asks the scope camera to stop the mount.
     public func stopMount() { client.send(.stopMount) }
+    /// Asks the scope camera to calibrate the mount.
     public func calibrateMount() { client.send(.calibrateMount) }
+    /// Asks the scope camera to forget the mount calibration.
     public func clearMountCalibration() { client.send(.clearMountCalibration) }
+    /// Asks the scope camera to recenter the star.
     public func recenter() { client.send(.recenter) }
 
+    /// Turns keeping the star centered on or off.
+    /// - Parameter enabled: Whether it is on.
     public func setKeepCentered(_ enabled: Bool) {
         mount.keepCentered = enabled
         client.send(.setKeepCentered(enabled))
     }
 
+    /// Asks the scope camera to test the connection to the mount.
     public func probeMount() { client.send(.probeMount) }
 
+    /// Sets how strict "collimated" is.
+    /// - Parameter tolerance: The tolerance.
     public func setTolerance(_ tolerance: CollimationTolerance) {
         self.tolerance = tolerance
         client.send(.setTolerance(tolerance))
     }
 
+    /// Turns recording frames on the scope camera on or off.
+    /// - Parameter enabled: Whether it is on.
     public func setRecording(_ enabled: Bool) { client.send(.setRecording(enabled)) }
 
+    /// Turns recentering while collimating on or off.
+    /// - Parameter enabled: Whether it is on.
     public func setAutoRecenter(_ enabled: Bool) {
         autoRecenter = enabled
         client.send(.setAutoRecenter(enabled))
     }
 
+    /// Asks the scope camera to start the focus measurement afresh.
     public func resetFocus() { client.send(.resetFocus) }
 
+    /// Sets between which altitudes stars are suggested.
+    /// - Parameters:
+    ///   - min: The lowest altitude in degrees. Valid range: 0 to 90.
+    ///   - max: The highest altitude in degrees. Valid range: `min` to 90.
     public func setStarAltitudes(min: Double, max: Double) {
         starGuide.minAltitude = min // show the change at once; the scope camera confirms it
         starGuide.maxAltitude = max
         client.send(.setStarAltitudes(min: min, max: max))
     }
+    /// Tells the scope camera which star is in view.
+    /// - Parameter name: Its name.
     public func syncOnStar(_ name: String) { client.send(.syncOnStar(name)) }
+    /// Asks the scope camera to turn the telescope to a star.
+    /// - Parameter name: Its name.
     public func slewToStar(_ name: String) { client.send(.slewToStar(name)) }
+    /// Asks the scope camera to forget the synced stars.
     public func clearStarSyncs() { client.send(.clearStarSyncs) }
+    /// Asks the scope camera to look up its location.
     public func updateLocation() { client.send(.updateLocation) }
 
+    /// Switches to another telescope profile.
+    /// - Parameter id: Its identifier.
     public func selectProfile(_ id: UUID) {
         activeProfileID = id
         client.send(.selectProfile(id))
     }
+    /// Asks for a new telescope profile, which becomes the active one.
+    /// - Parameter name: Its name.
     public func createProfile(named name: String) { client.send(.createProfile(name)) }
+    /// Asks the scope camera to delete a telescope profile.
+    /// - Parameter id: Its identifier.
     public func deleteProfile(_ id: UUID) { client.send(.deleteProfile(id)) }
 
+    /// Asks the scope camera for a telescope's history.
+    /// - Parameter profileID: The telescope profile.
+    /// - Returns: The sessions, or nil when no answer came in time.
     public func history(for profileID: UUID) async -> [SessionLogEntry]? {
         client.send(.requestHistory(profileID: profileID))
         return await historyReplies.wait(for: profileID, timeout: Self.replyTimeout, default: nil)
     }
 
+    /// Asks the scope camera for a picture from the history.
+    /// - Parameters:
+    ///   - entryID: The entry.
+    ///   - after: True for the picture after collimating, false for the one before.
+    /// - Returns: The JPEG data, or nil when there is none or no answer came in time.
     public func historyPicture(_ entryID: UUID, after: Bool) async -> Data? {
         client.send(.requestHistoryPicture(entryID: entryID, after: after))
         return await pictureReplies.wait(for: PictureKey(entryID: entryID, after: after), timeout: Self.replyTimeout, default: nil)
     }
 
+    /// Asks the scope camera to delete an entry from the history.
+    /// - Parameter id: Its identifier.
     public func deleteHistoryEntry(_ id: UUID) { client.send(.deleteHistoryEntry(id)) }
 }
 
 extension ControlSurface {
     /// Applies a command received from a remote to this (local) session.
+    /// - Parameter command: The command.
     public func perform(_ command: RemoteCommand) {
         switch command {
         case .hello, .pairingPIN: break
@@ -310,6 +396,8 @@ extension ControlSurface {
     }
 
     /// The state a remote mirrors.
+    /// - Parameter isCapturing: Whether the camera is running.
+    /// - Returns: The state.
     public func sessionState(isCapturing: Bool) -> SessionState {
         SessionState(
             analysisMode: analysisMode, observingMode: observingMode, cameraSettings: cameraSettings,

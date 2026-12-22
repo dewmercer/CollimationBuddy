@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/Guidance.swift
+//
+// Purpose:
+//   Turns measured errors into instructions for the three secondary screws: learning what each screw
+//   does, solving for the turns needed, and deciding when the telescope is collimated.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 // MARK: - Thresholds
@@ -9,6 +18,11 @@ public enum CollimationThresholds {
     /// Fine mode: relative ring brightness asymmetry.
     public static let fine = 0.05
 
+    /// The largest error that counts as collimated.
+    /// - Parameters:
+    ///   - mode: The analysis mode the error is measured in.
+    ///   - tolerance: How strict to be.
+    /// - Returns: The limit, in the units of the mode's error.
     public static func threshold(for mode: AnalysisMode, tolerance: CollimationTolerance = .standard) -> Double {
         (mode == .coarse ? coarse : fine) * tolerance.factor
     }
@@ -62,6 +76,8 @@ public enum ScrewID: String, Codable, Sendable, CaseIterable, Identifiable, Comp
 
 extension Point2 {
     /// 2-D cross product (z component).
+    /// - Parameter o: The other vector.
+    /// - Returns: Twice the signed area of the triangle the vectors span.
     public func cross(_ o: Point2) -> Double { x * o.y - y * o.x }
 }
 
@@ -76,6 +92,11 @@ public struct ScrewCalibration: Codable, Sendable, Equatable {
     public var responses: [ScrewID: Point2]
     public var date: Date
 
+    /// What each screw does in one analysis mode.
+    /// - Parameters:
+    ///   - mode: The mode it was measured in.
+    ///   - responses: How far the error moves per full turn of each screw.
+    ///   - date: When it was measured.
     public init(mode: AnalysisMode, responses: [ScrewID: Point2], date: Date = Date()) {
         self.mode = mode
         self.responses = responses
@@ -96,6 +117,10 @@ public struct ScrewInstruction: Codable, Sendable, Equatable, Identifiable {
     public var screw: ScrewID
     public var turns: Double
 
+    /// A turn of one screw.
+    /// - Parameters:
+    ///   - screw: The screw.
+    ///   - turns: Full turns; positive tightens.
     public init(screw: ScrewID, turns: Double) {
         self.screw = screw
         self.turns = turns
@@ -107,6 +132,9 @@ public struct ScrewInstruction: Codable, Sendable, Equatable, Identifiable {
     /// "1/8 turn", "3/16 turn", "1 1/4 turns" — rounded to the nearest 1/16.
     public var amountText: String { Self.formatTurns(abs(turns)) }
 
+    /// The amount for display, such as "1/8 turn", rounded to the nearest 1/16.
+    /// - Parameter t: Full turns. Valid range: 0 or more.
+    /// - Returns: The text.
     public static func formatTurns(_ t: Double) -> String {
         let sixteenths = Int((t * 16).rounded())
         guard sixteenths > 0 else { return "a tiny amount" }
@@ -124,6 +152,8 @@ public struct ScrewInstruction: Codable, Sendable, Equatable, Identifiable {
 
     /// The amount as it should be spoken: "an eighth of a turn", "a quarter turn", "half a turn",
     /// "three sixteenths of a turn", "one and a quarter turns" (rounded to the nearest 1/16).
+    /// - Parameter t: Full turns; the sign is ignored.
+    /// - Returns: The text.
     public static func spokenTurns(_ t: Double) -> String {
         let sixteenths = Int((abs(t) * 16).rounded())
         guard sixteenths > 0 else { return "a tiny amount" }
@@ -146,6 +176,9 @@ public struct ScrewInstruction: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
+    /// A number as a word.
+    /// - Parameter n: The number. Valid range: 0 or more.
+    /// - Returns: The word up to fifteen, digits above that.
     private static func spokenNumber(_ n: Int) -> String {
         let words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
                      "eleven", "twelve", "thirteen", "fourteen", "fifteen"]
@@ -192,6 +225,8 @@ public struct ScrewCalibrator: Sendable {
     private var current: Point2?
     private var responses: [ScrewID: Point2] = [:]
 
+    /// Starts learning the screws, with the baseline for screw A.
+    /// - Parameter mode: The analysis mode to calibrate.
     public init(mode: AnalysisMode) {
         self.mode = mode
         step = mode == .coarse ? 1.0 / 8 : 1.0 / 16
@@ -199,9 +234,13 @@ public struct ScrewCalibrator: Sendable {
         phase = .measuringBaseline(.a)
     }
 
+    /// How far to turn each screw while calibrating.
+    /// - Parameter mode: The analysis mode.
+    /// - Returns: The amount in full turns.
     public static func step(for mode: AnalysisMode) -> Double { mode == .coarse ? 1.0 / 8 : 1.0 / 16 }
 
     /// Records a stable measurement of the error vector.
+    /// - Parameter v: The measured error vector.
     public mutating func record(_ v: Point2) {
         switch phase {
         case .measuringBaseline(let s):
@@ -231,6 +270,7 @@ public struct ScrewCalibrator: Sendable {
         if case .awaitingTurn(let s) = phase { phase = .measuringResponse(s) }
     }
 
+    /// Works out the calibration from the three responses, or fails when they can't be right.
     private mutating func finish() {
         let r = ScrewID.allCases.compactMap { responses[$0] }
         let longest = r.map(\.length).max() ?? 0
@@ -250,6 +290,11 @@ public enum GuidanceSolver {
     /// Screw turns that move the error vector `error` to zero, using the two screws that need
     /// the least turning, and preferring tightening (Celestron advises keeping screws snug).
     /// Turns smaller than `minimumTurn` are dropped. Sorted by size, largest first.
+    /// - Parameters:
+    ///   - error: The error now.
+    ///   - calibration: What each screw does.
+    ///   - minimumTurn: The smallest turn worth making, in full turns. Valid range: 0 or more.
+    /// - Returns: The turns to make; empty when none is needed or the calibration can't solve it.
     public static func solve(error: Point2, calibration: ScrewCalibration, minimumTurn: Double = 1.0 / 32) -> [ScrewInstruction] {
         let target = error * -1
         var best: (cost: Double, turns: [(ScrewID, Double)])?
@@ -273,6 +318,8 @@ public enum GuidanceSolver {
     }
 
     /// The error vector a guidance solver works on, from a smoothed estimate.
+    /// - Parameter e: The smoothed estimate.
+    /// - Returns: The vector: relative to the star's radius in coarse mode, as measured in fine mode.
     public static func errorVector(_ e: RollingEstimator.Estimate) -> Point2 {
         e.mode == .coarse ? e.vector / max(e.radius, 1e-9) : e.vector
     }
@@ -286,11 +333,17 @@ public struct CollimationDetector: Sendable {
     public private(set) var isCollimated = false
     private var belowSince: Double?
 
+    /// A detector that has seen nothing yet.
+    /// - Parameters:
+    ///   - holdSeconds: How long the error must stay small. Valid range: 0 or more.
+    ///   - releaseFactor: How far above the limit the error may rise before the telescope no longer counts
+    ///     as collimated. Valid range: 1 or more.
     public init(holdSeconds: Double = 3, releaseFactor: Double = 1.3) {
         self.holdSeconds = holdSeconds
         self.releaseFactor = releaseFactor
     }
 
+    /// Starts over: not collimated.
     public mutating func reset() {
         isCollimated = false
         belowSince = nil
@@ -342,6 +395,15 @@ public struct GuidanceState: Codable, Sendable, Equatable {
     public var instructions: [ScrewInstruction]
     public var isCollimated: Bool
 
+    /// The guidance shown to the user.
+    /// - Parameters:
+    ///   - mode: The analysis mode.
+    ///   - isCalibrated: Whether the screws are calibrated for this mode.
+    ///   - calibrationPhase: The step of the calibration under way, or nil.
+    ///   - calibrationStep: How far to turn each screw while calibrating, in full turns.
+    ///   - measurementProgress: How much of the current measurement is done. Valid range: 0 to 1.
+    ///   - instructions: The screw turns to make, largest first.
+    ///   - isCollimated: Whether the telescope is collimated.
     public init(mode: AnalysisMode = .coarse, isCalibrated: Bool = false, calibrationPhase: CalibrationPhase? = nil,
                 calibrationStep: Double = 1.0 / 8, measurementProgress: Double = 0,
                 instructions: [ScrewInstruction] = [], isCollimated: Bool = false) {

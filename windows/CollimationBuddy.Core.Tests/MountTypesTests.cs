@@ -14,6 +14,7 @@ namespace CollimationBuddy.Core.Tests;
 public class MountTypesTests
 {
     /// <summary>The responses used by the Swift MountMathTests.</summary>
+    /// <returns>The responses in pixels per second, by axis.</returns>
     private static Dictionary<MountAxis, Point2> Responses() => new()
     {
         [MountAxis.Azimuth] = new Point2(-28, -10),
@@ -227,6 +228,7 @@ public class MountTypesTests
     [Fact]
     public void MountState_ReadsSwiftJson()
     {
+        // A default state as Swift writes it.
         const string defaults = "{\"activity\":{\"idle\":{}},\"connection\":{\"disconnected\":{}},\"isCalibrated\":false,\"isSimulated\":false,\"jogRate\":3,\"keepCentered\":false}";
         var s = Parse<MountState>(defaults)!;
         Assert.Equal(new MountState(), s);
@@ -234,6 +236,7 @@ public class MountTypesTests
         Assert.Equal(3, s.JogRate);
         Assert.Null(s.Message);
 
+        // A connected mount that is recentering, as Swift writes it.
         const string busy = "{\"activity\":{\"recentering\":{\"iteration\":2}},\"connection\":{\"connected\":{\"_0\":\"fw\"}},\"isCalibrated\":true,\"isSimulated\":false,\"jogRate\":3,\"keepCentered\":false,\"message\":\"hi\"}";
         var b = Parse<MountState>(busy)!;
         Assert.Equal(MountConnection.Connected("fw"), b.Connection);
@@ -248,6 +251,7 @@ public class MountTypesTests
     [Fact]
     public void MountCalibration_ReadsSwiftJson()
     {
+        // A mount calibration as Swift writes it.
         const string json = "{\"date\":800000000.5,\"lens\":\"wide\",\"rate\":3,\"responses\":[\"azimuth\",{\"x\":-28,\"y\":-10},\"altitude\",{\"x\":-12,\"y\":27}],\"zoom\":1}";
         var cal = Parse<MountCalibration>(json)!;
         Assert.Equal(new Point2(-12, 27), cal.Responses[MountAxis.Altitude]);
@@ -257,9 +261,11 @@ public class MountTypesTests
         // Either order of the flat array reads, as Swift's dictionary order is unspecified.
         var swapped = "{\"date\":0,\"lens\":\"telephoto\",\"rate\":3,\"responses\":[\"altitude\",{\"x\":-12,\"y\":27},\"azimuth\",{\"x\":-28,\"y\":-10}],\"zoom\":1}";
         Assert.Equal(Responses(), Parse<MountCalibration>(swapped)!.Responses);
+        // A calibration without responses.
         const string empty = "{\"date\":0,\"lens\":\"telephoto\",\"rate\":3,\"responses\":[],\"zoom\":1}";
         Assert.Empty(Parse<MountCalibration>(empty)!.Responses);
         // An odd-length array is corrupt and must fail cleanly.
+        // A calibration whose flat array has a key without a value.
         const string odd = "{\"date\":0,\"lens\":\"wide\",\"rate\":3,\"responses\":[\"azimuth\"],\"zoom\":1}";
         Assert.Throws<JsonException>(() => Parse<MountCalibration>(odd));
     }
@@ -268,6 +274,7 @@ public class MountTypesTests
     [Fact]
     public void MountLogEntry_ReadsSwiftJsonAndRoundTrips()
     {
+        // A log line as Swift writes it.
         const string json = "{\"id\":4,\"kind\":\"received\",\"text\":\"x\",\"time\":800000000.25}";
         var e = Parse<MountLogEntry>(json)!;
         Assert.Equal(4, e.Id);

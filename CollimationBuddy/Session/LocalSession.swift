@@ -1,3 +1,12 @@
+// CollimationBuddy/Session/LocalSession.swift
+//
+// Purpose:
+//   The scope camera's session: runs the camera and the analysis, guides the user, controls the
+//   mount and serves the remotes.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CelestronAUX
 import CollimationCore
 import CollimationUI
@@ -111,16 +120,25 @@ final class LocalSession: ControlSurface {
         /// (say, a short daytime exposure on the telephoto lens) can leave it too dim to see, and
         /// its changes must not leak back.
         static let simulatedSettings = "simulatedCameraSettings"
+        /// Whether automatic exposure is on.
         static let autoExposure = "autoExposure"
+        /// Whether the simulated star is used.
         static let simulated = "useSimulatedStar"
+        /// Night or day mode.
         static let observingMode = "observingMode"
+        /// Whether remotes may connect over Bluetooth.
         static let bluetoothRemotes = "bluetoothRemotes"
+        /// Whether sounds are on.
         static let soundCues = "soundCues"
+        /// The speed of the arrows.
         static let jogRate = "mountJogRate"
+        /// How strict "collimated" is.
         static let tolerance = "collimationTolerance"
+        /// Whether the star is recentered while collimating.
         static let autoRecenter = "autoRecenter"
     }
 
+    /// Loads the saved settings and profiles; the camera isn't started yet.
     init() {
         let defaults = UserDefaults.standard
         #if targetEnvironment(simulator)
@@ -158,6 +176,9 @@ final class LocalSession: ControlSurface {
         publishProfiles()
     }
 
+    /// Makes the source of the frames.
+    /// - Parameter simulated: Whether to simulate a star instead of using a camera.
+    /// - Returns: The source.
     private static func makeSource(simulated: Bool) -> any FrameSource {
         #if os(iOS)
         simulated ? SyntheticFrameSource() : CameraService()
@@ -216,6 +237,7 @@ final class LocalSession: ControlSurface {
         stopRemoteHost()
     }
 
+    /// Starts the camera and handles its frames, unless it is running.
     func start() {
         guard runTask == nil else { return }
         retryTask?.cancel()
@@ -255,6 +277,10 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// Shows why the camera couldn't be started.
+    /// - Parameters:
+    ///   - error: What went wrong.
+    ///   - gen: Which run of the camera it belongs to; an older one is ignored.
     private func cameraFailed(_ error: any Error, generation gen: Int) {
         let missing = (error as? ZWOCameraError)?.isCameraMissing ?? false
         cameraFailed(error.localizedDescription, retry: missing, generation: gen)
@@ -263,6 +289,10 @@ final class LocalSession: ControlSurface {
     /// Shows why the camera stopped. On the Mac, a camera that is missing or unplugged
     /// (`retry`) is retried every few seconds, so plugging it in (or back in) starts it. After
     /// any other error the message stays until the camera is started again by hand.
+    /// - Parameters:
+    ///   - message: Why, for the user.
+    ///   - retry: Whether to try again by itself.
+    ///   - gen: Which run of the camera it belongs to; an older one is ignored.
     private func cameraFailed(_ message: String, retry: Bool, generation gen: Int) {
         statusMessage = message
         #if os(iOS)
@@ -328,6 +358,7 @@ final class LocalSession: ControlSurface {
     /// How the message starts when remotes can't connect; it goes away when they can again.
     private static let remoteProblem = "Remote control unavailable"
 
+    /// Starts accepting remotes, unless it already does.
     private func startRemoteHost() {
         guard remoteHost == nil else { return }
         let host = RemoteHost(deviceName: Self.deviceName)
@@ -365,6 +396,8 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// Lets remotes connect over Bluetooth, or not, and remembers it.
+    /// - Parameter enabled: Whether it is on.
     func setAllowsBluetoothRemotes(_ enabled: Bool) {
         allowsBluetoothRemotes = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.bluetoothRemotes)
@@ -382,6 +415,7 @@ final class LocalSession: ControlSurface {
         pairedRemoteCount = 0
     }
 
+    /// Stops accepting remotes and hangs up on them.
     private func stopRemoteHost() {
         remoteHost?.stop()
         remoteHost = nil
@@ -392,12 +426,15 @@ final class LocalSession: ControlSurface {
         bluetoothProblem = nil
     }
 
+    /// Sends the session's state to the remotes.
     private func publishState() {
         remoteHost?.publish(state: sessionState(isCapturing: runTask != nil && latestImage != nil))
     }
 
     // MARK: ControlSurface
 
+    /// Switches between coarse and fine analysis, starting the measurements afresh.
+    /// - Parameter mode: The mode.
     func setAnalysisMode(_ mode: AnalysisMode) {
         guard mode != analysisMode else { return }
         analysisMode = mode
@@ -410,6 +447,8 @@ final class LocalSession: ControlSurface {
         resetSeeing()
     }
 
+    /// Switches between night and day mode, and remembers it.
+    /// - Parameter mode: The mode.
     func setObservingMode(_ mode: ObservingMode) {
         observingMode = mode
         UserDefaults.standard.set(mode.rawValue, forKey: Keys.observingMode)
@@ -419,6 +458,8 @@ final class LocalSession: ControlSurface {
         Task { await coordinator.setTracking(enabled: mode != .day) }
     }
 
+    /// Changes the camera settings.
+    /// - Parameter settings: The settings; limited to what the camera can do.
     func setCameraSettings(_ settings: CameraSettings) {
         let s = cameraCapabilities?.clamped(settings) ?? settings
         let opticsChanged = s.zoom != cameraSettings.zoom || s.lens != cameraSettings.lens
@@ -458,11 +499,15 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// Turns automatic exposure on or off, and remembers it.
+    /// - Parameter enabled: Whether it is on.
     func setAutoExposure(_ enabled: Bool) {
         autoExposure = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.autoExposure)
     }
 
+    /// Switches between the camera and the simulated star, and restarts with it.
+    /// - Parameter enabled: Whether it is on.
     func setUsesSimulatedStar(_ enabled: Bool) {
         guard enabled != usesSimulatedStar else { return }
         if mount.connection != .disconnected { // the mount kind follows the star
@@ -484,6 +529,7 @@ final class LocalSession: ControlSurface {
 
     // MARK: Guidance
 
+    /// Starts learning what the screws do in the present mode.
     func startScrewCalibration() {
         calibrator = ScrewCalibrator(mode: analysisMode)
         estimator.reset()
@@ -493,6 +539,7 @@ final class LocalSession: ControlSurface {
         recenterForScrewStep() // measure the baseline with the star centered
     }
 
+    /// The user has turned the screw: measures again.
     func confirmScrewTurned() {
         guard var cal = calibrator, case .awaitingTurn(let screw) = cal.phase else { return }
         if let synthetic = source as? SyntheticFrameSource {
@@ -514,16 +561,20 @@ final class LocalSession: ControlSurface {
         coordinator.recenter()
     }
 
+    /// Turns recentering while collimating on or off, and remembers it.
+    /// - Parameter enabled: Whether it is on.
     func setAutoRecenter(_ enabled: Bool) {
         autoRecenter = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.autoRecenter)
     }
 
+    /// Starts the focus measurement afresh.
     func resetFocus() {
         focusTracker.reset()
         focus = nil
     }
 
+    /// Starts the seeing measurement afresh.
     private func resetSeeing() {
         seeingMonitor.reset()
         seeing = nil
@@ -534,22 +585,28 @@ final class LocalSession: ControlSurface {
         calibrator != nil || (calibrations[analysisMode] != nil && !detector.isCollimated)
     }
 
+    /// Stops the screw calibration without saving it.
     func cancelScrewCalibration() {
         calibrator = nil
         guidance = makeGuidance()
     }
 
+    /// Forgets the screw calibration of the present mode.
     func clearScrewCalibration() {
         calibrations[analysisMode] = nil
         persistCalibrations()
         guidance = makeGuidance()
     }
 
+    /// Turns the sounds on or off, and remembers it.
+    /// - Parameter enabled: Whether it is on.
     func setSoundCues(_ enabled: Bool) {
         soundCues = enabled
         UserDefaults.standard.set(enabled, forKey: Keys.soundCues)
     }
 
+    /// Turns a screw of the simulated telescope; does nothing with a real camera.
+    /// - Parameter instruction: The turn.
     func simulateScrewTurn(_ instruction: ScrewInstruction) {
         guard let synthetic = source as? SyntheticFrameSource else { return }
         Task { await synthetic.turnScrew(instruction.screw, turns: instruction.turns) }
@@ -591,6 +648,7 @@ final class LocalSession: ControlSurface {
 
     // MARK: History
 
+    /// Logs the readings that belong in the history.
     private func logHistory() {
         let actions = logger.observe(
             estimate: estimate, seeing: seeing?.rating, isCollimated: calibrator == nil && detector.isCollimated,
@@ -609,14 +667,24 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// A telescope's past sessions.
+    /// - Parameter profileID: The telescope profile.
+    /// - Returns: The sessions, newest first.
     func history(for profileID: UUID) async -> [SessionLogEntry]? {
         history.entries(for: profileID)
     }
 
+    /// A picture from the history.
+    /// - Parameters:
+    ///   - entryID: The entry.
+    ///   - after: True for the picture after collimating, false for the one before.
+    /// - Returns: The JPEG data, or nil when there is none.
     func historyPicture(_ entryID: UUID, after: Bool) async -> Data? {
         history.picture(for: entryID, after: after)
     }
 
+    /// Deletes an entry from the history.
+    /// - Parameter id: Its identifier.
     func deleteHistoryEntry(_ id: UUID) {
         logger.discard(entryID: id) // deleting the session in progress: don't log it again
         history.delete(id)
@@ -624,6 +692,8 @@ final class LocalSession: ControlSurface {
         publishState()
     }
 
+    /// Works out what to show the user now.
+    /// - Returns: The guidance.
     private func makeGuidance() -> GuidanceState {
         var g = GuidanceState(
             mode: analysisMode,
@@ -642,35 +712,48 @@ final class LocalSession: ControlSurface {
         return g
     }
 
+    /// Saves the screw calibrations in the active profile.
     private func persistCalibrations() {
         let values = calibrations.values.sorted { $0.mode.rawValue < $1.mode.rawValue }
         updateActiveProfile { $0.calibrations = values }
     }
 
+    /// Sorts calibrations by their mode.
+    /// - Parameter list: The calibrations; of two for one mode the last counts.
+    /// - Returns: The calibration of each mode.
     private static func byMode(_ list: [ScrewCalibration]) -> [AnalysisMode: ScrewCalibration] {
         Dictionary(list.map { ($0.mode, $0) }, uniquingKeysWith: { $1 })
     }
 
     // MARK: Profiles
 
+    /// Changes the active profile and saves it.
+    /// - Parameter change: Makes the change.
     private func updateActiveProfile(_ change: (inout SetupProfile) -> Void) {
         change(&profileStore.active)
         ProfilePersistence.save(profileStore, to: .standard)
     }
 
+    /// Shows the profiles as they are now.
     private func publishProfiles() {
         profiles = profileStore.summaries
         activeProfileID = profileStore.activeID
     }
 
+    /// Switches to another telescope profile.
+    /// - Parameter id: Its identifier.
     func selectProfile(_ id: UUID) {
         changeProfiles { $0.select(id) }
     }
 
+    /// Adds a telescope profile and switches to it.
+    /// - Parameter name: Its name.
     func createProfile(named name: String) {
         changeProfiles { try $0.create(name: name, orientation: Self.defaultOrientation) }
     }
 
+    /// Deletes a telescope profile and its history; the last one stays.
+    /// - Parameter id: Its identifier.
     func deleteProfile(_ id: UUID) {
         let existed = profileStore.profiles.contains { $0.id == id } && profileStore.profiles.count > 1
         changeProfiles { try $0.delete(id) }
@@ -681,6 +764,8 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// Changes the profiles, saves them, and takes over the active one's settings when it has changed.
+    /// - Parameter change: Makes the change; an error it throws is shown.
     private func changeProfiles(_ change: (inout ProfileStore) throws -> Void) {
         let before = profileStore.activeID
         do {
@@ -725,18 +810,24 @@ final class LocalSession: ControlSurface {
         setImageOrientation(o)
     }
 
+    /// Mirrors the image left to right, or not.
+    /// - Parameter on: Whether to mirror it.
     func setFlipHorizontal(_ on: Bool) {
         var o = imageOrientation
         o.flipHorizontal = on
         setImageOrientation(o)
     }
 
+    /// Mirrors the image top to bottom, or not.
+    /// - Parameter on: Whether to mirror it.
     func setFlipVertical(_ on: Bool) {
         var o = imageOrientation
         o.flipVertical = on
         setImageOrientation(o)
     }
 
+    /// Turns and mirrors the image, taking the calibrations along.
+    /// - Parameter orientation: The new orientation.
     func setImageOrientation(_ orientation: ImageOrientation) {
         guard orientation != imageOrientation else { return }
         let delta = orientation.change(from: imageOrientation)
@@ -756,6 +847,8 @@ final class LocalSession: ControlSurface {
         publishState()
     }
 
+    /// Sets how strict "collimated" is, and remembers it.
+    /// - Parameter tolerance: The tolerance.
     func setTolerance(_ tolerance: CollimationTolerance) {
         self.tolerance = tolerance
         UserDefaults.standard.set(tolerance.rawValue, forKey: Keys.tolerance)
@@ -763,6 +856,8 @@ final class LocalSession: ControlSurface {
         guidance = makeGuidance()
     }
 
+    /// Starts or stops recording frames.
+    /// - Parameter enabled: Whether it is on.
     func setRecording(_ enabled: Bool) {
         if enabled {
             guard recorder == nil else { return }
@@ -786,6 +881,10 @@ final class LocalSession: ControlSurface {
         publishState()
     }
 
+    /// Records a frame when recording is on and the mount is still.
+    /// - Parameters:
+    ///   - image: The frame.
+    ///   - result: Its analysis.
     private func record(_ image: LumaImage, _ result: AnalysisResult) {
         guard let recorder, mount.activity == .idle else { return } // skip frames smeared by moves
         if recorder.add(image, result: result, mode: analysisMode, settings: cameraSettings) {
@@ -796,6 +895,7 @@ final class LocalSession: ControlSurface {
 
     // MARK: Mount
 
+    /// Connects to the mount: the simulated one with the simulated star, SkyPortal otherwise.
     func connectMount() {
         let simulated = usesSimulatedStar
         let controller: any MountController
@@ -810,30 +910,43 @@ final class LocalSession: ControlSurface {
         Task { await coordinator.connect(controller, simulated: simulated, stopTracking: day) }
     }
 
+    /// Disconnects the mount and forgets the synced stars.
     func disconnectMount() {
         forgetStarSyncs()
         let coordinator = self.coordinator!
         Task { await coordinator.disconnect() }
     }
 
+    /// Moves the star with the mount while called repeatedly.
+    /// - Parameter direction: Where the star should go on the screen, or nil to stop.
     func jog(_ direction: JogDirection?) { coordinator.jog(direction) }
 
+    /// Sets the speed of the arrows, and remembers it.
+    /// - Parameter rate: Hand-control rate. Valid range: 1 to 9; other values are clamped.
     func setJogRate(_ rate: Int) {
         coordinator.setJogRate(rate)
         UserDefaults.standard.set(coordinator.state.jogRate, forKey: Keys.jogRate)
     }
 
+    /// Stops all movement of the mount.
     func stopMount() { coordinator.stop() }
+    /// Learns how the mount moves the star.
     func calibrateMount() { coordinator.calibrate() }
+    /// Forgets how the mount moves the star.
     func clearMountCalibration() { coordinator.clearCalibration() }
+    /// Moves the star to the middle with the mount.
     func recenter() { coordinator.recenter() }
+    /// Turns keeping the star centered on or off.
+    /// - Parameter enabled: Whether it is on.
     func setKeepCentered(_ enabled: Bool) { coordinator.setKeepCentered(enabled) }
 
+    /// Reads the mount's positions into the log.
     func probeMount() {
         let coordinator = self.coordinator!
         Task { await coordinator.probe() }
     }
 
+    /// Takes over the mount's state, and starts measuring afresh when it moved.
     private func mountChanged() {
         let wasMoving = mount.activity != .idle
         let wasConnected = mount.connection.isConnected
@@ -861,6 +974,7 @@ final class LocalSession: ControlSurface {
 
     /// The star position in a frame taken after this call (the camera pipeline holds a frame or
     /// two, so wait for the third new one). Nil if no star is found within a few seconds.
+    /// - Returns: Where the star is, or nil.
     private func measureStar() async -> StarFix? {
         let start = framesDequeued
         let timeout = ContinuousClock.now + .seconds(3 + 4 * cameraSettings.exposureDuration)
@@ -874,6 +988,10 @@ final class LocalSession: ControlSurface {
 
     // MARK: Processing
 
+    /// Analyzes a frame and updates everything that depends on it.
+    /// - Parameters:
+    ///   - frame: The frame.
+    ///   - gen: Which run of the camera it belongs to; an older one is ignored.
     private func process(_ frame: CapturedFrame, generation gen: Int) async {
         framesDequeued += 1
         let frameNumber = framesDequeued
@@ -927,6 +1045,10 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// Adjusts the exposure when automatic exposure is on and the frame is too dark or too bright.
+    /// - Parameters:
+    ///   - result: The frame's analysis.
+    ///   - now: The time.
     private func runAutoExposure(_ result: AnalysisResult, now: Date) {
         // Fine mode deliberately overexposes the core to show the rings; leave it manual.
         guard autoExposure, analysisMode == .coarse, applyTask == nil,
@@ -938,6 +1060,7 @@ final class LocalSession: ControlSurface {
         setCameraSettings(next)
     }
 
+    /// Saves the camera settings: the simulated star's on their own, the camera's in the profile.
     private func persistSettings() {
         if usesSimulatedStar {
             if let data = try? JSONEncoder().encode(cameraSettings) {
@@ -949,6 +1072,8 @@ final class LocalSession: ControlSurface {
         }
     }
 
+    /// The camera settings saved for the simulated star.
+    /// - Returns: The settings, or the default ones.
     private static func savedSimulatedSettings() -> CameraSettings {
         UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
@@ -969,6 +1094,7 @@ extension LocalSession {
 
     /// Shows why the camera is not sending frames for now (another app uses it, say). The system
     /// starts it again by itself, and the next frame clears the message.
+    /// - Parameter message: Why, for the user.
     private func cameraInterrupted(_ message: String) {
         guard runTask != nil, !usesSimulatedStar else { return }
         statusMessage = message

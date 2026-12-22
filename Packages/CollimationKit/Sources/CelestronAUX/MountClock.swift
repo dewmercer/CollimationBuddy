@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CelestronAUX/MountClock.swift
+//
+// Purpose:
+//   The time that mount automation runs on: the system's clock, or a virtual one so that tests don't
+//   have to wait.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Synchronization
 
@@ -6,6 +15,9 @@ import Synchronization
 public protocol MountClock: Sendable {
     /// Seconds since an arbitrary origin.
     var now: Double { get }
+    /// Waits.
+    /// - Parameter seconds: How long. Negative values count as 0.
+    /// - Throws: `CancellationError` when the task is cancelled.
     func sleep(_ seconds: Double) async throws
 }
 
@@ -13,10 +25,14 @@ public protocol MountClock: Sendable {
 public struct SystemMountClock: MountClock {
     private let origin = ContinuousClock.now
 
+    /// A clock that follows the system's.
     public init() {}
 
     public var now: Double { (ContinuousClock.now - origin) / .seconds(1) }
 
+    /// Waits in real time.
+    /// - Parameter seconds: How long. Negative values count as 0.
+    /// - Throws: `CancellationError` when the task is cancelled.
     public func sleep(_ seconds: Double) async throws {
         try await Task.sleep(for: .seconds(max(0, seconds)))
     }
@@ -27,10 +43,14 @@ public struct SystemMountClock: MountClock {
 public final class VirtualMountClock: MountClock {
     private let time = Mutex(0.0)
 
+    /// A clock that starts at 0.
     public init() {}
 
     public var now: Double { time.withLock { $0 } }
 
+    /// Moves the time on at once and lets other tasks run.
+    /// - Parameter seconds: How long. Negative values count as 0.
+    /// - Throws: `CancellationError` when the task is cancelled.
     public func sleep(_ seconds: Double) async throws {
         try Task.checkCancellation()
         time.withLock { $0 += max(0, seconds) }
@@ -39,6 +59,7 @@ public final class VirtualMountClock: MountClock {
     }
 
     /// Moves time on without sleeping (e.g. to let a jog's dead-man timeout expire).
+    /// - Parameter seconds: How far. Negative values count as 0.
     public func advance(_ seconds: Double) {
         time.withLock { $0 += max(0, seconds) }
     }

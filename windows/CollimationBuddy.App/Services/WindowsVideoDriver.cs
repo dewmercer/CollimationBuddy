@@ -122,6 +122,7 @@ internal sealed class WindowsVideoDriver : IVideoDriver
     /// <returns>The camera, or null.</returns>
     internal static async Task<DeviceInformation?> FindAsync()
     {
+        // The property that names the physical device a camera belongs to.
         const string container = "System.Devices.ContainerId";
         DeviceInformationCollection all = await DeviceInformation.FindAllAsync(MediaDevice.GetVideoCaptureSelector(), new[] { container })
             .AsTask().ConfigureAwait(false);

@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/CameraControlsView.swift
+//
+// Purpose:
+//   The controls for exposure, sensitivity, zoom, focus and lens.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 import SwiftUI
@@ -6,6 +14,8 @@ import SwiftUI
 public struct CameraControlsView<S: ControlSurface>: View {
     let surface: S
 
+    /// The controls of a session.
+    /// - Parameter surface: The session.
     public init(surface: S) {
         self.surface = surface
     }
@@ -73,6 +83,9 @@ public struct CameraControlsView<S: ControlSurface>: View {
         .formStyle(.grouped)
     }
 
+    /// A binding to one camera setting.
+    /// - Parameter kp: The setting.
+    /// - Returns: The binding.
     private func binding<T>(_ kp: WritableKeyPath<CameraSettings, T>) -> Binding<T> {
         Binding(
             get: { surface.cameraSettings[keyPath: kp] },
@@ -84,6 +97,9 @@ public struct CameraControlsView<S: ControlSurface>: View {
         )
     }
 
+    /// A binding to the base-10 logarithm of a setting, for sliders that cover a wide range.
+    /// - Parameter kp: The setting.
+    /// - Returns: The binding.
     private func logBinding(_ kp: WritableKeyPath<CameraSettings, Double>) -> Binding<Double> {
         Binding(
             get: { log10(max(surface.cameraSettings[keyPath: kp], 1e-6)) },
@@ -95,6 +111,9 @@ public struct CameraControlsView<S: ControlSurface>: View {
         )
     }
 
+    /// An exposure time for display, such as "1/30 s" or "0.5 s".
+    /// - Parameter t: Seconds. Valid range: above 0.
+    /// - Returns: The text.
     static func formatExposure(_ t: Double) -> String {
         if t >= 0.3 { return String(format: "%.1f s", t) }
         return "1/\(Int((1 / t).rounded())) s"

@@ -58,6 +58,7 @@ public class ParityTests
 
     /// <summary>Analyses one fixture frame and compares every field with the Swift result.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the file with the expected result is empty.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)

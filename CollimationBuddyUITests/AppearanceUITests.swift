@@ -1,12 +1,22 @@
+// CollimationBuddyUITests/AppearanceUITests.swift
+//
+// Purpose:
+//   Opens the app's sheets in night and day mode and keeps screenshots of them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Screenshots of the sheets in both observing modes, for checking legibility (night mode
 /// tints everything red).
 final class AppearanceUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// The sheets open in both modes.
     @MainActor
     func testSheetsInNightAndDayModes() throws {
         for mode in ["night", "day"] {
@@ -36,6 +46,10 @@ final class AppearanceUITests: XCTestCase {
         }
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

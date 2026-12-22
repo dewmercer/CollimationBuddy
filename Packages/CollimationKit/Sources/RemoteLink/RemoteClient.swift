@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/RemoteLink/RemoteClient.swift
+//
+// Purpose:
+//   The remote's side of the link: finding scope cameras on the network, connecting to one, pairing,
+//   and exchanging messages.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import CryptoKit
 import Foundation
@@ -25,17 +34,29 @@ public struct DiscoveredHost: Identifiable, Hashable, @unchecked Sendable {
         if case .bluetooth = route { true } else { false }
     }
 
+    /// A scope camera on the network.
+    /// - Parameters:
+    ///   - name: The name shown to the user.
+    ///   - endpoint: Where it is.
     public init(name: String, endpoint: NWEndpoint) {
         self.name = name
         route = .network(endpoint)
     }
 
+    /// A scope camera seen over Bluetooth.
+    /// - Parameters:
+    ///   - name: The name shown to the user.
+    ///   - bluetoothID: The ID Bluetooth gave it on this device.
     public init(name: String, bluetoothID: UUID) {
         self.name = name
         route = .bluetooth(bluetoothID)
     }
 
     /// For tests and manual connections.
+    /// - Parameters:
+    ///   - port: The TCP port on this device. Valid range: 1 to 65535.
+    ///   - name: The name shown to the user.
+    /// - Returns: The host.
     public static func local(port: UInt16, name: String = "localhost") -> DiscoveredHost {
         DiscoveredHost(name: name, endpoint: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!))
     }
@@ -50,10 +71,12 @@ public final class RemoteBrowser: @unchecked Sendable {
     /// Seconds before the search is started again after it failed. Valid range: above 0.
     private static let retryDelay: TimeInterval = 5
 
+    /// A browser that isn't started.
     public init() {
         (hosts, continuation) = AsyncStream.makeStream(of: [DiscoveredHost].self, bufferingPolicy: .bufferingNewest(1))
     }
 
+    /// Starts looking for scope cameras on the network.
     public func start() {
         queue.async { [self] in
             guard browser == nil else { return }
@@ -81,6 +104,7 @@ public final class RemoteBrowser: @unchecked Sendable {
         }
     }
 
+    /// Stops looking.
     public func stop() {
         queue.async { [self] in
             browser?.cancel()
@@ -102,6 +126,7 @@ public final class RemoteClient: @unchecked Sendable {
         case disconnected(String?)
     }
 
+    /// Why the scope camera hangs up after too many wrong PINs.
     public static let wrongPINReason = "Wrong PIN. Wait half a minute, then try again to get a new PIN on the scope camera."
 
     public let events: AsyncStream<Event>
@@ -122,6 +147,8 @@ public final class RemoteClient: @unchecked Sendable {
     private var opener: LinkOpener?
 
     /// - Parameter pairing: the scope cameras this remote has paired with.
+    /// - Parameter host: The scope camera.
+    /// - Parameter deviceName: This device's name, shown on the scope camera.
     public init(host: DiscoveredHost, deviceName: String, pairing: PairingStore = .pairedHosts) {
         self.deviceName = deviceName
         self.pairing = pairing
@@ -135,6 +162,10 @@ public final class RemoteClient: @unchecked Sendable {
     }
 
     /// Tests: a client over any transport (it must call back on the given queue).
+    /// - Parameters:
+    ///   - deviceName: This device's name.
+    ///   - pairing: The scope cameras this remote has paired with.
+    ///   - makeWire: Makes the link.
     init(deviceName: String, pairing: PairingStore, transport makeWire: (DispatchQueue) -> WireTransport) {
         self.deviceName = deviceName
         self.pairing = pairing
@@ -142,6 +173,7 @@ public final class RemoteClient: @unchecked Sendable {
         (events, continuation) = AsyncStream.makeStream(of: Event.self, bufferingPolicy: .unbounded)
     }
 
+    /// Connects. What happens is reported through `events`.
     public func start() {
         queue.async { [self] in
             // The scope camera speaks first; we answer its hello in `handle`.
@@ -156,6 +188,7 @@ public final class RemoteClient: @unchecked Sendable {
     }
 
     /// Sends a command once admitted (the scope camera ignores commands before then).
+    /// - Parameter command: The command.
     public func send(_ command: RemoteCommand) {
         guard let data = try? WireCodec.encodeJSON(command) else { return }
         queue.async { [self] in
@@ -165,6 +198,7 @@ public final class RemoteClient: @unchecked Sendable {
     }
 
     /// Sends the PIN shown on the scope camera (as a proof; the PIN itself is not sent).
+    /// - Parameter pin: What the user typed.
     public func submitPIN(_ pin: String) {
         queue.async { [self] in
             guard let transcript, sealer == nil else { return }
@@ -175,10 +209,13 @@ public final class RemoteClient: @unchecked Sendable {
         }
     }
 
+    /// Disconnects.
     public func cancel() {
         queue.async { [self] in wire.close(nil) }
     }
 
+    /// Handles a message from the scope camera. One that can't be trusted ends the connection.
+    /// - Parameter raw: The message as received.
     private func handle(_ raw: WireMessage) {
         guard let m = unseal(raw) else {
             wire.close("Could not verify the scope camera. Remove the pairing on the scope camera (Settings › Forget Paired Devices), then pair again.")
@@ -243,6 +280,8 @@ public final class RemoteClient: @unchecked Sendable {
 
     /// Before the scope camera admits us, messages arrive in the clear; its first sealed message
     /// (the welcome) switches the connection to encryption, and only sealed ones count after.
+    /// - Parameter m: The message as received.
+    /// - Returns: The message, or nil when it can't be trusted.
     private func unseal(_ m: WireMessage) -> WireMessage? {
         if opener != nil {
             guard case .sealed(let box) = m else { return nil }

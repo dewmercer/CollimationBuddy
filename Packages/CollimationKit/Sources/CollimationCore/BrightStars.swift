@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/BrightStars.swift
+//
+// Purpose:
+//   The built-in catalogue of bright stars that the star guide suggests.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A catalogue star: J2000 position (degrees) and visual magnitude.
@@ -12,6 +20,19 @@ public struct CatalogStar: Sendable, Equatable, Identifiable {
 
     public var id: String { name }
 
+    /// A star from its catalogue coordinates (J2000).
+    /// - Parameters:
+    ///   - name: The star's name.
+    ///   - constellation: The constellation it is in.
+    ///   - h: Right ascension, hours. Valid range: 0 to 23.
+    ///   - m: Right ascension, minutes. Valid range: 0 to 59.
+    ///   - s: Right ascension, seconds. Valid range: 0 up to 60.
+    ///   - sign: 1 for a northern declination, -1 for a southern one.
+    ///   - d: Declination, degrees without sign. Valid range: 0 to 90.
+    ///   - dm: Declination, arcminutes. Valid range: 0 to 59.
+    ///   - ds: Declination, arcseconds. Valid range: 0 up to 60.
+    ///   - mag: Visual magnitude; smaller is brighter.
+    ///   - note: Something to know when collimating on it, or nil.
     init(_ name: String, _ constellation: String, ra h: Double, _ m: Double, _ s: Double,
          dec sign: Double, _ d: Double, _ dm: Double, _ ds: Double, mag: Double, note: String? = nil) {
         self.name = name
@@ -27,6 +48,7 @@ public struct CatalogStar: Sendable, Equatable, Identifiable {
 /// and strongly variable stars (Algol, Mira…) are left out: their rings would overlap or fade.
 /// J2000 positions; the app precesses them to today.
 public enum BrightStars {
+    /// Every star in the catalogue.
     public static let all: [CatalogStar] = [
         CatalogStar("Polaris", "Ursa Minor", ra: 2, 31, 49.1, dec: 1, 89, 15, 51, mag: 2.0,
                     note: "Barely moves, so it stays put even without tracking."),
@@ -88,6 +110,9 @@ public enum BrightStars {
         CatalogStar("Hadar", "Centaurus", ra: 14, 3, 49.4, dec: -1, 60, 22, 23, mag: 0.6),
     ]
 
+    /// Finds a star by its name.
+    /// - Parameter name: The name exactly as in the catalogue.
+    /// - Returns: The star, or nil when it isn't in the catalogue.
     public static func named(_ name: String) -> CatalogStar? {
         all.first { $0.name == name }
     }

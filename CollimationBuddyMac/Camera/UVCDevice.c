@@ -19,16 +19,22 @@
 
 // The device interface version used; 650 exists on every supported macOS (15 and later).
 typedef IOUSBDeviceInterface650 DeviceInterface;
+// The ID that asks IOKit for that version; must match DeviceInterface.
 #define DEVICE_INTERFACE_ID kIOUSBDeviceInterfaceID650
 
 // Milliseconds to wait for a control request to complete, and for data to start moving.
 static const UInt32 kRequestTimeoutMs = 1000;
 
+// A connection to a camera; see UVCDevice.h.
 struct UVCDevice {
+    // IOKit's interface to the device; never NULL, released by UVCDeviceClose.
     DeviceInterface **interface;
 };
 
 /// Reads an integer property of an IOKit service.
+/// @param service The service.
+/// @param key The property's name.
+/// @param out Receives the value; must not be NULL. Unspecified when false is returned.
 /// @return true and the value in `out` when the property exists and is a number.
 static bool readNumber(io_service_t service, CFStringRef key, int64_t *out) {
     CFTypeRef value = IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, 0);
@@ -40,6 +46,7 @@ static bool readNumber(io_service_t service, CFStringRef key, int64_t *out) {
 }
 
 /// Creates the device interface for a matched service.
+/// @param service The service; the caller still releases it.
 /// @return The interface, or NULL when IOKit refuses.
 static DeviceInterface **createInterface(io_service_t service) {
     IOCFPlugInInterface **plugin = NULL;
@@ -54,6 +61,7 @@ static DeviceInterface **createInterface(io_service_t service) {
     return (result == S_OK) ? device : NULL;
 }
 
+// Documented in UVCDevice.h.
 UVCDevice *UVCDeviceOpen(uint16_t vendorID, uint16_t productID, uint32_t locationID) {
     CFMutableDictionaryRef matching = IOServiceMatching("IOUSBHostDevice");
     if (matching == NULL) return NULL;
@@ -90,6 +98,7 @@ UVCDevice *UVCDeviceOpen(uint16_t vendorID, uint16_t productID, uint32_t locatio
     return device;
 }
 
+// Documented in UVCDevice.h.
 int32_t UVCDeviceRequest(UVCDevice *device, uint8_t requestType, uint8_t request, uint16_t value,
                          uint16_t index, void *data, uint16_t length, uint32_t *transferred) {
     IOUSBDevRequestTO req = {
@@ -108,6 +117,7 @@ int32_t UVCDeviceRequest(UVCDevice *device, uint8_t requestType, uint8_t request
     return result;
 }
 
+// Documented in UVCDevice.h.
 void UVCDeviceClose(UVCDevice *device) {
     if (device == NULL) return;
     (*device->interface)->Release(device->interface);

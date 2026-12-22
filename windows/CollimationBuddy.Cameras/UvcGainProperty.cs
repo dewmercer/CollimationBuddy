@@ -61,6 +61,7 @@ public static class UvcGainProperty
     public static (int Lowest, int Highest)? ParseRange(byte[]? answer)
     {
         if (answer is null || answer.Length < RangeSize) return null;
+        // The number at an offset in bytes. Valid range: 0 to the length of the answer less 4.
         int At(int offset) => BinaryPrimitives.ReadInt32LittleEndian(answer.AsSpan(offset));
         if (At(40) != SteppedRanges || At(48) < 1) return null;
         (int lowest, int highest) = (At(64), At(68));

@@ -111,6 +111,7 @@ public class ImageOrientationParityTests
     /// <typeparam name="T">The case type.</typeparam>
     /// <param name="id">The case id.</param>
     /// <returns>The case.</returns>
+    /// <exception cref="InvalidDataException">When the file holds no case.</exception>
     private static T Load<T>(string id) =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(Dir, id + ".json")), SwiftJson.Options)
         ?? throw new InvalidDataException($"orientation/{id}.json is empty.");
@@ -150,6 +151,7 @@ public class ImageOrientationParityTests
 
     /// <summary>Replays one case and compares every output.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the case file is empty or of an unknown kind.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)

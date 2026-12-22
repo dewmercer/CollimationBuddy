@@ -195,6 +195,7 @@ public class ZwoFrameSourceTests
     /// <param name="frames">The frames.</param>
     /// <param name="condition">The condition, or null.</param>
     /// <returns>The frame.</returns>
+    /// <exception cref="TimeoutException">When the condition does not hold within the time limit.</exception>
     private static async Task<CapturedFrame> Next(IAsyncEnumerator<CapturedFrame> frames, Func<bool>? condition = null)
     {
         DateTime end = DateTime.UtcNow + Limit;

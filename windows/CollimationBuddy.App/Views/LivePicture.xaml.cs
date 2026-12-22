@@ -129,6 +129,7 @@ public sealed partial class LivePicture : UserControl
     /// <summary>Makes the screen element for a shape.</summary>
     /// <param name="shape">The shape.</param>
     /// <returns>The element.</returns>
+    /// <exception cref="ArgumentException">When the kind of shape is unknown.</exception>
     private static Shape Element(OverlayShape shape)
     {
         Shape element;

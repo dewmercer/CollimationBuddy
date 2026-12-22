@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/CircleFit.swift
+//
+// Purpose:
+//   Fits circles to edge points, also when some of the points are wrong.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 public struct CircleFitResult: Sendable, Equatable {
@@ -9,6 +17,8 @@ public struct CircleFitResult: Sendable, Equatable {
 
 public enum CircleFit {
     /// Algebraic (Kåsa) least-squares circle fit. Needs at least 3 non-collinear points.
+    /// - Parameter points: The points to fit.
+    /// - Returns: The circle, or nil when there are too few points or they lie on a line.
     public static func kasa(_ points: [Point2]) -> Circle? {
         guard points.count >= 3 else { return nil }
         // Center the data for numerical stability.
@@ -33,6 +43,11 @@ public enum CircleFit {
     }
 
     /// Geometric least-squares refinement (Gauss-Newton on distance residuals).
+    /// - Parameters:
+    ///   - initial: The circle to start from.
+    ///   - points: The points to fit.
+    ///   - iterations: How many steps at most. Valid range: 0 or more.
+    /// - Returns: The refined circle.
     public static func refine(_ initial: Circle, points: [Point2], iterations: Int = 5) -> Circle {
         var a = initial.center.x, b = initial.center.y, r = initial.radius
         for _ in 0..<iterations {
@@ -57,6 +72,12 @@ public enum CircleFit {
     }
 
     /// Kåsa fit + geometric refinement with MAD-based outlier rejection.
+    /// - Parameters:
+    ///   - points: The points to fit.
+    ///   - rejectSigma: Points farther off than this many standard deviations are left out. Valid range:
+    ///     above 0.
+    ///   - passes: How many times to reject and fit again. Valid range: 0 or more.
+    /// - Returns: The circle with its inliers and residual, or nil when no circle can be fitted.
     public static func robust(_ points: [Point2], rejectSigma: Double = 3.0, passes: Int = 2) -> CircleFitResult? {
         guard var circle = kasa(points) else { return nil }
         circle = refine(circle, points: points)
@@ -83,6 +104,10 @@ public enum CircleFit {
     }
 
     /// Solves a 3×3 linear system by Gaussian elimination with partial pivoting.
+    /// - Parameters:
+    ///   - a: The matrix, three rows of three.
+    ///   - b: The right-hand side, three values.
+    /// - Returns: The solution, or nil when the system has no single one.
     static func solve3(_ a: [[Double]], _ b: [Double]) -> [Double]? {
         var m = a
         var v = b

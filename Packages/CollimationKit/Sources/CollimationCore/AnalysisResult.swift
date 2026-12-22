@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/AnalysisResult.swift
+//
+// Purpose:
+//   What the analysis of one frame found: the star, its shadow or its peak, and flags about the
+//   frame's quality.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 public enum AnalysisMode: String, Sendable, Codable, CaseIterable {
@@ -9,6 +18,8 @@ public enum AnalysisMode: String, Sendable, Codable, CaseIterable {
 
 public struct AnalysisQuality: OptionSet, Sendable, Codable, Hashable {
     public let rawValue: Int
+    /// A set of quality flags from its bits.
+    /// - Parameter rawValue: The bits.
     public init(rawValue: Int) { self.rawValue = rawValue }
 
     /// No star bright enough to analyze.

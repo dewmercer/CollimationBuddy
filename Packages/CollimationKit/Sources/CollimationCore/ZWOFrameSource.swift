@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/ZWOFrameSource.swift
+//
+// Purpose:
+//   Runs an astronomy camera through its driver: opening it, reading frames on a thread of its own
+//   and changing settings between frames. Used for ZWO and similar cameras.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Synchronization
 
@@ -10,6 +19,13 @@ public struct ZWOCameraInfo: Sendable, Equatable {
     /// Seconds.
     public var exposureRange: ClosedRange<Double>
 
+    /// What a camera reports about itself.
+    /// - Parameters:
+    ///   - name: The camera's name.
+    ///   - sensorWidth: Width of the sensor in pixels. Valid range: above 0.
+    ///   - sensorHeight: Height of the sensor in pixels. Valid range: above 0.
+    ///   - gainRange: Gains in 0.1 dB steps.
+    ///   - exposureRange: Exposure times in seconds.
     public init(name: String, sensorWidth: Int, sensorHeight: Int,
                 gainRange: ClosedRange<Int>, exposureRange: ClosedRange<Double>) {
         self.name = name
@@ -46,13 +62,30 @@ public enum ZWOCameraError: LocalizedError, Equatable {
 /// SDK; tests use a fake. `ZWOFrameSource` never calls a driver from two threads at once.
 public protocol ZWOCameraDriver: AnyObject, Sendable {
     /// Opens the first camera found.
+    /// - Returns: What the camera reports about itself.
+    /// - Throws: An error when there is no camera or it can't be opened.
     func open() throws -> ZWOCameraInfo
     /// Stops/restarts video as needed; RAW16, bin 1.
+    /// - Parameter r: The part of the sensor to read.
+    /// - Throws: An error when the camera refuses it.
     func setRegion(_ r: ZWORegion) throws
+    /// Sets the exposure time and the gain.
+    /// - Parameters:
+    ///   - seconds: The exposure time, within the camera's range.
+    ///   - gain: The gain in 0.1 dB steps, within the camera's range.
+    /// - Throws: An error when the camera refuses them.
     func setExposure(seconds: Double, gain: Int) throws
+    /// Starts the stream of frames.
+    /// - Throws: An error when the camera can't start.
     func startVideo() throws
     /// Fills `buffer` (region width×height); false on timeout; throws when the camera is gone.
+    /// - Parameters:
+    ///   - buffer: Gets the pixels, row by row.
+    ///   - timeout: Seconds to wait for a frame. Valid range: above 0.
+    /// - Returns: Whether a frame was read.
+    /// - Throws: An error when the camera is gone.
     func readFrame(into buffer: UnsafeMutableBufferPointer<UInt16>, timeout: Double) throws -> Bool
+    /// Stops the video and closes the camera. Does nothing when it isn't open.
     func close()
 }
 
@@ -84,16 +117,26 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
     private let state = Mutex(State())
     private let lifecycle = AsyncSerialLock()
 
+    /// A source that is stopped.
+    /// - Parameter driver: The camera's driver.
     public init(driver: any ZWOCameraDriver) {
         self.driver = driver
     }
 
     // MARK: FrameSource
 
+    /// Opens the camera and starts capturing; an earlier capture ends first.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: An error when there is no camera or it can't be started.
     public func start(settings: CameraSettings) async throws -> FrameStreamStart {
         try await lifecycle.withLock { try await startLocked(settings: settings) }
     }
 
+    /// The work of `start`. Call it only while holding `lifecycle`.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: An error when there is no camera or it can't be started.
     private func startLocked(settings: CameraSettings) async throws -> FrameStreamStart {
         await stopLocked()
         let info = try driver.open()
@@ -123,6 +166,10 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
         return FrameStreamStart(frames: stream, capabilities: caps, settings: applied)
     }
 
+    /// Uses new settings from the next frame on.
+    /// - Parameter settings: The settings.
+    /// - Returns: The settings in use and what the camera can do.
+    /// - Throws: `ZWOCameraError.noCamera` when the camera isn't running.
     public func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
         try state.withLock { s in
             guard let info = s.info, let caps = s.capabilities else { throw ZWOCameraError.noCamera }
@@ -137,6 +184,7 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
         }
     }
 
+    /// Stops capturing and closes the camera.
     public func stop() async {
         await lifecycle.withLock { await stopLocked() }
     }
@@ -147,6 +195,7 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
         state.withLock { $0.run }?.error
     }
 
+    /// The work of `stop`. Call it only while holding `lifecycle`.
     private func stopLocked() async {
         guard let run = state.withLock({ s -> CaptureRun? in
             defer { s.run = nil }
@@ -157,6 +206,9 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
 
     // MARK: Mapping
 
+    /// What the app lets the user do with a camera.
+    /// - Parameter info: What the camera reports about itself.
+    /// - Returns: The capabilities; exposures are limited to 5 seconds.
     static func capabilities(for info: ZWOCameraInfo) -> CameraCapabilities {
         let maxExposure = min(info.exposureRange.upperBound, 5)
         let minExposure = min(info.exposureRange.lowerBound, maxExposure)
@@ -171,6 +223,8 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
     }
 
     /// The zoom snapped to one the camera offers (1× or 2×), so callers see the zoom in use.
+    /// - Parameter settings: The settings asked for.
+    /// - Returns: The settings with an offered zoom.
     static func snapped(_ settings: CameraSettings) -> CameraSettings {
         var s = settings
         s.zoom = ZWORegion.snappedZoom(s.zoom)
@@ -178,6 +232,10 @@ public final class ZWOFrameSource: FrameSource, CameraErrorReporting, @unchecked
     }
 
     /// `iso` is already clamped to the ISO-equivalents of the gain range, so it is positive.
+    /// - Parameters:
+    ///   - iso: The ISO-equivalent.
+    ///   - info: The camera.
+    /// - Returns: The gain, within the camera's range.
     static func gain(for iso: Double, info: ZWOCameraInfo) -> Int {
         guard iso > 0, iso.isFinite else { return info.gainRange.lowerBound }
         return ZWOGain.gain(isoEquivalent: iso).clamped(to: info.gainRange)
@@ -193,12 +251,17 @@ private final class AsyncSerialLock: Sendable {
 
     private let state = Mutex(State())
 
+    /// Runs something while no one else holds the lock.
+    /// - Parameter body: What to run.
+    /// - Returns: What `body` returns.
+    /// - Throws: Whatever `body` throws.
     func withLock<T: Sendable>(_ body: () async throws -> T) async rethrows -> T {
         await lock()
         defer { unlock() }
         return try await body()
     }
 
+    /// Waits for the lock and takes it. Waiting tasks get it in order.
     private func lock() async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             let acquired = state.withLock { s in
@@ -242,6 +305,12 @@ private final class CaptureRun: @unchecked Sendable {
     private let state: Mutex<State>
     private let initialExposure: ZWOExposure
 
+    /// A capture that hasn't started.
+    /// - Parameters:
+    ///   - driver: The opened camera.
+    ///   - continuation: Gets the frames.
+    ///   - region: The part of the sensor to read first.
+    ///   - exposure: The exposure to start with.
     init(driver: any ZWOCameraDriver, continuation: AsyncStream<CapturedFrame>.Continuation,
          region: ZWORegion, exposure: ZWOExposure) {
         self.driver = driver
@@ -249,6 +318,7 @@ private final class CaptureRun: @unchecked Sendable {
         state = Mutex(State(continuation: continuation, region: region))
     }
 
+    /// Starts the capture thread.
     func launch() {
         let thread = Thread { [self] in captureLoop() }
         thread.name = "ZWOFrameSource.capture"
@@ -259,6 +329,10 @@ private final class CaptureRun: @unchecked Sendable {
     /// The error that ended the capture loop, if any; set before the stream finishes.
     var error: (any Error)? { state.withLock { $0.error } }
 
+    /// Asks for new settings, used before the next frame.
+    /// - Parameters:
+    ///   - region: The part of the sensor to read, or nil to keep it.
+    ///   - exposure: The exposure.
     func queue(region: ZWORegion?, exposure: ZWOExposure) {
         state.withLock { s in
             if let region { s.pendingRegion = region }
@@ -285,6 +359,7 @@ private final class CaptureRun: @unchecked Sendable {
 
     // MARK: Capture thread
 
+    /// Reads frames until the capture is stopped or the camera is gone. Runs on the capture thread.
     private func captureLoop() {
         var region = state.withLock { $0.region }
         var exposure = initialExposure

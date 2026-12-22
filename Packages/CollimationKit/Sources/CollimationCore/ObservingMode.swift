@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/ObservingMode.swift
+//
+// Purpose:
+//   Night and day mode: collimating on a real star, or on an artificial star that doesn't move.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 /// How the user is observing. Affects the display, and in later milestones mount behavior
 /// (an artificial star is fixed on the ground, so the mount must not track).
 public enum ObservingMode: String, Codable, Sendable, CaseIterable, Identifiable {

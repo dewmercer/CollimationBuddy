@@ -170,6 +170,7 @@ public class ImageOrientationTests
     [Fact]
     public void JsonMatchesSwiftShape()
     {
+        // An orientation as Swift writes it.
         const string swift = "{\"flipHorizontal\":true,\"flipVertical\":false,\"rotation\":90}";
         var o = JsonSerializer.Deserialize<ImageOrientation>(swift, SwiftJson.Options)!;
         Assert.Equal(new ImageOrientation { Rotation = ImageRotation.Clockwise90, FlipHorizontal = true }, o);

@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/FocusMeter.swift
+//
+// Purpose:
+//   The focus display: the star's size now, its history and an enlarged picture of the star.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -54,6 +62,7 @@ struct Sparkline: View {
         Canvas { ctx, size in
             guard values.count >= 2, let lo = values.min(), let hi = values.max() else { return }
             let span = max(hi - lo, 0.05 * hi, 0.1)
+            /// Where a value goes in the graph.
             func y(_ v: Double) -> CGFloat { CGFloat((v - lo) / span) * (size.height - 4) + 2 } // small = top
             let dx = size.width / CGFloat(max(values.count - 1, 1))
             var line = Path()
@@ -92,6 +101,8 @@ struct StarInset: View {
     }
 
     /// A square around the star with a little margin, in image pixels (clipped to the image).
+    /// - Parameter r: The frame's analysis.
+    /// - Returns: The square, or nil when there is no star.
     static func cropRect(_ r: AnalysisResult) -> CGRect? {
         let center: Point2
         let half: Double

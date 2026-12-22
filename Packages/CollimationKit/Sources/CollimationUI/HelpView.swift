@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/HelpView.swift
+//
+// Purpose:
+//   The help: its topics and the view that shows them.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import SwiftUI
 
 /// How to use the app, by topic.
@@ -41,6 +49,7 @@ struct HelpTopic: Identifiable {
 
     var id: String { title }
 
+    /// The topics in the order they are listed.
     static let all: [HelpTopic] = [
         HelpTopic(title: "Getting Started", systemImage: "play.circle", paragraphs: [
             "Collimating an SCT means tilting the **secondary mirror** (the three screws in the center of the corrector plate) until a defocused star's rings are perfectly concentric. Only ever adjust the secondary screws.",

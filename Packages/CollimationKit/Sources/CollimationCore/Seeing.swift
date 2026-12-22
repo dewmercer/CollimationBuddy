@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/Seeing.swift
+//
+// Purpose:
+//   Rates the seeing (how much the air makes the star move) from the scatter between frames.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// How steady the air is, judged by how much the measurement wobbles from frame to frame
@@ -28,6 +36,12 @@ public struct SeeingReading: Codable, Sendable, Equatable {
     /// `scatter` divided by the collimation threshold it was rated against.
     public var ratio: Double
 
+    /// A seeing reading.
+    /// - Parameters:
+    ///   - mode: The analysis mode it was measured in.
+    ///   - rating: The rating.
+    ///   - scatter: How much the error jumps from frame to frame, in the units of the mode's error.
+    ///   - ratio: The scatter divided by the limit for collimated.
     public init(mode: AnalysisMode, rating: SeeingRating, scatter: Double, ratio: Double) {
         self.mode = mode
         self.rating = rating
@@ -59,6 +73,7 @@ public struct SeeingMonitor: Sendable {
     public static let poorAbove = 1.25
     /// How far past a boundary the ratio must go before the rating changes (fraction of the boundary).
     public static let hysteresis = 0.15
+    /// The median length of a difference between two frames, for a scatter of 1 (a Rayleigh distribution).
     static let rayleighMedian = (4 * log(2.0)).squareRoot()
 
     /// Differences kept (about 2–4 s of frames).
@@ -73,6 +88,11 @@ public struct SeeingMonitor: Sendable {
     private var differences: [Double] = []
     private var rating: SeeingRating?
 
+    /// A meter without frames.
+    /// - Parameters:
+    ///   - capacity: How many differences between frames to keep. Valid range: `minimumSamples` or more.
+    ///   - minimumSamples: How many are needed for a reading. Valid range: above 0.
+    ///   - maxGap: Frames farther apart than this many seconds are not compared. Valid range: above 0.
     public init(capacity: Int = 40, minimumSamples: Int = 12, maxGap: Double = 1.5) {
         precondition(capacity >= minimumSamples && minimumSamples > 0)
         self.capacity = capacity
@@ -80,6 +100,7 @@ public struct SeeingMonitor: Sendable {
         self.maxGap = maxGap
     }
 
+    /// Forgets all frames and the last rating.
     public mutating func reset() {
         mode = nil
         last = nil
@@ -88,6 +109,9 @@ public struct SeeingMonitor: Sendable {
     }
 
     /// Adds a frame's result taken at `time` (seconds). Unusable results are skipped; a mode change resets.
+    /// - Parameters:
+    ///   - result: The frame's analysis.
+    ///   - time: When the frame was taken, in seconds.
     public mutating func add(_ result: AnalysisResult, time: Double) {
         guard result.isUsable, let v = Self.vector(result) else { return }
         if mode != result.mode { reset(); mode = result.mode }
@@ -100,6 +124,9 @@ public struct SeeingMonitor: Sendable {
 
     /// The current reading against `threshold` (the collimation threshold for the mode and tolerance),
     /// nil until enough frames have been seen. Updates the remembered rating (for hysteresis).
+    /// - Parameter threshold: The largest error that counts as collimated. Valid range: above 0; otherwise
+    ///   there is no reading.
+    /// - Returns: The reading, or nil.
     public mutating func reading(threshold: Double) -> SeeingReading? {
         guard let mode, differences.count >= minimumSamples, threshold > 0 else { return nil }
         let scatter = median(differences) / Self.rayleighMedian
@@ -109,6 +136,11 @@ public struct SeeingMonitor: Sendable {
         return SeeingReading(mode: mode, rating: next, scatter: scatter, ratio: ratio)
     }
 
+    /// The rating for a scatter, slow to change near a boundary.
+    /// - Parameters:
+    ///   - ratio: The scatter divided by the limit for collimated. Valid range: 0 or more.
+    ///   - previous: The last rating, or nil.
+    /// - Returns: The rating.
     static func rate(_ ratio: Double, previous: SeeingRating?) -> SeeingRating {
         let plain: SeeingRating = ratio < goodBelow ? .good : ratio > poorAbove ? .poor : .fair
         guard let previous, previous != plain else { return plain }
@@ -124,6 +156,8 @@ public struct SeeingMonitor: Sendable {
     }
 
     /// The per-frame error vector, in the same units as the error (so its length is the error).
+    /// - Parameter r: The frame's analysis.
+    /// - Returns: The vector, or nil when the frame has none.
     static func vector(_ r: AnalysisResult) -> Point2? {
         switch r.mode {
         case .coarse:

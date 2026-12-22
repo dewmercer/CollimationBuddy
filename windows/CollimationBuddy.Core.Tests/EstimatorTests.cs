@@ -62,6 +62,7 @@ public class EstimatorTests
     public void Rolling_ALostStarClearsTheEstimate()
     {
         var est = new RollingEstimator(5);
+        // Adds this many frames without a star.
         void Lose(int frames)
         {
             for (int i = 0; i < frames; i++) est.Add(Coarse(default, quality: AnalysisQuality.NoStar));

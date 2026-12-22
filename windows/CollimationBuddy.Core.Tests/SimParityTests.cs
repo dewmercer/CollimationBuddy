@@ -40,6 +40,7 @@ public class SimParityTests
     /// <summary>Replays one script.</summary>
     /// <param name="id">The script id.</param>
     /// <returns>A task.</returns>
+    /// <exception cref="InvalidDataException">When the script has an unknown step.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public async Task MatchesSwift(string id)

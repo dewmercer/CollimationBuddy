@@ -1,6 +1,15 @@
 // swift-tools-version: 6.0
+// Packages/CollimationKit/Package.swift
+//
+// Purpose:
+//   The Swift package with the app's shared libraries, the replay tool and their tests.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import PackageDescription
 
+/// The package.
 let package = Package(
     name: "CollimationKit",
     platforms: [.iOS(.v18), .macOS(.v15)],

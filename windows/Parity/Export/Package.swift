@@ -8,6 +8,7 @@
 import PackageDescription
 
 // The exporter package; depends on CollimationCore by local path and never modifies it.
+/// The package.
 let package = Package(
     name: "ParityExport",
     platforms: [.macOS(.v15)],

@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/LinkSecurityTests.swift
+//
+// Purpose:
+//   Tests for the encryption of the remote link, with a link in memory whose traffic can be read and
+//   changed.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CryptoKit
 import Foundation
 import Testing
@@ -5,6 +14,12 @@ import Testing
 @testable import RemoteLink
 
 struct LinkSealingTests {
+    /// The keys of both ends.
+    /// - Parameters:
+    ///   - hostSecret: What the scope camera takes as the secret.
+    ///   - remoteSecret: What the remote takes as the secret.
+    /// - Returns: The scope camera's and the remote's keys.
+    /// - Throws: When the keys can't be made.
     static func keyPair(hostSecret: Data = Data("token".utf8), remoteSecret: Data = Data("token".utf8))
         throws -> (host: (seal: LinkSealer, open: LinkOpener), remote: (seal: LinkSealer, open: LinkOpener)) {
         let hostKey = Curve25519.KeyAgreement.PrivateKey(), remoteKey = Curve25519.KeyAgreement.PrivateKey()
@@ -18,12 +33,17 @@ struct LinkSealingTests {
         return (host, remote)
     }
 
+    /// The contents of a sealed message.
+    /// - Parameter wire: The bytes sent.
+    /// - Returns: The sealed contents.
+    /// - Throws: `LinkSecurityError.cannotOpen` when it isn't a sealed message.
     static func sealed(_ wire: Data) throws -> Data {
         var reader = WireReader()
         guard case .sealed(let box)? = try reader.append(wire).first else { throw LinkSecurityError.cannotOpen }
         return box
     }
 
+    /// Messages arrive in both directions.
     @Test func messagesRoundTripInBothDirections() throws {
         var (host, remote) = try Self.keyPair()
         let json = WireCodec.encode(.json(Data(#"{"hello":1}"#.utf8)))
@@ -41,6 +61,7 @@ struct LinkSealingTests {
         #expect(throws: (any Error).self) { try host2.open.open(own) }
     }
 
+    /// Messages that were changed, repeated or swapped are refused.
     @Test func tamperedReplayedOrReorderedMessagesAreRejected() throws {
         let m = WireCodec.encode(.json(Data("{}".utf8)))
         do {
@@ -63,12 +84,14 @@ struct LinkSealingTests {
         }
     }
 
+    /// Different secrets give keys that don't fit.
     @Test func aDifferentSecretGivesKeysThatDoNotMatch() throws {
         var (host, remote) = try Self.keyPair(hostSecret: Data("123456".utf8), remoteSecret: Data("123457".utf8))
         let box = try Self.sealed(host.seal.seal(WireCodec.encode(.json(Data("{}".utf8)))))
         #expect(throws: (any Error).self) { try remote.open.open(box) }
     }
 
+    /// A proof counts only for its own key exchange.
     @Test func proofsAreBoundToTheKeyExchange() {
         let a = Pairing.randomBytes(32), b = Pairing.randomBytes(32), n = Pairing.randomBytes(32)
         let t1 = LinkSecurity.transcript(hostID: "H", remoteID: "R", nonce: n, hostKey: a, remoteKey: b)
@@ -89,6 +112,9 @@ final class TappedLink: WireTransport, @unchecked Sendable {
         /// Changes bytes in flight (from the end at index 0 or 1, the message number from that end).
         var tamper: ((Int, Int, inout Data) -> Void)?
 
+        /// Makes the next end of the link.
+        /// - Parameter queue: The queue the callbacks run on.
+        /// - Returns: The end.
         func make(_ queue: DispatchQueue) -> TappedLink {
             lock.withLock {
                 let end = TappedLink(pair: self, index: ends.count, queue: queue)
@@ -97,6 +123,9 @@ final class TappedLink: WireTransport, @unchecked Sendable {
             }
         }
 
+        /// The end across from one.
+        /// - Parameter index: Which end: 0 or 1.
+        /// - Returns: The other end, or nil when it doesn't exist yet.
         func other(_ index: Int) -> TappedLink? { lock.withLock { ends.count == 2 ? ends[1 - index] : nil } }
     }
 
@@ -116,12 +145,18 @@ final class TappedLink: WireTransport, @unchecked Sendable {
     private var sent = 0
     private var closed = false
 
+    /// One end of the link.
+    /// - Parameters:
+    ///   - pair: The link.
+    ///   - index: Which end: 0 or 1.
+    ///   - queue: The queue the callbacks run on.
     init(pair: Pair, index: Int, queue: DispatchQueue) {
         self.pair = pair
         self.index = index
         self.queue = queue
     }
 
+    /// Reports that the link is ready once both ends exist, and delivers what came earlier.
     func start() {
         queue.async { [self] in
             started = true
@@ -129,6 +164,7 @@ final class TappedLink: WireTransport, @unchecked Sendable {
             inbox = []
             waiting.forEach(deliver)
             // Ready once both ends exist (the host speaks first).
+            /// Waits for the other end.
             @Sendable func whenPaired() {
                 if pair.other(index) != nil { onReady?() } else { queue.asyncAfter(deadline: .now() + 0.005, execute: whenPaired) }
             }
@@ -136,6 +172,10 @@ final class TappedLink: WireTransport, @unchecked Sendable {
         }
     }
 
+    /// Sends bytes to the other end, noting them and changing them if the test wants that.
+    /// - Parameters:
+    ///   - data: The bytes.
+    ///   - completion: Called once they are handed over.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !closed else { return }
         var bytes = data
@@ -151,10 +191,14 @@ final class TappedLink: WireTransport, @unchecked Sendable {
         queue.async { completion?() }
     }
 
+    /// Takes bytes in, keeping them until the end has started.
+    /// - Parameter data: The bytes.
     private func arrive(_ data: Data) {
         if started { deliver(data) } else { inbox.append(data) }
     }
 
+    /// Reads the messages in the bytes and passes them on.
+    /// - Parameter data: The bytes.
     private func deliver(_ data: Data) {
         guard !closed else { return }
         do {
@@ -164,6 +208,8 @@ final class TappedLink: WireTransport, @unchecked Sendable {
         }
     }
 
+    /// Closes both ends.
+    /// - Parameter reason: Why, or nil.
     func close(_ reason: String?) {
         guard !closed else { return }
         closed = true
@@ -178,6 +224,11 @@ final class TappedLink: WireTransport, @unchecked Sendable {
 
 struct EncryptedLinkTests {
     /// Pairs a remote over a tapped link; returns both ends once connected.
+    /// - Parameters:
+    ///   - pair: The link.
+    ///   - hostStore: The scope camera's tokens.
+    ///   - remoteStore: The remote's tokens.
+    /// - Returns: Both ends and the remote's events, or nil when they didn't connect.
     static func connect(_ pair: TappedLink.Pair, hostStore: PairingStore = .inMemory(), remoteStore: PairingStore = .inMemory())
         async -> (RemoteHost, RemoteClient, AsyncStream<RemoteClient.Event>.Iterator)? {
         let host = RemoteHost.patient(deviceName: "Scope", pairing: hostStore)
@@ -195,6 +246,7 @@ struct EncryptedLinkTests {
         return (host, client, events)
     }
 
+    /// After pairing, nothing on the link can be read.
     @Test func nothingReadableCrossesTheLinkAfterPairing() async throws {
         let pair = TappedLink.Pair()
         let hostStore = PairingStore.inMemory(), remoteStore = PairingStore.inMemory()
@@ -240,6 +292,7 @@ struct EncryptedLinkTests {
         host.stop()
     }
 
+    /// A changed message ends the connection.
     @Test func aTamperedMessageEndsTheConnection() async throws {
         let pair = TappedLink.Pair()
         guard let (host, client, events0) = await Self.connect(pair) else {
@@ -264,6 +317,7 @@ struct EncryptedLinkTests {
         host.stop()
     }
 
+    /// A remote with a wrong token isn't let in.
     @Test func aWrongTokenIsNotAdmitted() async throws {
         let realHost = PairingStore.inMemory(), remoteStore = PairingStore.inMemory()
         guard let (host, client, _) = await Self.connect(TappedLink.Pair(), hostStore: realHost, remoteStore: remoteStore) else {

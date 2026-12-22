@@ -31,8 +31,11 @@ struct PairingStoreTests {
     /// The UserDefaults key earlier versions kept the tokens under, for the key "test".
     static let oldKey = "test.tokens"
 
+    /// Settings of their own for a test.
+    /// - Returns: Empty settings.
     static func defaults() -> UserDefaults { UserDefaults(suiteName: "test-\(UUID())")! }
 
+    /// Tokens are kept in the vault, not in the settings.
     @Test func tokensGoToTheVaultOnly() {
         let d = Self.defaults(), v = FakeVault()
         let store = PairingStore(key: "test", defaults: d, vault: v.vault)
@@ -46,6 +49,7 @@ struct PairingStoreTests {
         #expect(v.tokens?.isEmpty == true)
     }
 
+    /// Tokens that an earlier version kept in the settings move to the vault.
     @Test func tokensOfEarlierVersionsAreMovedToTheVault() {
         let d = Self.defaults(), v = FakeVault()
         d.set("me", forKey: "test.localID")

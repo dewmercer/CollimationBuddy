@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CelestronAUX/AUXPacket.swift
+//
+// Purpose:
+//   The packets of Celestron's AUX bus: devices, commands, checksums, and a parser that finds
+//   packets in a stream of bytes.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 
@@ -14,6 +23,8 @@ public enum AUXDevice: UInt8, Sendable, CaseIterable {
     case wifi = 0xB5
     case unknown = 0xFF
 
+    /// The device with an address.
+    /// - Parameter byte: The address on the bus; one that isn't known gives `unknown`.
     public init(byte: UInt8) { self = AUXDevice(rawValue: byte) ?? .unknown }
 
     public var name: String {
@@ -64,8 +75,15 @@ public struct AUXPacket: Sendable, Equatable {
     public var command: UInt8
     public var data: [UInt8]
 
+    /// The byte every packet starts with.
     public static let preamble: UInt8 = 0x3B
 
+    /// A packet from raw values.
+    /// - Parameters:
+    ///   - source: Address of the sender.
+    ///   - destination: Address of the receiver.
+    ///   - command: The command's number.
+    ///   - data: The bytes after the command.
     public init(source: UInt8, destination: UInt8, command: UInt8, data: [UInt8] = []) {
         self.source = source
         self.destination = destination
@@ -73,6 +91,12 @@ public struct AUXPacket: Sendable, Equatable {
         self.data = data
     }
 
+    /// A packet from known devices and commands.
+    /// - Parameters:
+    ///   - from: The sender; normally this app.
+    ///   - to: The receiver.
+    ///   - command: The command.
+    ///   - data: The bytes after the command.
     public init(from: AUXDevice = .app, to: AUXDevice, _ command: AUXCommand, _ data: [UInt8] = []) {
         self.init(source: from.rawValue, destination: to.rawValue, command: command.rawValue, data: data)
     }
@@ -82,6 +106,9 @@ public struct AUXPacket: Sendable, Equatable {
         return [Self.preamble] + body + [Self.checksum(body)]
     }
 
+    /// The checksum of a packet: the two's complement of the sum of its bytes.
+    /// - Parameter body: Everything between the preamble and the checksum.
+    /// - Returns: The checksum byte.
     static func checksum(_ body: [UInt8]) -> UInt8 {
         let sum = body.reduce(0) { $0 &+ Int($1) }
         return UInt8((-sum) & 0xFF)
@@ -99,8 +126,13 @@ public struct AUXPacket: Sendable, Equatable {
 public struct AUXParser: Sendable {
     private var buffer: [UInt8] = []
 
+    /// A parser with nothing received yet.
     public init() {}
 
+    /// Takes newly received bytes and returns the packets they complete. Bytes that belong to no valid
+    /// packet are skipped.
+    /// - Parameter bytes: The next bytes of the stream, in any portions.
+    /// - Returns: The complete packets, in order; empty when none is complete yet.
     public mutating func feed(_ bytes: some Sequence<UInt8>) -> [AUXPacket] {
         buffer.append(contentsOf: bytes)
         var out: [AUXPacket] = []
@@ -137,6 +169,11 @@ public struct AUXParser: Sendable {
     static let lengthRange = 3...24
 
     /// A complete packet with a valid checksum starting at `i`.
+    /// - Parameters:
+    ///   - i: Where to look. Valid range: 0 up to the buffer's length.
+    ///   - buffer: The bytes received.
+    /// - Returns: The packet and its length in bytes, or nil when there is no complete, valid packet at
+    ///   `i`.
     static func packet(at i: Int, in buffer: [UInt8]) -> (packet: AUXPacket, length: Int)? {
         guard buffer.count >= i + 2, buffer[i] == AUXPacket.preamble else { return nil }
         let len = Int(buffer[i + 1])
@@ -150,6 +187,8 @@ public struct AUXParser: Sendable {
 }
 
 extension AUXDevice {
+    /// The motor that turns an axis.
+    /// - Parameter axis: The axis.
     public init(axis: MountAxis) {
         self = axis == .azimuth ? .azimuthMotor : .altitudeMotor
     }

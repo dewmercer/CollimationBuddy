@@ -282,6 +282,7 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
         bool[] stopped = await Task.WhenAll(TryStopAsync(MountAxis.Azimuth), TryStopAsync(MountAxis.Altitude)).ConfigureAwait(false);
         return stopped.All(s => s);
 
+        // Stops an axis. Returns whether that was confirmed; a failure is logged, not thrown.
         async Task<bool> TryStopAsync(MountAxis axis)
         {
             try

@@ -23,6 +23,7 @@ case "$subject" in
     "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
 esac
 
+# 1 once a check has failed, otherwise 0.
 failed=0
 if [ -z "${subject// /}" ]; then
     echo "commit-msg: the subject line is empty." >&2

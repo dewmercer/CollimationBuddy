@@ -25,6 +25,10 @@ final class MacCameraSource: FrameSource, CameraErrorReporting, @unchecked Senda
     /// The source started last, or nil before any start.
     private let active = Mutex<(any FrameSource & CameraErrorReporting)?>(nil)
 
+    /// Starts the first camera found: an astronomy camera, or else a USB video camera.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: An error when there is no camera or it can't be started.
     func start(settings: CameraSettings) async throws -> FrameStreamStart {
         await stop()
         let source: any FrameSource & CameraErrorReporting
@@ -45,11 +49,17 @@ final class MacCameraSource: FrameSource, CameraErrorReporting, @unchecked Senda
         return try await source.start(settings: settings)
     }
 
+    /// Changes the running camera's settings.
+    /// - Parameter settings: The settings.
+    /// - Returns: The settings in use and what the camera can do.
+    /// - Throws: `ZWOCameraError.noCamera` when no camera is running; an error of the camera when it
+    ///   refuses them.
     func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
         guard let source = active.withLock({ $0 }) else { throw ZWOCameraError.noCamera }
         return try await source.apply(settings)
     }
 
+    /// Stops the running camera, if any.
     func stop() async {
         await active.withLock({ $0 })?.stop()
     }

@@ -181,6 +181,7 @@ public sealed record MountCalibration
     /// <param name="rate">The slew rate used, 1 to 9.</param>
     /// <param name="zoom">Camera zoom at calibration time; positive.</param>
     /// <param name="lens">Camera lens at calibration time.</param>
+    /// <exception cref="ArgumentNullException">When <paramref name="responses"/> is null.</exception>
     public MountCalibration(Dictionary<MountAxis, Point2> responses, int rate, double zoom, CameraLens lens)
         : this(responses, rate, zoom, lens, DateTimeOffset.UtcNow) { }
 

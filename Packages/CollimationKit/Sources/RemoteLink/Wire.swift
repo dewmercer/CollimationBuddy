@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/RemoteLink/Wire.swift
+//
+// Purpose:
+//   How messages are written as bytes, and read back from a stream that may cut them anywhere.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Wire format: `[UInt32 BE length][UInt8 kind][payload]`, where `length` counts kind + payload.
@@ -23,8 +31,12 @@ public enum WireError: Error, Equatable {
 }
 
 public enum WireCodec {
+    /// The largest message that is accepted, in bytes.
     public static let maxMessageSize = 8 * 1024 * 1024
 
+    /// A message as bytes: its length, its kind and its contents.
+    /// - Parameter message: The message.
+    /// - Returns: The bytes to send.
     public static func encode(_ message: WireMessage) -> Data {
         var payload = Data()
         switch message {
@@ -46,6 +58,10 @@ public enum WireCodec {
         return out
     }
 
+    /// A value as the bytes of a JSON message.
+    /// - Parameter value: The value.
+    /// - Returns: The bytes to send.
+    /// - Throws: `EncodingError` when the value can't be written as JSON.
     public static func encodeJSON<T: Encodable>(_ value: T) throws -> Data {
         encode(.json(try JSONEncoder().encode(value)))
     }
@@ -55,6 +71,7 @@ public enum WireCodec {
 public struct WireReader: Sendable {
     private var buffer = Data()
 
+    /// A reader that has received nothing yet.
     public init() {}
 
     /// Adds bytes from the stream and returns every message they complete.
@@ -98,10 +115,15 @@ public struct WireReader: Sendable {
 }
 
 extension Data {
+    /// Adds a number as four bytes, highest first.
+    /// - Parameter v: The number.
     mutating func append(bigEndian v: UInt32) {
         Swift.withUnsafeBytes(of: v.bigEndian) { append(contentsOf: $0) }
     }
 
+    /// Reads a number of four bytes, highest first.
+    /// - Parameter offset: Where it starts, counted from the first byte. The four bytes must exist.
+    /// - Returns: The number.
     func readUInt32(at offset: Int) -> UInt32 {
         let i = startIndex + offset
         return UInt32(self[i]) << 24 | UInt32(self[i + 1]) << 16 | UInt32(self[i + 2]) << 8 | UInt32(self[i + 3])

@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/RemoteLink/Pairing.swift
+//
+// Purpose:
+//   Pairing a remote with the scope camera: the PIN, the proofs, the pause after wrong guesses, and
+//   where the tokens are kept.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CryptoKit
 import Foundation
 import Security
@@ -9,30 +18,47 @@ import Security
 /// Neither the PIN nor the token is sent in the clear after pairing: each proof is an
 /// HMAC over a fresh nonce from the scope camera, so a recorded proof cannot be replayed.
 public enum Pairing {
+    /// How many digits a PIN has.
     public static let pinLength = 6
     /// Wrong PINs allowed per connection before the scope camera hangs up.
     public static let maxPINAttempts = 3
 
+    /// Makes a random PIN.
+    /// - Returns: `pinLength` digits.
     public static func newPIN() -> String {
         (0..<pinLength).map { _ in String(Int.random(in: 0...9)) }.joined()
     }
 
+    /// Makes random bytes that can't be predicted.
+    /// - Parameter count: How many. Valid range: 0 or more.
+    /// - Returns: The bytes.
     public static func randomBytes(_ count: Int) -> Data {
         Data((0..<count).map { _ in UInt8.random(in: 0...255) })
     }
 
     /// HMAC-SHA256 of the nonce, keyed by the secret (a PIN or a pairing token).
+    /// - Parameters:
+    ///   - secret: The PIN's digits or the pairing token.
+    ///   - nonce: The bytes the proof is about.
+    /// - Returns: The proof, 32 bytes.
     public static func proof(secret: Data, nonce: Data) -> Data {
         Data(HMAC<SHA256>.authenticationCode(for: nonce, using: SymmetricKey(data: secret)))
     }
 
     /// Constant-time check of a proof.
+    /// - Parameters:
+    ///   - proof: The proof received.
+    ///   - secret: The PIN's digits or the pairing token.
+    ///   - nonce: The bytes the proof is about.
+    /// - Returns: Whether it is right.
     public static func verify(_ proof: Data, secret: Data, nonce: Data) -> Bool {
         HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: nonce, using: SymmetricKey(data: secret))
     }
 
     /// A name sent by another device, made fit to show: one line, without control or invisible
     /// characters, and at most 40 characters long.
+    /// - Parameter name: The name received.
+    /// - Returns: The name to show; never empty.
     static func displayName(_ name: String) -> String {
         let bad = CharacterSet.controlCharacters.union(.newlines).union(.illegalCharacters)
         let clean = name.prefix(200).unicodeScalars.split { bad.contains($0) }.map { String($0) }
@@ -41,6 +67,8 @@ public enum Pairing {
     }
 
     /// Accepts digits only, so "123 456" and "123-456" also work.
+    /// - Parameter text: What the user typed.
+    /// - Returns: The digits.
     public static func normalizedPIN(_ text: String) -> String {
         text.filter(\.isWholeNumber)
     }
@@ -63,6 +91,7 @@ struct PairingLockout: Sendable {
 
     /// Whether pairing is paused.
     /// - Parameter time: Monotonic time, seconds.
+    /// - Returns: True while no PIN is given out.
     func isPaused(at time: TimeInterval) -> Bool { time < pausedUntil }
 
     /// Counts a wrong PIN.
@@ -94,6 +123,7 @@ struct TokenVault: Sendable {
     /// The Keychain refuses an app without an application identifier (an unsigned build, or a Mac
     /// build without a provisioning profile); saving then returns false.
     /// - Parameter service: Tells this item from the app's others.
+    /// - Returns: The vault; it reads and writes only when used.
     static func keychain(service: String) -> TokenVault {
         let item: @Sendable () -> [CFString: Any] = {
             [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "tokens",
@@ -134,6 +164,10 @@ public final class PairingStore: @unchecked Sendable {
     private var tokens: [String: Data]
 
     /// Persists the ID in `defaults` under keys starting with `key`, and the tokens in `vault`.
+    /// - Parameters:
+    ///   - key: The start of the settings' names.
+    ///   - defaults: The app's settings.
+    ///   - vault: Where the tokens go.
     init(key: String, defaults: UserDefaults, vault: TokenVault) {
         self.defaults = defaults
         self.vault = vault
@@ -166,6 +200,8 @@ public final class PairingStore: @unchecked Sendable {
         }
     }
 
+    /// A store that is gone with the app.
+    /// - Parameter id: This device's ID.
     private init(inMemoryWithID id: String) {
         defaults = nil
         vault = nil
@@ -175,6 +211,7 @@ public final class PairingStore: @unchecked Sendable {
     }
 
     /// For tests: nothing is saved.
+    /// - Returns: A store with a new ID and no tokens.
     public static func inMemory() -> PairingStore {
         PairingStore(inMemoryWithID: UUID().uuidString)
     }
@@ -186,10 +223,17 @@ public final class PairingStore: @unchecked Sendable {
     public static let pairedHosts = PairingStore(key: "remoteLink.pairedHosts", defaults: .standard,
                                                  vault: .keychain(service: "remoteLink.pairedHosts"))
 
+    /// The token shared with a device.
+    /// - Parameter peerID: The other device's ID.
+    /// - Returns: The token, or nil when it isn't paired.
     public func token(for peerID: String) -> Data? {
         lock.withLock { tokens[peerID] }
     }
 
+    /// Saves the token shared with a device.
+    /// - Parameters:
+    ///   - token: The token, or nil to forget the device.
+    ///   - peerID: The other device's ID.
     public func setToken(_ token: Data?, for peerID: String) {
         lock.withLock {
             tokens[peerID] = token
@@ -201,6 +245,7 @@ public final class PairingStore: @unchecked Sendable {
         lock.withLock { tokens.count }
     }
 
+    /// Forgets every paired device.
     public func removeAll() {
         lock.withLock {
             tokens.removeAll()

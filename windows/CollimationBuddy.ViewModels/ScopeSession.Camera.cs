@@ -294,6 +294,7 @@ public sealed partial class ScopeSession
         sourceCalls = result;
         return result;
 
+        // Runs a call once the previous one has ended, however it ended. Returns the call's result.
         static async Task<T> After(Task previous, Func<Task<T>> next)
         {
             try { await previous; }

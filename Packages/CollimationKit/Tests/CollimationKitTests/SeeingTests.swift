@@ -1,8 +1,21 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/SeeingTests.swift
+//
+// Purpose:
+//   Tests for rating the seeing.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Testing
 @testable import CollimationCore
 
 struct SeeingMonitorTests {
+    /// A fine-mode analysis with a given error.
+    /// - Parameters:
+    ///   - v: The error.
+    ///   - quality: The quality flags.
+    /// - Returns: The analysis.
     static func fine(_ v: Point2, quality: AnalysisQuality = []) -> AnalysisResult {
         AnalysisResult(
             mode: .fine, quality: quality, imageWidth: 100, imageHeight: 100, background: 10, peak: 200,
@@ -13,6 +26,12 @@ struct SeeingMonitorTests {
     }
 
     /// Feeds `count` fine frames at 10 fps: `base(i)` plus Gaussian scatter `sigma` per axis.
+    /// - Parameters:
+    ///   - m: The monitor.
+    ///   - count: How many frames.
+    ///   - sigma: The scatter. Valid range: 0 or more.
+    ///   - seed: The noise's seed.
+    ///   - base: The error of each frame before the scatter.
     static func feed(_ m: inout SeeingMonitor, count: Int, sigma: Double, seed: UInt64 = 7,
                      base: (Int) -> Point2 = { _ in Point2(0.03, 0.01) }) {
         var rng = SplitMix64(seed: seed)
@@ -24,6 +43,7 @@ struct SeeingMonitorTests {
 
     let threshold = CollimationThresholds.threshold(for: .fine)
 
+    /// The scatter is measured right.
     @Test func estimatesTheScatter() throws {
         for sigma in [0.005, 0.02, 0.06] {
             var m = SeeingMonitor(capacity: 400)
@@ -34,6 +54,7 @@ struct SeeingMonitorTests {
         }
     }
 
+    /// The rating follows from the scatter and the limit.
     @Test func ratesAgainstTheThreshold() throws {
         let cases: [(Double, SeeingRating)] = [(0.3, .good), (0.85, .fair), (2.0, .poor)]
         for (factor, expected) in cases {
@@ -46,6 +67,7 @@ struct SeeingMonitorTests {
         }
     }
 
+    /// A wider tolerance gives a better rating for the same scatter.
     @Test func aRelaxedThresholdImprovesTheRating() throws {
         var m = SeeingMonitor()
         Self.feed(&m, count: 41, sigma: 1.6 * threshold)
@@ -54,6 +76,7 @@ struct SeeingMonitorTests {
         #expect(m.reading(threshold: relaxed)?.rating == .fair)
     }
 
+    /// A steady change, as from turning a screw, isn't taken for bad seeing.
     @Test func turningAScrewIsNotBadSeeing() throws {
         // The error sweeps across five thresholds in 4 s, with good-seeing scatter.
         var m = SeeingMonitor()
@@ -62,6 +85,7 @@ struct SeeingMonitorTests {
         #expect(reading?.rating == .good)
     }
 
+    /// There is no reading before enough frames.
     @Test func needsEnoughFramesFirst() {
         var m = SeeingMonitor(minimumSamples: 12)
         Self.feed(&m, count: 12, sigma: 0.01) // 11 differences
@@ -70,6 +94,7 @@ struct SeeingMonitorTests {
         #expect(m.reading(threshold: threshold) != nil)
     }
 
+    /// Unusable frames and gaps between frames are skipped.
     @Test func skipsUnusableFramesAndGaps() {
         var m = SeeingMonitor(minimumSamples: 2)
         m.add(Self.fine(Point2(0, 0)), time: 0)
@@ -81,6 +106,7 @@ struct SeeingMonitorTests {
         #expect(r.map { abs($0.scatter - 0.01 / SeeingMonitor.rayleighMedian) < 1e-9 } == true)
     }
 
+    /// Another mode starts afresh.
     @Test func aModeChangeStartsOver() {
         var m = SeeingMonitor()
         Self.feed(&m, count: 41, sigma: 0.01)
@@ -95,6 +121,7 @@ struct SeeingMonitorTests {
         #expect(m.reading(threshold: threshold) == nil)
     }
 
+    /// Near a boundary the rating stays as it was.
     @Test func hysteresisHoldsTheRatingNearABoundary() {
         let g = SeeingMonitor.goodBelow, p = SeeingMonitor.poorAbove
         #expect(SeeingMonitor.rate(g * 1.05, previous: .good) == .good)

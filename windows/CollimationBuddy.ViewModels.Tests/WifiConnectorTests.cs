@@ -55,6 +55,7 @@ public class WifiConnectorTests
     public async Task NoWifiIsExplained()
     {
         var connector = new WifiConnector(() => Array.Empty<(IPAddress, int)>());
+        // What the user is told.
         const string text = "Wi-Fi is off or not connected. Join the SkyPortal WiFi, then connect again.";
         Assert.Equal(text, (await Assert.ThrowsAsync<IOException>(() => connector.ConnectAsync("1.2.3.4", 2000, CancellationToken.None))).Message);
         var mount = new AuxMount(connector: connector.ConnectAsync);

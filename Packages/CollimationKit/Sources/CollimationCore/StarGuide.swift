@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/StarGuide.swift
+//
+// Purpose:
+//   Suggests stars to collimate on, and learns from synced stars where the mount's axes point so
+//   that it can turn to one.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A star worth collimating on now, with where it is.
@@ -10,6 +19,13 @@ public struct StarSuggestion: Codable, Sendable, Equatable, Identifiable {
 
     public var id: String { name }
 
+    /// A star to collimate on.
+    /// - Parameters:
+    ///   - name: The star's name.
+    ///   - constellation: The constellation it is in.
+    ///   - magnitude: Visual magnitude; smaller is brighter.
+    ///   - position: Where it is now.
+    ///   - note: Something to know about it, or nil.
     public init(name: String, constellation: String, magnitude: Double, position: Horizontal, note: String? = nil) {
         self.name = name
         self.constellation = constellation
@@ -20,10 +36,20 @@ public struct StarSuggestion: Codable, Sendable, Equatable, Identifiable {
 }
 
 public enum StarFinder {
+    /// The lowest altitude that is suggested, in degrees.
     public static let defaultMinAltitude = 20.0
+    /// The highest altitude that is suggested, in degrees.
     public static let defaultMaxAltitude = 70.0
 
     /// Bright stars between the altitudes, best first: higher (steadier air) and not too faint.
+    /// - Parameters:
+    ///   - date: The time.
+    ///   - location: The observer's place.
+    ///   - minAltitude: The lowest altitude, in degrees. Valid range: 0 to 90.
+    ///   - maxAltitude: The highest altitude, in degrees. Valid range: `minAltitude` to 90.
+    ///   - limit: The most stars to return. Valid range: 0 or more.
+    ///   - catalog: The stars to choose from.
+    /// - Returns: The stars.
     public static func suggestions(
         at date: Date, from location: GeoLocation,
         minAltitude: Double = defaultMinAltitude, maxAltitude: Double = defaultMaxAltitude,
@@ -40,6 +66,11 @@ public enum StarFinder {
     }
 
     /// Where a catalogue star is now.
+    /// - Parameters:
+    ///   - name: The star's name, as in the catalogue.
+    ///   - date: The time.
+    ///   - location: The observer's place.
+    /// - Returns: The place in the sky, or nil for a star that isn't in the catalogue.
     public static func position(of name: String, at date: Date, from location: GeoLocation) -> Horizontal? {
         BrightStars.named(name).map {
             SkyMath.apparentPosition(raJ2000: $0.ra, decJ2000: $0.dec, at: date, from: location)
@@ -55,6 +86,12 @@ public struct SyncPoint: Codable, Sendable, Equatable {
     public var azimuthAxis: Double
     public var altitudeAxis: Double
 
+    /// A star the user confirmed to be in the middle of the image.
+    /// - Parameters:
+    ///   - name: The star's name.
+    ///   - sky: Where it was in the sky.
+    ///   - azimuthAxis: Position of the azimuth motor then, in degrees.
+    ///   - altitudeAxis: Position of the altitude motor then, in degrees.
     public init(name: String, sky: Horizontal, azimuthAxis: Double, altitudeAxis: Double) {
         self.name = name
         self.sky = sky
@@ -82,22 +119,29 @@ public struct PointingModel: Codable, Sendable, Equatable {
 
     /// Syncs must differ by at least this much in an axis to tell which way it turns.
     static let minSeparation = 5.0
+    /// The most synced stars to keep.
     static let maxSyncs = 8
 
+    /// A model without synced stars.
     public init() {}
 
     public var isUsable: Bool { !syncs.isEmpty }
     public var directionsConfirmed: Bool { azimuthConfirmed && altitudeConfirmed }
 
+    /// Adds a synced star; beyond `maxSyncs` the oldest is dropped.
+    /// - Parameter sync: The star.
     public mutating func add(_ sync: SyncPoint) {
         syncs.append(sync)
         if syncs.count > Self.maxSyncs { syncs.removeFirst() }
         solve()
     }
 
+    /// Forgets all synced stars.
     public mutating func clear() { self = PointingModel() }
 
     /// Motor positions, as fractions of a turn, that point at `target`.
+    /// - Parameter target: The place in the sky.
+    /// - Returns: The positions, 0 up to 1, or nil before the first sync.
     public func axisPositions(for target: Horizontal) -> (azimuth: Double, altitude: Double)? {
         guard let s = syncs.last else { return nil }
         let az = s.azimuthAxis + azimuthSign * SkyMath.signedDifference(target.azimuth - s.sky.azimuth)
@@ -105,6 +149,7 @@ public struct PointingModel: Codable, Sendable, Equatable {
         return (SkyMath.normalized(az) / 360, SkyMath.normalized(alt) / 360)
     }
 
+    /// Works out which way the motors turn from the synced stars, and notes a problem when they don't fit.
     private mutating func solve() {
         problem = nil
         if let r = ratio({ SkyMath.signedDifference($0.sky.azimuth - $1.sky.azimuth) },
@@ -118,6 +163,10 @@ public struct PointingModel: Codable, Sendable, Equatable {
     }
 
     /// Axis change per degree of sky between the two syncs farthest apart in that axis.
+    /// - Parameters:
+    ///   - sky: How far apart two syncs are in the sky, in degrees.
+    ///   - axis: How far apart their motor positions are, in degrees.
+    /// - Returns: The ratio, or nil when no two syncs are far enough apart.
     private func ratio(_ sky: (SyncPoint, SyncPoint) -> Double, _ axis: (SyncPoint, SyncPoint) -> Double) -> Double? {
         var best: (Double, Double)?
         for i in syncs.indices {
@@ -130,6 +179,10 @@ public struct PointingModel: Codable, Sendable, Equatable {
     }
 
     /// The direction an axis turns, or nil (and a problem) when it does not turn ~1° per degree.
+    /// - Parameters:
+    ///   - r: Degrees the motor turned per degree of sky.
+    ///   - axis: The axis's name, for the message.
+    /// - Returns: 1 or -1, or nil.
     private mutating func check(_ r: Double, axis: String) -> Double? {
         if (0.8...1.25).contains(abs(r)) { return r > 0 ? 1 : -1 }
         problem = String(format: "The %@ motor turned %.2f° per degree of sky between the synced stars (1° expected). Check the mount is level and that the right stars were centred, then sync again.", axis, abs(r))
@@ -153,6 +206,7 @@ public struct StarGuideState: Codable, Sendable, Equatable {
     /// The result of the last sync or slew request ("Synced on Vega.", or why not).
     public var message: String?
 
+    /// The state before a location is known.
     public init() {}
 
     /// Real mounts do not slew while the Sun is up (until civil twilight ends).

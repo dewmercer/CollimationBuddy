@@ -48,12 +48,15 @@ public enum UVC {
     public static let autoExposureManual: UInt8 = 0x01
 
     /// wValue for a control selector (the selector goes in the high byte).
+    /// - Parameter selector: The control's selector.
+    /// - Returns: The value for the request.
     public static func value(selector: UInt8) -> UInt16 { UInt16(selector) << 8 }
 
     /// wIndex for a unit or terminal on the video-control interface.
     /// - Parameters:
     ///   - unitID: The terminal or unit ID, 1–255.
     ///   - interfaceNumber: The video-control interface number, 0–255.
+    /// - Returns: The index for the request.
     public static func index(unitID: Int, interfaceNumber: Int) -> UInt16 {
         UInt16(unitID & 0xFF) << 8 | UInt16(interfaceNumber & 0xFF)
     }
@@ -74,6 +77,14 @@ public struct UVCControlUnits: Equatable, Sendable {
     /// The processing unit offers gain.
     public var supportsGain: Bool
 
+    /// The parts of a USB camera that take exposure and gain requests.
+    /// - Parameters:
+    ///   - interfaceNumber: The video-control interface. Valid range: 0 to 255.
+    ///   - cameraTerminalID: The camera terminal, or nil when there is none. Valid range: 1 to 255.
+    ///   - processingUnitID: The processing unit, or nil when there is none. Valid range: 1 to 255.
+    ///   - supportsManualExposure: Whether the exposure time can be set.
+    ///   - supportsExposurePriority: Whether the camera can be told to keep its frame rate.
+    ///   - supportsGain: Whether the gain can be set.
     public init(interfaceNumber: Int, cameraTerminalID: Int?, processingUnitID: Int?,
                 supportsManualExposure: Bool, supportsExposurePriority: Bool, supportsGain: Bool) {
         self.interfaceNumber = interfaceNumber
@@ -85,12 +96,19 @@ public struct UVCControlUnits: Equatable, Sendable {
     }
 
     // Descriptor constants (UVC appendix A and USB 2.0 chapter 9).
+    /// Descriptor type of an interface (USB 2.0).
     private static let interfaceDescriptor: UInt8 = 0x04
+    /// Descriptor type of a video-class interface's own descriptors.
     private static let classSpecificInterface: UInt8 = 0x24
+    /// Interface class of video devices.
     private static let videoClass: UInt8 = 0x0E
+    /// Interface subclass for controlling video.
     private static let videoControlSubclass: UInt8 = 0x01
+    /// Descriptor subtype of an input terminal.
     private static let inputTerminalSubtype: UInt8 = 0x02
+    /// Descriptor subtype of a processing unit.
     private static let processingUnitSubtype: UInt8 = 0x05
+    /// Terminal type of a camera sensor.
     private static let cameraTerminalType: UInt16 = 0x0201
 
     /// Finds the first video-control interface in a full configuration descriptor (as returned
@@ -124,6 +142,9 @@ public struct UVCControlUnits: Equatable, Sendable {
     }
 
     /// Reads a camera terminal or processing unit descriptor on the video-control interface.
+    /// - Parameters:
+    ///   - d: The descriptor; at least three bytes.
+    ///   - u: Gets what the descriptor says.
     private static func parseClassSpecific(_ d: [UInt8], into u: inout UVCControlUnits) {
         switch d[2] {
         case inputTerminalSubtype where d.count >= 15:
@@ -146,6 +167,10 @@ public struct UVCControlUnits: Equatable, Sendable {
 
     /// A little-endian bmControls bitmap whose byte count is at `sizeAt`; bytes missing from a
     /// short descriptor read as zero.
+    /// - Parameters:
+    ///   - d: The descriptor.
+    ///   - index: Where the byte count is. Valid range: within `d`.
+    /// - Returns: The bits, the first control in the lowest one.
     private static func bitmap(_ d: [UInt8], sizeAt index: Int) -> UInt64 {
         let size = Int(d[index])
         var value: UInt64 = 0
@@ -163,12 +188,15 @@ public enum UVCConversions {
 
     /// Exposure in UVC units for a duration in seconds, at least 1.
     /// - Parameter seconds: Any duration; non-finite or non-positive gives 1.
+    /// - Returns: The exposure for the request.
     public static func exposureUnits(seconds: Double) -> UInt32 {
         guard seconds.isFinite, seconds > 0 else { return 1 }
         return UInt32(min(max((seconds / exposureUnit).rounded(), 1), Double(UInt32.max)))
     }
 
     /// Seconds for a UVC exposure value.
+    /// - Parameter units: The value, in steps of `exposureUnit`.
+    /// - Returns: The duration, 0 or more.
     public static func seconds(exposureUnits units: UInt32) -> Double {
         Double(units) * exposureUnit
     }
@@ -178,6 +206,7 @@ public enum UVCConversions {
     /// - Parameters:
     ///   - gain: A gain within `range`.
     ///   - range: The camera's gain range (GET_MIN...GET_MAX).
+    /// - Returns: The ISO-equivalent, 100 or more.
     public static func isoEquivalent(gain: Int, range: ClosedRange<Int>) -> Double {
         ZWOGain.isoEquivalent(gain: gain.clamped(to: range) - range.lowerBound)
     }
@@ -186,6 +215,7 @@ public enum UVCConversions {
     /// - Parameters:
     ///   - iso: An ISO-equivalent; non-positive or non-finite gives the minimum gain.
     ///   - range: The camera's gain range.
+    /// - Returns: The gain, within `range`.
     public static func gain(isoEquivalent iso: Double, range: ClosedRange<Int>) -> Int {
         (ZWOGain.gain(isoEquivalent: iso) + range.lowerBound).clamped(to: range)
     }
@@ -222,11 +252,14 @@ public enum UVCConversions {
 
     /// The zooms `crop` offers for a frame width: 1...2, or 1...1 for narrow frames.
     /// - Parameter width: Frame width in pixels.
+    /// - Returns: The range of zoom factors.
     public static func zoomRange(width: Int) -> ClosedRange<Double> {
         baseDownscale(width: width) >= 2 ? ZWORegion.zoomRange : 1...1
     }
 
     /// The 1× downscale that brings a frame to about 960 pixels wide: 1, or an even number.
+    /// - Parameter width: The frame's width in pixels. Valid range: above 0.
+    /// - Returns: The factor, 1 or more.
     private static func baseDownscale(width: Int) -> Int {
         let b = max(1, Int((Double(width) / 960).rounded()))
         return b >= 2 ? b / 2 * 2 : 1

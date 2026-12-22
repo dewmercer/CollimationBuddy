@@ -1,9 +1,18 @@
 #!/bin/bash
-# Renders the app icons and installs them into the iOS and macOS asset catalogs.
+# Tools/render-app-icon.sh
+#
+# Purpose:
+#   Renders the app icons and installs them into the iOS and macOS asset catalogs. Takes no
+#   arguments. Needs Swift and sips (part of macOS); exits non-zero if a step fails.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Folder for the rendered icons, removed at the end.
 tmp=$(mktemp -d)
 swift -O Tools/RenderAppIcon.swift "$tmp"
+# The icon sets of the iOS and the macOS app.
 ios=CollimationBuddy/Assets.xcassets/AppIcon.appiconset
 mac=CollimationBuddyMac/Assets.xcassets/AppIcon.appiconset
 cp "$tmp/icon-ios.png" "$ios/AppIcon.png"

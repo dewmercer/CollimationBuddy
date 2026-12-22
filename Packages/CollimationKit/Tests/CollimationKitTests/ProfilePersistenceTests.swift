@@ -1,15 +1,33 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/ProfilePersistenceTests.swift
+//
+// Purpose:
+//   Tests for saving telescope profiles and taking over what earlier versions saved.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Testing
 @testable import CollimationCore
 
 struct ProfilePersistenceTests {
+    /// A screw calibration.
     static let screw = ScrewCalibration(mode: .coarse, responses: [.a: Point2(1, 0), .b: Point2(0, 2), .c: Point2(-1, -1)])
+    /// A mount calibration.
     static let mount = MountCalibration(responses: [.azimuth: Point2(5, 0), .altitude: Point2(0, -5)], rate: 3, zoom: 1, lens: .wide)
+    /// Everything that versions without profiles saved.
     static let legacyKeys = ["screwCalibrations", "imageRotation", "imageFlipHorizontal", "imageFlipVertical",
                              "cameraSettings", "mountCalibration"]
 
+    /// Settings of their own for a test.
+    /// - Returns: Empty settings.
     static func defaults() -> UserDefaults { UserDefaults(suiteName: "test-\(UUID())")! }
 
+    /// Saves what a version without profiles would have.
+    /// - Parameters:
+    ///   - d: The settings.
+    ///   - rotation: The image's turn, or nil for a version that had none.
+    /// - Throws: When the values can't be encoded.
     static func setLegacy(_ d: UserDefaults, rotation: ImageRotation?) throws {
         d.set(try JSONEncoder().encode([screw]), forKey: "screwCalibrations")
         if let rotation {
@@ -22,6 +40,7 @@ struct ProfilePersistenceTests {
         d.set(try JSONEncoder().encode(mount), forKey: "mountCalibration")
     }
 
+    /// The settings of a version without profiles become the first profile.
     @Test func migratesLegacyKeys() throws {
         let d = Self.defaults()
         try Self.setLegacy(d, rotation: .upsideDown)
@@ -37,6 +56,7 @@ struct ProfilePersistenceTests {
         #expect(d.data(forKey: "setupProfiles") != nil)
     }
 
+    /// A version that couldn't turn the image is taken over as well.
     @Test func migratesPreRotationInstall() throws {
         let d = Self.defaults()
         try Self.setLegacy(d, rotation: nil)
@@ -46,6 +66,7 @@ struct ProfilePersistenceTests {
         #expect(p.mountCalibration == Self.mount.rotated(by: .default))
     }
 
+    /// A new installation gets a profile with default settings.
     @Test func freshInstallGetsDefaultProfile() {
         let p = ProfilePersistence.load(from: Self.defaults()).active
         #expect(p.name == "My Telescope")
@@ -55,6 +76,7 @@ struct ProfilePersistenceTests {
         #expect(p.cameraSettings == .default)
     }
 
+    /// A new installation uses the orientation given.
     @Test func freshInstallUsesGivenDefaultOrientation() {
         let d = Self.defaults()
         let p = ProfilePersistence.load(from: d, defaultOrientation: ImageOrientation(rotation: .none)).active
@@ -63,6 +85,7 @@ struct ProfilePersistenceTests {
         #expect(ProfilePersistence.load(from: d).active.orientation == ImageOrientation(rotation: .none))
     }
 
+    /// Saved profiles come back unchanged.
     @Test func loadsSavedStoreUnchanged() throws {
         let d = Self.defaults()
         var store = ProfileStore(first: SetupProfile(name: "A"))
@@ -72,7 +95,11 @@ struct ProfilePersistenceTests {
     }
 
     /// Saves two profiles, "A" and "B" (active), with A's or B's name damaged.
+    /// - Parameters:
+    ///   - d: The settings.
+    ///   - index: Which profile to damage: 0 or 1.
     /// - Returns: The bytes saved.
+    /// - Throws: When the profiles can't be encoded.
     static func saveDamaged(_ d: UserDefaults, profile index: Int) throws -> Data {
         var store = ProfileStore(first: SetupProfile(name: "A"))
         try store.create(name: "B")
@@ -85,6 +112,11 @@ struct ProfilePersistenceTests {
         return data
     }
 
+    /// One damaged profile doesn't take the other with it.
+    /// - Parameters:
+    ///   - damaged: Which profile is damaged: 0 or 1.
+    ///   - left: The name of the one that is left.
+    /// - Throws: When the profiles can't be prepared.
     @Test(arguments: [(0, "B"), (1, "A")])
     func oneDamagedProfileDoesNotCostTheOthers(damaged: Int, left: String) throws {
         let d = Self.defaults()
@@ -98,6 +130,8 @@ struct ProfilePersistenceTests {
         #expect(ProfilePersistence.load(from: d).profiles.map(\.name) == [left])
     }
 
+    /// Profiles that can't be read are kept under another name.
+    /// - Parameter json: What is saved.
     @Test(arguments: ["{", "{\"profiles\":[],\"activeID\":\"6F9619FF-8B86-D011-B42D-00C04FC964FF\"}"])
     func unreadableProfilesAreKeptAside(json: String) {
         let d = Self.defaults()
@@ -106,6 +140,7 @@ struct ProfilePersistenceTests {
         #expect(d.data(forKey: "setupProfiles.unreadable") == Data(json.utf8))
     }
 
+    /// Good profiles are not copied.
     @Test func aGoodStoreIsNotKeptAside() {
         let d = Self.defaults()
         ProfilePersistence.save(ProfileStore(first: SetupProfile(name: "A")), to: d)

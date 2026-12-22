@@ -140,6 +140,7 @@ public class SeeingTests
     [Fact]
     public void HysteresisHoldsTheRatingNearABoundary()
     {
+        // The limits between good and fair, and between fair and poor.
         const double g = SeeingMonitor.GoodBelow, p = SeeingMonitor.PoorAbove;
         Assert.Equal(SeeingRating.Good, SeeingMonitor.Rate(g * 1.05, SeeingRating.Good));
         Assert.Equal(SeeingRating.Fair, SeeingMonitor.Rate(g * 1.2, SeeingRating.Good));

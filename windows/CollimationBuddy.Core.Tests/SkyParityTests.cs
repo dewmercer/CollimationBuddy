@@ -100,6 +100,7 @@ public class SkyParityTests
 
     /// <summary>Compares one case file with the C# results.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the case file is empty or of an unknown kind.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)
@@ -187,6 +188,7 @@ public class SkyParityTests
     /// <param name="c">Result collector.</param>
     private static void Misc(JsonElement root, Check c)
     {
+        // The numbers of an array in the case.
         double[] Doubles(string name) => root.GetProperty(name).EnumerateArray().Select(e => e.GetDouble()).ToArray();
         var angles = Doubles("angles");
         Assert.NotEmpty(angles);

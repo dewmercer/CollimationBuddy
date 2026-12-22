@@ -128,6 +128,7 @@ public class AnalysisResultTests
     [Fact]
     public void AnalysisResult_FineSample_ReadsSectorProfile()
     {
+        // A fine result as Swift writes it.
         const string json =
             "{\"background\":12,\"fine\":{\"annulusInner\":7.2,\"annulusOuter\":24,\"asymmetry\":0.0032313248306168026,"
             + "\"asymmetryAngle\":-0.4665997363564921,\"coreCenter\":{\"x\":159.49276560562217,\"y\":159.50041339396444},"

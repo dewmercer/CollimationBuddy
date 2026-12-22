@@ -34,6 +34,9 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
     /// The number of Player One cameras plugged in.
     static var connectedCount: Int { Int(POAGetCameraCount()) }
 
+    /// Opens the first camera found.
+    /// - Returns: What the camera reports about itself.
+    /// - Throws: `ZWOCameraError` when there is no camera or it can't be opened.
     func open() throws -> ZWOCameraInfo {
         try state.withLock { s in
             Self.close(&s)
@@ -75,6 +78,9 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the part of the sensor to read, in 16 bits without binning.
+    /// - Parameter r: The part to read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses it.
     func setRegion(_ r: ZWORegion) throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -95,6 +101,11 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the exposure time and the gain.
+    /// - Parameters:
+    ///   - seconds: The exposure time, within the camera's range.
+    ///   - gain: The gain in 0.1 dB steps, within the camera's range.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses them.
     func setExposure(seconds: Double, gain: Int) throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -105,6 +116,8 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Starts the stream of frames, unless it is running.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or can't start.
     func startVideo() throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -114,6 +127,12 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Reads the next frame.
+    /// - Parameters:
+    ///   - buffer: Gets the pixels, row by row; must hold a whole frame.
+    ///   - timeout: Seconds to wait. Valid range: above 0.
+    /// - Returns: Whether a frame was read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or is gone.
     func readFrame(into buffer: UnsafeMutableBufferPointer<UInt16>, timeout: Double) throws -> Bool {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -141,12 +160,15 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Stops the video and closes the camera.
     func close() {
         state.withLock { Self.close(&$0) }
     }
 
     // MARK: Helpers
 
+    /// Closes the camera, if it is open.
+    /// - Parameter s: The driver's state.
     private static func close(_ s: inout State) {
         guard let id = s.cameraID else { return }
         POAStopExposure(id)
@@ -154,12 +176,18 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
         s = State()
     }
 
+    /// The open camera.
+    /// - Parameter s: The driver's state.
+    /// - Returns: Its number.
+    /// - Throws: `ZWOCameraError.sdk` when no camera is open.
     private static func openID(_ s: State) throws -> Int32 {
         guard let id = s.cameraID else { throw ZWOCameraError.sdk("The camera is not open.") }
         return id
     }
 
     /// Throws the SDK's description of any result but POA_OK.
+    /// - Parameter code: The result.
+    /// - Throws: `ZWOCameraError.sdk` when it isn't POA_OK.
     private static func check(_ code: POAErrors) throws {
         guard code != POA_OK else { return }
         let message = POAGetErrorString(code).map { String(cString: $0) } ?? "error \(code.rawValue)"
@@ -167,6 +195,8 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
     }
 
     /// An integer config value.
+    /// - Parameter value: The integer.
+    /// - Returns: The value as the library wants it.
     private static func int(_ value: Int) -> POAConfigValue {
         var v = POAConfigValue()
         v.intValue = value
@@ -174,6 +204,8 @@ final class PlayerOneCameraDriver: ZWOCameraDriver {
     }
 
     /// A fixed-size C `char` array (imported as a tuple) as a string.
+    /// - Parameter tuple: The array.
+    /// - Returns: The text before the first zero byte.
     private static func string<T>(_ tuple: T) -> String {
         withUnsafeBytes(of: tuple) { raw in
             String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)

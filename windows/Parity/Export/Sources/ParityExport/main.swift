@@ -535,6 +535,7 @@ func calibrationCases() -> [GuidanceFixture] {
     let renderTruth = ringCalibration()
     var offset = Point2(4, 2)
     var seed: UInt64 = 200
+    /// Eight frames' results with the present offset, each time with new noise.
     func frames() -> [AnalysisResult] {
         defer { seed += 8 }
         return coarseResults(Array(repeating: offset, count: 8), firstSeed: seed)
@@ -1076,6 +1077,7 @@ struct RecordingFixtureFrame {
 /// re-analysis; `collimated-run` is twelve well-collimated frames half a second apart, long enough to show Collimated.
 /// - Returns: The cases in a fixed order.
 func recordingFixtures() -> [(id: String, frames: [RecordingFixtureFrame])] {
+    /// A frame whose recorded result comes from the same picture.
     func same(_ image: LumaImage, _ mode: AnalysisMode, _ time: Double) -> RecordingFixtureFrame {
         RecordingFixtureFrame(image: image, mode: mode, time: time, recordedFrom: image)
     }
@@ -1124,6 +1126,7 @@ func writeRecordingFolder(_ frames: [RecordingFixtureFrame], to folder: URL) thr
 /// - Parameter report: The report.
 /// - Returns: A dictionary with `frames` and `summaries`; nil values are omitted.
 func reportJSON(_ report: RecordingReport) -> [String: Any] {
+    /// A dictionary without the pairs that have no value.
     func clean(_ pairs: [(String, Any?)]) -> [String: Any] {
         Dictionary(uniqueKeysWithValues: pairs.compactMap { k, v in v.map { (k, $0) } })
     }
@@ -1209,6 +1212,7 @@ func export(to root: URL) async throws {
     try removeStaleFixtures(in: root)
 }
 
+/// The program's name and its arguments.
 let args = CommandLine.arguments
 guard args.count == 3, args[1] == "export" else {
     FileHandle.standardError.write(Data("usage: ParityExport export <output-dir>\n".utf8))

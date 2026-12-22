@@ -1,7 +1,20 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/RecordingTests.swift
+//
+// Purpose:
+//   Tests for recording frames, reading them back and the report.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 import Testing
 
+    /// Draws a star.
+    /// - Parameters:
+    ///   - shadow: The shadow's offset in pixels.
+    ///   - seed: The noise's seed.
+    /// - Returns: The picture.
 @Suite struct RecordingTests {
     func render(shadow: Point2, seed: UInt64) -> LumaImage {
         var star = StarRenderer.Defocused()
@@ -15,6 +28,7 @@ import Testing
         return StarRenderer.render(star)
     }
 
+    /// A frame saved as PNG comes back exactly.
     @Test func pngRoundTripIsExact() throws {
         let image = render(shadow: Point2(3, 0), seed: 1)
         let png = try #require(FrameRecording.encodePNG(image))
@@ -22,6 +36,7 @@ import Testing
         #expect(back == image)
     }
 
+    /// A recording can be made, read and analyzed again.
     @Test func recordsAndReplays() async throws {
         let parent = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: parent) }
@@ -78,6 +93,7 @@ import Testing
         #expect(try FrameRecording.load(recorder.folder).frames.map(\.0.index) == [1, 3])
     }
 
+    /// The report shows a telescope that is out of collimation.
     @Test func reportShowsMiscollimation() async throws {
         let frames = (0..<20).map { i -> (RecordedFrame, LumaImage) in
             let image = render(shadow: Point2(5, 2), seed: UInt64(i))

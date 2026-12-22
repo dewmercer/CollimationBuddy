@@ -1,9 +1,22 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/GuidanceTests.swift
+//
+// Purpose:
+//   Tests for solving for screw turns, the screw calibration, and deciding when the telescope is
+//   collimated.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Testing
 @testable import CollimationCore
 
 struct GuidanceSolverTests {
     /// Responses 120° apart, rotated by `rotationDeg`, magnitude per full turn.
+    /// - Parameters:
+    ///   - rotationDeg: Direction of screw A's response in degrees.
+    ///   - magnitude: How far a full turn moves the error.
+    /// - Returns: The calibration.
     static func calibration(rotationDeg: Double = 30, magnitude: Double = 0.25) -> ScrewCalibration {
         var r: [ScrewID: Point2] = [:]
         for (k, id) in ScrewID.allCases.enumerated() {
@@ -13,6 +26,8 @@ struct GuidanceSolverTests {
         return ScrewCalibration(mode: .coarse, responses: r)
     }
 
+    /// The turns found cancel the error, in any direction.
+    /// - Parameter angleDeg: Direction of the error in degrees.
     @Test(arguments: [0.0, 50, 100, 170, 222, 300])
     func instructionsCancelTheError(angleDeg: Double) {
         let cal = Self.calibration()
@@ -28,11 +43,13 @@ struct GuidanceSolverTests {
         #expect(allTighten)
     }
 
+    /// Turns too small to make are left out.
     @Test func tinyTurnsAreDropped() {
         let steps = GuidanceSolver.solve(error: Point2(0.001, 0), calibration: Self.calibration())
         #expect(steps.isEmpty)
     }
 
+    /// Amounts are shown to the nearest 1/16 turn.
     @Test func formatsTurns() {
         #expect(ScrewInstruction.formatTurns(0.125) == "1/8 turn")
         #expect(ScrewInstruction.formatTurns(0.19) == "3/16 turn")
@@ -42,6 +59,7 @@ struct GuidanceSolverTests {
         #expect(ScrewInstruction.formatTurns(0.01) == "a tiny amount")
     }
 
+    /// A calibration survives being saved and read.
     @Test func calibrationRoundTripsThroughJSON() throws {
         let cal = Self.calibration()
         let back = try JSONDecoder().decode(ScrewCalibration.self, from: JSONEncoder().encode(cal))
@@ -50,6 +68,7 @@ struct GuidanceSolverTests {
 }
 
 struct ScrewCalibratorTests {
+    /// The calibration finds the responses the screws really have.
     @Test func learnsResponsesFromMeasurements() throws {
         let truth = GuidanceSolverTests.calibration(rotationDeg: 75, magnitude: 0.2)
         var cal = ScrewCalibrator(mode: .coarse)
@@ -68,6 +87,7 @@ struct ScrewCalibratorTests {
         }
     }
 
+    /// The calibration fails when a screw does nothing.
     @Test func failsWhenScrewDoesNothing() {
         var cal = ScrewCalibrator(mode: .coarse)
         cal.record(Point2(0.05, 0))
@@ -80,6 +100,7 @@ struct ScrewCalibratorTests {
         #expect(cal.result == nil)
     }
 
+    /// The calibration fails when all screws move the pattern the same way.
     @Test func failsWhenAllScrewsMoveTheSameWay() {
         var cal = ScrewCalibrator(mode: .coarse)
         var v = Point2(0.05, 0)
@@ -97,10 +118,14 @@ struct ScrewCalibratorTests {
 }
 
 struct CollimationDetectorTests {
+    /// An estimate with a given error.
+    /// - Parameter error: The error.
+    /// - Returns: The estimate.
     func estimate(_ error: Double) -> RollingEstimator.Estimate {
         .init(mode: .coarse, vector: .zero, error: error, radius: 100, confidence: 1, sampleCount: 10)
     }
 
+    /// The error must stay small for the whole hold time.
     @Test func requiresSustainedLowError() {
         var d = CollimationDetector(holdSeconds: 3)
         let r1 = d.update(estimate: estimate(0.01), threshold: 0.015, time: 0)
@@ -119,6 +144,7 @@ struct CollimationDetectorTests {
         #expect(!d.isCollimated)
     }
 
+    /// A larger error in between starts the hold time again.
     @Test func interruptionRestartsTheClock() {
         var d = CollimationDetector(holdSeconds: 3)
         _ = d.update(estimate: estimate(0.01), threshold: 0.015, time: 0)
@@ -146,6 +172,11 @@ extension CollimationDetectorTests {
 /// Calibrate and collimate the simulated star using only what the app sees: frames.
 struct EndToEndGuidanceTests {
     /// Feeds frames into a fresh estimator until it has `count` samples; returns the estimate.
+    /// - Parameters:
+    ///   - it: The frames.
+    ///   - count: How many samples to take. Valid range: above 0.
+    /// - Returns: The estimate.
+    /// - Throws: When the frames end too soon.
     static func measure(_ it: inout AsyncStream<CapturedFrame>.Iterator, count: Int = 8) async throws -> RollingEstimator.Estimate {
         var est = RollingEstimator(capacity: count)
         _ = await it.next() // drop a frame that may predate the last change
@@ -156,6 +187,7 @@ struct EndToEndGuidanceTests {
         return try #require(est.estimate)
     }
 
+    /// Calibrating and following the instructions collimates the simulated telescope.
     @Test func calibratesAndConvergesOnSimulatedStar() async throws {
         var scene = SyntheticFrameSource.Scene()
         scene.shadowOffset = Point2(7, 4)   // ≈ 11% miscollimated

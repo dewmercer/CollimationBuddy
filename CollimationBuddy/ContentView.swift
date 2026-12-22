@@ -1,3 +1,12 @@
+// CollimationBuddy/ContentView.swift
+//
+// Purpose:
+//   The app's first screen: choosing whether the device is the scope camera or a remote, and showing
+//   that role.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationUI
 import SwiftUI
 
@@ -100,6 +109,7 @@ struct ContentView: View {
 }
 
 extension ContentView {
+    /// Where the Change Role button goes.
     fileprivate static var changeRolePlacement: ToolbarItemPlacement {
         #if os(macOS)
         .navigation

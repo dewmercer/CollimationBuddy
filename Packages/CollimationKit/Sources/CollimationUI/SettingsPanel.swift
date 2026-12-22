@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/SettingsPanel.swift
+//
+// Purpose:
+//   The settings, with the actions that only some devices offer.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -5,11 +13,18 @@ import SwiftUI
 public struct ChangeRoleAction: Equatable {
     let action: @MainActor () -> Void
 
+    /// An action for a button.
+    /// - Parameter action: What to do.
     public init(_ action: @escaping @MainActor () -> Void) { self.action = action }
 
+    /// Does the action.
     @MainActor func callAsFunction() { action() }
 
     /// The app sets one action for its lifetime; comparing as equal avoids needless redraws.
+    /// - Parameters:
+    ///   - lhs: One value.
+    ///   - rhs: The other value.
+    /// - Returns: Always true.
     public static func == (lhs: Self, rhs: Self) -> Bool { true }
 }
 
@@ -22,6 +37,13 @@ public struct RemoteHostOptions: Equatable {
     /// Why Bluetooth remotes cannot connect, or nil.
     let bluetoothProblem: String?
 
+    /// What the settings show about remotes on the scope camera.
+    /// - Parameters:
+    ///   - pairedCount: How many devices are paired. Valid range: 0 or more.
+    ///   - forgetPaired: Forgets them all.
+    ///   - allowsBluetooth: Whether remotes may connect over Bluetooth.
+    ///   - setAllowsBluetooth: Changes that.
+    ///   - bluetoothProblem: Why Bluetooth can't be used, or nil.
     public init(pairedCount: Int, forgetPaired: @escaping @MainActor () -> Void,
                 allowsBluetooth: Bool, setAllowsBluetooth: @escaping @MainActor (Bool) -> Void,
                 bluetoothProblem: String?) {
@@ -32,6 +54,11 @@ public struct RemoteHostOptions: Equatable {
         self.bluetoothProblem = bluetoothProblem
     }
 
+    /// Compares what is shown; the actions don't count.
+    /// - Parameters:
+    ///   - lhs: One value.
+    ///   - rhs: The other value.
+    /// - Returns: Whether both show the same.
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.pairedCount == rhs.pairedCount && lhs.allowsBluetooth == rhs.allowsBluetooth
             && lhs.bluetoothProblem == rhs.bluetoothProblem
@@ -45,6 +72,12 @@ public struct ImageOrientationOption: Equatable {
     let setFlipHorizontal: @MainActor (Bool) -> Void
     let setFlipVertical: @MainActor (Bool) -> Void
 
+    /// What the settings show about the image's orientation.
+    /// - Parameters:
+    ///   - orientation: The orientation now.
+    ///   - rotate: Turns the image a quarter further.
+    ///   - setFlipHorizontal: Turns mirroring left to right on or off.
+    ///   - setFlipVertical: Turns mirroring top to bottom on or off.
     public init(orientation: ImageOrientation, rotate: @escaping @MainActor () -> Void,
                 setFlipHorizontal: @escaping @MainActor (Bool) -> Void,
                 setFlipVertical: @escaping @MainActor (Bool) -> Void) {
@@ -54,6 +87,11 @@ public struct ImageOrientationOption: Equatable {
         self.setFlipVertical = setFlipVertical
     }
 
+    /// Compares what is shown; the actions don't count.
+    /// - Parameters:
+    ///   - lhs: One value.
+    ///   - rhs: The other value.
+    /// - Returns: Whether both show the same.
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs.orientation == rhs.orientation }
 }
 
@@ -404,10 +442,13 @@ struct SettingsPanel<S: ControlSurface>: View {
         }
     }
 
+    /// Closes the settings when they are shown on their own.
     private func close() {
         if !isEmbedded { dismiss() }
     }
 
+    /// Turns listening for "done" on or off, asking for permission first.
+    /// - Parameter on: Whether to listen.
     private func setListenForDone(_ on: Bool) {
         guard on else {
             listenForDone = false
@@ -435,6 +476,7 @@ struct SettingsPanel<S: ControlSurface>: View {
         #endif
     }
 
+    /// The app's version, for display.
     static var version: String {
         let info = Bundle.main.infoDictionary
         let v = info?["CFBundleShortVersionString"] as? String ?? "?"

@@ -9,6 +9,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+// Include guard.
 #ifndef UVCDevice_h
 #define UVCDevice_h
 
@@ -40,7 +41,8 @@ UVCDevice *UVCDeviceOpen(uint16_t vendorID, uint16_t productID, uint32_t locatio
 int32_t UVCDeviceRequest(UVCDevice *device, uint8_t requestType, uint8_t request, uint16_t value,
                          uint16_t index, void *data, uint16_t length, uint32_t *transferred);
 
-/// Releases a device from UVCDeviceOpen. Accepts NULL.
+/// Releases a device from UVCDeviceOpen.
+/// @param device The device, not to be used afterwards; NULL does nothing.
 void UVCDeviceClose(UVCDevice *device);
 
 #endif /* UVCDevice_h */

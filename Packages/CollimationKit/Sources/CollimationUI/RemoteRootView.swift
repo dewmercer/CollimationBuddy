@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationUI/RemoteRootView.swift
+//
+// Purpose:
+//   The remote's start screen: finding scope cameras, connecting, entering the PIN and connecting
+//   again after a drop.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 import Observation
@@ -36,6 +45,7 @@ final class RemoteConnector {
     /// Seconds between reconnection attempts.
     static let reconnectInterval = 2.0
 
+    /// This device's name, as the scope camera shows it.
     static var deviceName: String {
         #if canImport(UIKit)
         UIDevice.current.name
@@ -44,6 +54,7 @@ final class RemoteConnector {
         #endif
     }
 
+    /// Starts looking for scope cameras on the network, and over Bluetooth when that is on.
     func startBrowsing() {
         isBrowsing = true
         if browser == nil {
@@ -61,6 +72,7 @@ final class RemoteConnector {
         updateBluetoothScan()
     }
 
+    /// Stops looking.
     func stopBrowsing() {
         isBrowsing = false
         browser?.stop()
@@ -70,6 +82,8 @@ final class RemoteConnector {
         stopBluetooth()
     }
 
+    /// Turns looking over Bluetooth on or off, and remembers it.
+    /// - Parameter on: Whether to look.
     func setSearchesBluetooth(_ on: Bool) {
         searchesBluetooth = on
         UserDefaults.standard.set(on, forKey: "searchBluetooth")
@@ -81,10 +95,12 @@ final class RemoteConnector {
         session?.isBluetooth ?? false
     }
 
+    /// Starts or stops the Bluetooth search to fit the settings and what is shown.
     private func updateBluetoothScan() {
         if searchesBluetooth, isBrowsing, !bluetoothScanPaused { startBluetooth() } else { stopBluetooth(keepHosts: bluetoothScanPaused) }
     }
 
+    /// Starts looking over Bluetooth, unless it already does.
     private func startBluetooth() {
         guard bluetoothBrowser == nil else { return }
         let b = BluetoothBrowser()
@@ -100,6 +116,8 @@ final class RemoteConnector {
         }
     }
 
+    /// Stops looking over Bluetooth.
+    /// - Parameter keepHosts: Whether the scope cameras found stay in the list.
     private func stopBluetooth(keepHosts: Bool = false) {
         bluetoothBrowser?.stop()
         bluetoothBrowser = nil
@@ -111,6 +129,7 @@ final class RemoteConnector {
         }
     }
 
+    /// Connects to the last used scope camera when it appears, if that is wanted.
     private func hostsChanged() {
         if autoConnect, session == nil,
            let last = UserDefaults.standard.string(forKey: lastHostKey),
@@ -119,6 +138,8 @@ final class RemoteConnector {
         }
     }
 
+    /// Connects to a scope camera, leaving any other.
+    /// - Parameter host: The scope camera.
     func connect(_ host: DiscoveredHost) {
         session?.disconnect()
         lastError = nil
@@ -150,6 +171,7 @@ final class RemoteConnector {
     }
 
     /// Tries the same scope camera again every few seconds while it is (re)discovered.
+    /// - Parameter target: The scope camera.
     private func startReconnecting(to target: DiscoveredHost) {
         reconnectTask?.cancel()
         reconnectingTo = target
@@ -174,6 +196,7 @@ final class RemoteConnector {
         autoConnect = false
     }
 
+    /// Disconnects, and stays disconnected until the user connects again.
     func disconnect() {
         autoConnect = false
         reconnectTask?.cancel()
@@ -191,6 +214,7 @@ final class RemoteConnector {
 public struct RemoteRootView: View {
     @State private var connector = RemoteConnector()
 
+    /// The remote's start screen.
     public init() {}
 
     public var body: some View {
@@ -263,6 +287,7 @@ struct PINEntryView: View {
         .onChange(of: attemptsLeft) { _, _ in pin = "" }
     }
 
+    /// Sends the PIN once it has all its digits.
     private func submit() {
         guard digits.count == Pairing.pinLength else { return }
         onSubmit(digits)

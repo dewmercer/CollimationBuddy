@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/VoiceCommandGate.swift
+//
+// Purpose:
+//   Decides when a heard "Done" confirms a screw turn, so that the app doesn't react to its own
+//   voice or to old words.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Decides when a spoken "done" confirms a screw-calibration turn.
@@ -22,6 +31,11 @@ public struct VoiceCommandGate: Sendable {
     /// Words of the current transcript already accounted for.
     private var consumedWords = 0
 
+    /// A gate that is closed.
+    /// - Parameters:
+    ///   - armDelay: Seconds to wait after a step begins before listening. Valid range: 0 or more.
+    ///   - speechTail: Seconds after the app's own speech in which words are ignored. Valid range: 0 or
+    ///     more.
     public init(armDelay: Double = 1.5, speechTail: Double = 0.8) {
         self.armDelay = armDelay
         self.speechTail = speechTail
@@ -31,6 +45,9 @@ public struct VoiceCommandGate: Sendable {
     public var isListening: Bool { armedScrew != nil }
 
     /// The screw the wizard is waiting on, from the calibration phase.
+    /// - Parameters:
+    ///   - phase: The calibration step under way, or nil.
+    ///   - time: Seconds on any steady clock.
     public mutating func update(phase: CalibrationPhase?, time: Double) {
         let screw: ScrewID? = if case .awaitingTurn(let s)? = phase { s } else { nil }
         guard screw != armedScrew else { return }
@@ -46,6 +63,9 @@ public struct VoiceCommandGate: Sendable {
     /// Feeds the latest transcript. Returns true when it confirms the current turn; the caller then
     /// confirms it (and the next step re-arms the gate).
     /// - Parameter speakingUntil: when the app's own speech ended, or `.infinity` while speaking.
+    /// - Parameter transcript: Everything recognized so far.
+    /// - Parameter time: Seconds on the same clock as in `update`.
+    /// - Returns: Whether the turn is confirmed.
     public mutating func heard(_ transcript: String, time: Double, speakingUntil: Double) -> Bool {
         let words = Self.words(transcript)
         // A revised transcript can be shorter; keep the consumed count within it.
@@ -77,6 +97,8 @@ public struct VoiceCommandGate: Sendable {
     }
 
     /// The lower-cased words of a transcript, with typographic apostrophes made plain.
+    /// - Parameter transcript: The transcript.
+    /// - Returns: The words in order.
     static func words(_ transcript: String) -> [String] {
         transcript.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
             .split { !$0.isLetter && $0 != "'" }
@@ -84,6 +106,8 @@ public struct VoiceCommandGate: Sendable {
     }
 
     /// "Done", and close mishearings of it on its own.
+    /// - Parameter word: The word, in lower case.
+    /// - Returns: Whether it confirms.
     static func isDone(_ word: String) -> Bool {
         ["done", "dun"].contains(word)
     }

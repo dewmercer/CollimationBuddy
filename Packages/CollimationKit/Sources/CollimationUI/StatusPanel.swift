@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/StatusPanel.swift
+//
+// Purpose:
+//   Shows the measured error, the seeing and what else the user should know about the session.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -15,6 +23,18 @@ public struct StatusPanel: View {
     var recordedFrames: Int?
     var seeing: SeeingReading?
 
+    /// The status of a session.
+    /// - Parameters:
+    ///   - mode: The analysis mode.
+    ///   - result: The latest frame's analysis, or nil.
+    ///   - estimate: The smoothed error, or nil.
+    ///   - framesPerSecond: How many frames are analyzed per second.
+    ///   - message: A message for the user, or nil.
+    ///   - isCollimated: Whether the telescope is collimated.
+    ///   - remoteViewers: How many remotes are connected.
+    ///   - tolerance: How strict "collimated" is.
+    ///   - recordedFrames: Frames recorded so far, or nil when not recording.
+    ///   - seeing: The seeing, or nil when unknown.
     public init(mode: AnalysisMode, result: AnalysisResult?, estimate: RollingEstimator.Estimate?,
                 framesPerSecond: Double, message: String?, isCollimated: Bool = false, remoteViewers: Int = 0,
                 tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,

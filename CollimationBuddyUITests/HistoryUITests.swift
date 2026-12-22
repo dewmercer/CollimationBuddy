@@ -1,11 +1,21 @@
+// CollimationBuddyUITests/HistoryUITests.swift
+//
+// Purpose:
+//   Tests the history screen.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// The History screen opens from Settings › Telescope. The simulated star is never logged, so it is empty.
 final class HistoryUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// The history says so when there are no sessions yet.
     @MainActor
     func testHistoryShowsEmptyState() throws {
         let app = XCUIApplication()
