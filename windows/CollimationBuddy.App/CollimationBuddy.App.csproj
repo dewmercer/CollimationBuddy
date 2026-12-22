@@ -1,0 +1,51 @@
+<!-- windows/CollimationBuddy.App/CollimationBuddy.App.csproj -->
+<!-- Purpose: -->
+<!--   The WinUI 3 app: unpackaged and self-contained (it carries .NET and the Windows App SDK), x64. Everything that -->
+<!--   can be tested without a window is in CollimationBuddy.ViewModels and CollimationBuddy.Core. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <LangVersion>12.0</LangVersion>
+    <RootNamespace>CollimationBuddy.App</RootNamespace>
+    <AssemblyName>CollimationBuddy</AssemblyName>
+    <Product>Collimation Buddy</Product>
+    <!-- One version for every platform: the one in project.yml. -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\project.yml')), 'MARKETING_VERSION: "([0-9.]+)"').Groups[1].Value)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\CollimationBuddy.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Unpackaged apps still need the MSIX tooling to build their resources (.pri) and compiled XAML. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <SelfContained>true</SelfContained>
+    <!-- Generated XAML code and the SDK's own targets may warn; the libraries keep warnings as errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Program.cs is the entry point: it allows one running copy. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The title bar and taskbar icon are read from the output folder. -->
+    <Content Include="Assets\CollimationBuddy.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CollimationBuddy.ViewModels\CollimationBuddy.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

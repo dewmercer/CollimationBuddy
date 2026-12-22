@@ -11,6 +11,26 @@ namespace CollimationBuddy.ViewModels.Tests;
 /// <summary>Tests of <see cref="HelpContent"/>.</summary>
 public class HelpContentTests
 {
+    /// <summary>Text between two pairs of stars is bold; stars without a partner stay as they are.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="expected">The parts, bold ones in brackets, divided by bars.</param>
+    [Theory]
+    [InlineData("plain", "plain")]
+    [InlineData("a **b** c", "a |[b]| c")]
+    [InlineData("**a** and **b**", "[a]| and |[b]")]
+    [InlineData("**all**", "[all]")]
+    [InlineData("a **b", "a **b")]
+    [InlineData("**a** then **b", "[a]| then **b")]
+    [InlineData("2 * 3 ****", "2 * 3 ****")]
+    [InlineData("", "")]
+    public void BoldTextIsFound(string text, string expected) =>
+        Assert.Equal(expected, string.Join("|", HelpMarkup.Split(text).Select(r => r.IsBold ? $"[{r.Text}]" : r.Text)));
+
+    /// <summary>No help text shows a stray star.</summary>
+    [Fact]
+    public void NoTextShowsStars() => Assert.DoesNotContain(
+        HelpContent.Topics.SelectMany(t => t.Paragraphs).SelectMany(HelpMarkup.Split), r => r.Text.Contains("**", StringComparison.Ordinal));
+
     /// <summary>The Apple apps' topics in their order, without the two about remotes and Macs.</summary>
     [Fact]
     public void TopicsMatchTheAppleApps() => Assert.Equal(new[]

@@ -20,7 +20,8 @@ public sealed class StatusViewModel : PanelViewModel
     public StatusViewModel(ScopeSession session)
         : base(session, nameof(ScopeSession.Estimate), nameof(ScopeSession.LatestResult), nameof(ScopeSession.AnalysisMode),
             nameof(ScopeSession.FramesPerSecond), nameof(ScopeSession.StatusMessage), nameof(ScopeSession.RecordedFrames),
-            nameof(ScopeSession.Seeing), nameof(ScopeSession.Guidance), nameof(ScopeSession.Focus), nameof(ScopeSession.Tolerance)) =>
+            nameof(ScopeSession.Seeing), nameof(ScopeSession.Guidance), nameof(ScopeSession.Focus), nameof(ScopeSession.Tolerance),
+            nameof(ScopeSession.Mount), nameof(ScopeSession.UsesSimulatedStar)) =>
         ResetFocusCommand = Command(session.ResetFocus);
 
     /// <summary>True when there is a measurement for the mode on screen; otherwise <see cref="WaitingText"/> is shown.</summary>
@@ -65,6 +66,9 @@ public sealed class StatusViewModel : PanelViewModel
     /// <summary>An error or notice, or null.</summary>
     public string? Message => Session.StatusMessage;
 
+    /// <summary>What the mount is doing, or that the star is simulated; null when there is a message or nothing to say.</summary>
+    public string? Note => Message is null ? NoteFor(Session.Mount.Activity, Session.UsesSimulatedStar) : null;
+
     /// <summary>What is wrong with the picture.</summary>
     public IReadOnlyList<string> Warnings => Keep(ref warnings, WarningsFor(Session.LatestResult?.Quality ?? AnalysisQuality.None));
 
@@ -97,6 +101,19 @@ public sealed class StatusViewModel : PanelViewModel
 
     /// <summary>The focus, shown only in Fine mode.</summary>
     private FocusReading? CurrentFocus => Session.AnalysisMode == AnalysisMode.Fine ? Session.Focus : null;
+
+    /// <summary>The text for an activity.</summary>
+    /// <param name="activity">What the mount is doing.</param>
+    /// <param name="simulated">Whether the star is simulated.</param>
+    /// <returns>The text, or null.</returns>
+    internal static string? NoteFor(MountActivity activity, bool simulated) => activity.Kind switch
+    {
+        MountActivityKind.Calibrating => "Calibrating mount…",
+        MountActivityKind.Recentering => "Recentering…",
+        MountActivityKind.Searching => "Searching for the star…",
+        MountActivityKind.Slewing => MountViewModel.TextOf(activity),
+        _ => simulated ? "Simulated star" : null,
+    };
 
     /// <summary>Seeing that belongs to a mode.</summary>
     /// <param name="mode">The mode on screen.</param>

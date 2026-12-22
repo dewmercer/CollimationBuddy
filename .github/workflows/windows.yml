@@ -1,8 +1,8 @@
 # .github/workflows/windows.yml
 #
 # Purpose:
-#   Builds and tests the .NET solution in windows/ (the Windows port) on a Windows runner.
-#   Blocking: a failing test fails the workflow.
+#   Builds and tests the .NET solution in windows/ (the Windows port) on a Windows runner, and
+#   builds the app as a portable zip. Blocking: a failing test or build fails the workflow.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -36,3 +36,31 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Run dotnet test
         run: dotnet test windows/CollimationBuddy.sln -c Release
+
+  app:
+    name: Windows app
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build the app
+        run: dotnet publish windows/CollimationBuddy.App -c Release -p:Platform=x64 -o publish/CollimationBuddy
+      # Without its resources and compiled XAML the app cannot start, and the build does not fail by itself.
+      - name: Check the app has its resources
+        shell: bash
+        run: |
+          test -f publish/CollimationBuddy/CollimationBuddy.exe
+          test -f publish/CollimationBuddy/CollimationBuddy.pri
+          test -f publish/CollimationBuddy/Assets/CollimationBuddy.ico
+          test -f publish/CollimationBuddy/MainWindow.xbf || grep -qa "MainWindow.xbf" publish/CollimationBuddy/CollimationBuddy.pri
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CollimationBuddy-win-x64
+          path: publish/CollimationBuddy
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,74 @@
+<!-- windows/CollimationBuddy.App/Views/MountView.xaml -->
+<!-- Purpose: -->
+<!--   Connecting to the mount, moving it and centering the star. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.MountView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
+    xmlns:panels="using:CollimationBuddy.ViewModels.Panels"
+    IsTabStop="False">
+    <ScrollViewer Padding="16,12" HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="8">
+            <TextBlock Text="Scope Connection" Style="{StaticResource SectionTitle}" />
+            <StackPanel Style="{StaticResource Card}">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{x:Bind Mount.ConnectionTitle, Mode=OneWay}" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock local:Show.Text="{x:Bind Mount.ConnectionDetail, Mode=OneWay}" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                    <ProgressRing Grid.Column="1" Width="20" Height="20" IsActive="{x:Bind Mount.IsConnecting, Mode=OneWay}" AutomationProperties.Name="Connecting" />
+                    <Button x:Name="ConnectButton" Grid.Column="2" Content="Connect" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Mount.ConnectCommand}" />
+                    <Button x:Name="DisconnectButton" Grid.Column="2" Content="{x:Bind Mount.DisconnectTitle, Mode=OneWay}" Command="{x:Bind Mount.DisconnectCommand}" />
+                </Grid>
+                <TextBlock local:Show.Text="{x:Bind Mount.Message, Mode=OneWay}" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
+                <Grid Visibility="{x:Bind Mount.IsMoving, Mode=OneWay}">
+                    <TextBlock Text="{x:Bind Mount.Activity, Mode=OneWay}" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,80,0" />
+                    <Button Content="Stop" HorizontalAlignment="Right" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Mount.StopCommand}" />
+                </Grid>
+            </StackPanel>
+            <TextBlock Text="{x:Bind Mount.ConnectionHint, Mode=OneWay}" Style="{StaticResource SectionNote}" />
+
+            <StackPanel Style="{StaticResource Card}" Margin="0,8,0,0">
+                <Button Content="Find a Star to Collimate On" Click="OnFindStar" Style="{StaticResource WideButton}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:MountViewModel.StarsText}" Style="{StaticResource SectionNote}" />
+
+            <StackPanel Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind Mount.IsConnected, Mode=OneWay}">
+                <TextBlock Text="Move" Style="{StaticResource SectionTitle}" />
+                <StackPanel Style="{StaticResource Card}">
+                    <local:JogPad x:Name="Pad" />
+                    <local:Stepper x:Name="Speed" Label="Speed" />
+                </StackPanel>
+                <TextBlock Text="{x:Bind Mount.MoveHint, Mode=OneWay}" Style="{StaticResource SectionNote}" />
+                <TextBlock Text="With the keyboard: hold an arrow key to move, press Space to stop and R to recenter." Style="{StaticResource SectionNote}" />
+
+                <TextBlock Text="Centering" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+                <StackPanel Style="{StaticResource Card}">
+                    <Button Content="{x:Bind Mount.CalibrateTitle, Mode=OneWay}" Style="{StaticResource WideButton}" Command="{x:Bind Mount.CalibrateCommand}" />
+                    <Button Content="Recenter Star" Style="{StaticResource WideButton}" Command="{x:Bind Mount.RecenterCommand}" />
+                    <CheckBox Content="Keep Centered" IsEnabled="{x:Bind Mount.IsCalibrated, Mode=OneWay}" IsChecked="{x:Bind Mount.KeepCentered, Mode=TwoWay}" />
+                    <CheckBox Content="Recenter While Collimating" IsEnabled="{x:Bind Mount.IsCalibrated, Mode=OneWay}" IsChecked="{x:Bind Mount.AutoRecenter, Mode=TwoWay}" />
+                    <Button Content="Clear Mount Calibration" Style="{StaticResource WideButton}" Command="{x:Bind Mount.ClearCalibrationCommand}"
+                            Visibility="{x:Bind Mount.IsCalibrated, Mode=OneWay}" />
+                </StackPanel>
+                <TextBlock Text="{x:Bind panels:MountViewModel.CenteringText}" Style="{StaticResource SectionNote}" />
+            </StackPanel>
+
+            <TextBlock Text="Protocol Log" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <Button Content="Read Positions" Style="{StaticResource WideButton}" Command="{x:Bind Mount.ProbeCommand}"
+                    Visibility="{x:Bind Mount.IsConnected, Mode=OneWay}" />
+            <Expander x:Name="Log" Header="{x:Bind Mount.LogTitle, Mode=OneWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Expanding="OnLogOpening">
+                <TextBlock x:Name="LogText" Style="{StaticResource SecondaryText}" FontFamily="Consolas" IsTextSelectionEnabled="True" />
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

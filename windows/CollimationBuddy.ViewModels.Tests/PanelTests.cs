@@ -105,6 +105,27 @@ public class PanelTests
         Assert.Equal("REC 1", vm.Recording);
     });
 
+    /// <summary>Without a message, the panel says what the mount is doing, or that the star is simulated.</summary>
+    [Fact]
+    public Task StatusSaysWhatIsGoingOn() => Run(async f =>
+    {
+        Assert.Equal("Calibrating mount…", StatusViewModel.NoteFor(MountActivity.Calibrating("up"), true));
+        Assert.Equal("Recentering…", StatusViewModel.NoteFor(MountActivity.Recentering(2), true));
+        Assert.Equal("Searching for the star…", StatusViewModel.NoteFor(MountActivity.Searching(1, 8), false));
+        Assert.Equal("Going to Vega…", StatusViewModel.NoteFor(MountActivity.Slewing("Vega"), false));
+        Assert.Equal("Simulated star", StatusViewModel.NoteFor(MountActivity.Jogging, true));
+        Assert.Null(StatusViewModel.NoteFor(MountActivity.Idle, false));
+
+        ScopeSession s = await f.StartAsync(simulated: true);
+        using var vm = new StatusViewModel(s);
+        Assert.Equal("Simulated star", vm.Note);
+        int raised = 0;
+        vm.PropertyChanged += (_, _) => raised++;
+        s.SetUsesSimulatedStar(false);
+        Assert.Null(vm.Note);
+        Assert.True(raised > 0);
+    });
+
     /// <summary>Every problem in the picture has its warning, in the Apple apps' order.</summary>
     [Fact]
     public Task EveryQualityProblemIsExplained() => Run(async f =>
@@ -236,6 +257,18 @@ public class PanelTests
         Assert.Equal($"{(first.Tighten ? "Tighten" : "Loosen")} {first.AmountText}", vm.Steps[0].Text);
         Assert.False(vm.ApplyCommand.CanExecute(vm.Steps[0])); // only the simulated star has screws the app can turn
         Assert.False(vm.CanApply);
+
+        // A new reading changes the amounts, not the rows, so a button in a row keeps the focus and a click is not lost.
+        ScrewStep row = vm.Steps[0];
+        IReadOnlyList<ScrewStep> rows = vm.Steps;
+        var changed = new List<string?>();
+        row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        await f.Feed(s, 6, new Point2(9, 0));
+        Assert.NotEqual(first, s.Guidance.Instructions[0]);
+        Assert.Same(rows, vm.Steps);
+        Assert.Same(row, vm.Steps[0]);
+        Assert.Equal(s.Guidance.Instructions[0], row.Instruction);
+        Assert.Contains(string.Empty, changed);
 
         await f.Feed(s, 60);
         Assert.Equal(GuidancePanel.Collimated, vm.Panel);

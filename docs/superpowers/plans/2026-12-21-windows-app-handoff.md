@@ -14,10 +14,11 @@ Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows
 - Plan 3 (PR #5): the AUX mount: packets and parser, `IMountController`, `SimulatedMount`, `AuxMount` (TCP), `MountCoordinator`. 785 tests.
 - Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
 
-- Plan 4a (branch `feature/windows-viewmodels`): `CollimationBuddy.ViewModels`, everything short of drawing. See `2026-12-21-windows-viewmodels.md`.
+- Plan 4b (branch `feature/windows-app`): `CollimationBuddy.App`, the WinUI 3 app. See `2026-12-21-windows-app.md`.
+- Plan 4a (PR #7): `CollimationBuddy.ViewModels`, everything short of drawing. See `2026-12-21-windows-viewmodels.md`.
 
 ## What is next
-Plan 4 is split in two; 4a is done and 4b is next. Write a proper plan for each (superpowers:writing-plans) before executing.
+Plan 4 is done (4a and 4b). Plan 5, the UVC camera, is next. Write a proper plan (superpowers:writing-plans) before executing.
 
 ### Plan 4a: `CollimationBuddy.ViewModels` (done)
 Voice commands and spoken guidance were left out by decision; see Later. The outline below is the original one.
@@ -42,7 +43,9 @@ Review focus:
 - Shutdown with a live mount; frames arriving after stop; NaN measurements reaching the UI.
 - A UI thread that blocks on session calls (the coordinator deadlocks on `.Wait()`).
 
-### Plan 4b: `CollimationBuddy.App` (WinUI 3, after 4a)
+### Plan 4b: `CollimationBuddy.App` (WinUI 3, done)
+Not checked yet: display scaling other than 100%, a second monitor, Windows 10, a real SkyPortal and signing out while the mount moves. The outline below is the original one.
+
 - The `CollimationUI` views, about 3,600 Swift lines in `Packages/CollimationKit/Sources/CollimationUI`: live image with overlays, guidance, focus meter, mount, camera, settings, history and Help.
 - Unpackaged, shipped as a portable zip. CI builds the app and runs the view-model tests; no screenshot tests.
 
