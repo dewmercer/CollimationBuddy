@@ -36,6 +36,41 @@ public enum Pairing {
     }
 }
 
+/// Slows down PIN guessing. Wrong PINs are counted over all connections, because a new connection
+/// costs an attacker nothing: after every few of them nobody can pair for a while, longer each
+/// time. Remotes that are paired already are not affected.
+struct PairingLockout: Sendable {
+    /// Wrong PINs, over all connections, that start a pause.
+    static let guessesPerPause = 3
+    /// The first pause, seconds; each further one is twice as long.
+    static let firstPause: TimeInterval = 30
+    /// The longest pause, seconds: at 3 guesses every 5 minutes a 6-digit PIN holds for years.
+    static let longestPause: TimeInterval = 300
+
+    private var wrongGuesses = 0
+    private var nextPause = firstPause
+    private var pausedUntil = -TimeInterval.infinity
+
+    /// Whether pairing is paused.
+    /// - Parameter time: Monotonic time, seconds.
+    func isPaused(at time: TimeInterval) -> Bool { time < pausedUntil }
+
+    /// Counts a wrong PIN.
+    /// - Parameter time: Monotonic time, seconds.
+    /// - Returns: True when this one starts a pause.
+    mutating func wrongGuess(at time: TimeInterval) -> Bool {
+        wrongGuesses += 1
+        guard wrongGuesses >= Self.guessesPerPause else { return false }
+        wrongGuesses = 0
+        pausedUntil = time + nextPause
+        nextPause = min(2 * nextPause, Self.longestPause)
+        return true
+    }
+
+    /// A remote paired with the right PIN: starts afresh.
+    mutating func paired() { self = PairingLockout() }
+}
+
 /// This device's pairing identity and the tokens it shares with its peers
 /// (paired remotes on the scope camera, paired scope cameras on a remote).
 public final class PairingStore: @unchecked Sendable {

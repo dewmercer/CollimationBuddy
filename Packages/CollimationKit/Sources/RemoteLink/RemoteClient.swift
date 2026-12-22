@@ -89,7 +89,7 @@ public final class RemoteClient: @unchecked Sendable {
         case disconnected(String?)
     }
 
-    public static let wrongPINReason = "Wrong PIN. Try again to get a new PIN on the scope camera."
+    public static let wrongPINReason = "Wrong PIN. Wait half a minute, then try again to get a new PIN on the scope camera."
 
     public let events: AsyncStream<Event>
     private let continuation: AsyncStream<Event>.Continuation

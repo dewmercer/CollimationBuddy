@@ -27,6 +27,8 @@ public final class RemoteHost: @unchecked Sendable {
     private let deviceName: String
     private let advertise: Bool
     private let pairing: PairingStore
+    /// Monotonic time, seconds.
+    private let uptime: @Sendable () -> TimeInterval
 
     // queue only
     private var listener: NWListener?
@@ -35,6 +37,7 @@ public final class RemoteHost: @unchecked Sendable {
     private var peers: [ObjectIdentifier: Peer] = [:]
     private var lastState: Data?
     private var frameID: UInt64 = 0
+    private var lockout = PairingLockout()
 
     /// Only touched on `queue`.
     private final class Peer: @unchecked Sendable {
@@ -77,7 +80,10 @@ public final class RemoteHost: @unchecked Sendable {
     /// - Parameters:
     ///   - advertise: publish a Bonjour service (off in tests that connect by port).
     ///   - pairing: the remotes this scope camera has paired with.
-    public init(deviceName: String, advertise: Bool = true, pairing: PairingStore = .pairedRemotes) {
+    ///   - uptime: monotonic time in seconds (tests pass their own).
+    public init(deviceName: String, advertise: Bool = true, pairing: PairingStore = .pairedRemotes,
+                uptime: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.uptime = uptime
         self.deviceName = deviceName
         self.advertise = advertise
         self.pairing = pairing
@@ -296,6 +302,10 @@ public final class RemoteHost: @unchecked Sendable {
             admit(peer, secret: token, newToken: nil)
             return
         }
+        guard !lockout.isPaused(at: uptime()) else {
+            peer.wire.close("Too many wrong PINs. Wait a few minutes, then try again.")
+            return
+        }
         let pin = Pairing.newPIN()
         peer.pin = pin
         continuation.yield(.pairingRequested(PairingRequest(id: peer.id, deviceName: info.deviceName, pin: pin)))
@@ -309,12 +319,17 @@ public final class RemoteHost: @unchecked Sendable {
               let transcript = peer.transcript else { return }
         if LinkSecurity.verify(proof, secret: Data(pin.utf8), transcript: transcript) {
             peer.pin = nil
+            lockout.paired()
             continuation.yield(.pairingEnded(id: peer.id))
             let token = Pairing.randomBytes(32)
             admit(peer, secret: Data(pin.utf8), newToken: token) // the token travels encrypted
             if peer.greeted { pairing.setToken(token, for: remoteID) }
         } else {
-            peer.pinAttemptsLeft -= 1
+            let pauses = lockout.wrongGuess(at: uptime())
+            peer.pinAttemptsLeft = pauses ? 0 : peer.pinAttemptsLeft - 1
+            if pauses { // nobody else may guess on either
+                for other in peers.values where other !== peer && other.pin != nil { other.wire.close("Too many wrong PINs") }
+            }
             guard let data = try? WireCodec.encodeJSON(HostMessage.pinRequired(attemptsLeft: peer.pinAttemptsLeft)) else { return }
             if peer.pinAttemptsLeft > 0 {
                 peer.wire.send(data)
