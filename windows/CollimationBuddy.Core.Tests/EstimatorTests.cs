@@ -57,6 +57,25 @@ public class EstimatorTests
         Assert.Equal(1, e.SampleCount);
     }
 
+    /// <summary>A few bad frames are only seeing; a full window of them means the star is gone.</summary>
+    [Fact]
+    public void Rolling_ALostStarClearsTheEstimate()
+    {
+        var est = new RollingEstimator(5);
+        void Lose(int frames)
+        {
+            for (int i = 0; i < frames; i++) est.Add(Coarse(default, quality: AnalysisQuality.NoStar));
+        }
+        for (int i = 0; i < 5; i++) est.Add(Coarse(new Point2(3, 0)));
+        Lose(4);
+        Assert.Equal(5, est.Current!.SampleCount);
+        est.Add(Coarse(new Point2(3, 0))); // the count of bad frames starts over
+        Lose(4);
+        Assert.NotNull(est.Current);
+        Lose(1);
+        Assert.Null(est.Current);
+    }
+
     /// <summary>Only the newest capacity samples count.</summary>
     [Fact]
     public void Rolling_KeepsOnlyCapacitySamples()

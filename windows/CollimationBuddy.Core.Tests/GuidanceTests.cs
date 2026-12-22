@@ -305,6 +305,17 @@ public class GuidanceTests
         Assert.True(d.Update(Estimate(0.01), 0.015, 6.6));
     }
 
+    /// <summary>A frame without the star repeats the old estimate, which must not run out the clock.</summary>
+    [Fact]
+    public void FramesThatCouldNotBeMeasuredNeverComplete()
+    {
+        var d = new CollimationDetector(holdSeconds: 3);
+        d.Update(Estimate(0.01), 0.015, 0);
+        Assert.False(d.Update(Estimate(0.01), 0.015, 4, measured: false));
+        Assert.False(d.IsCollimated);
+        Assert.True(d.Update(Estimate(0.01), 0.015, 4.1)); // one bad frame does not restart the clock
+    }
+
     /// <summary>A clone is independent, as a copy of the Swift struct is.</summary>
     [Fact]
     public void DetectorCloneIsIndependent()

@@ -21,6 +21,8 @@ public struct RollingEstimator: Sendable {
     public var spreadScale: Double
     private var samples: [(vector: Point2, error: Double, radius: Double)] = []
     private var mode: AnalysisMode?
+    /// Unusable results since the last usable one.
+    private var misses = 0
 
     public init(capacity: Int = 15, spreadScale: Double = 0.01) {
         precondition(capacity > 0)
@@ -31,11 +33,18 @@ public struct RollingEstimator: Sendable {
     public mutating func reset() {
         samples.removeAll()
         mode = nil
+        misses = 0
     }
 
-    /// Adds a frame's result. Unusable results are ignored; a mode change resets history.
+    /// Adds a frame's result. A few unusable results are ignored (seeing); `capacity` of them in a
+    /// row mean the star is gone and reset history, and so does a mode change.
     public mutating func add(_ result: AnalysisResult) {
-        guard result.isUsable else { return }
+        guard result.isUsable else {
+            misses += 1
+            if misses >= capacity { reset() }
+            return
+        }
+        misses = 0
         if mode != result.mode { reset(); mode = result.mode }
         switch result.mode {
         case .coarse:

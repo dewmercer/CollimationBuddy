@@ -130,6 +130,19 @@ struct CollimationDetectorTests {
     }
 }
 
+extension CollimationDetectorTests {
+    /// A frame without the star repeats the old estimate, which must not run out the clock.
+    @Test func framesThatCouldNotBeMeasuredNeverComplete() {
+        var d = CollimationDetector(holdSeconds: 3)
+        _ = d.update(estimate: estimate(0.01), threshold: 0.015, time: 0)
+        let unmeasured = d.update(estimate: estimate(0.01), threshold: 0.015, time: 4, measured: false)
+        #expect(!unmeasured)
+        #expect(!d.isCollimated)
+        let measured = d.update(estimate: estimate(0.01), threshold: 0.015, time: 4.1)
+        #expect(measured, "one bad frame does not restart the clock")
+    }
+}
+
 /// Calibrate and collimate the simulated star using only what the app sees: frames.
 struct EndToEndGuidanceTests {
     /// Feeds frames into a fresh estimator until it has `count` samples; returns the estimate.
