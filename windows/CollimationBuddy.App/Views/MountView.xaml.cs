@@ -29,6 +29,9 @@ public sealed partial class MountView : UserControl
         Update();
     }
 
+    /// <summary>The user wants the star guide.</summary>
+    internal event Action? FindStarAsked;
+
     /// <summary>What the panel shows.</summary>
     internal MountViewModel Mount { get; }
 
@@ -43,6 +46,11 @@ public sealed partial class MountView : UserControl
         Speed.Set(Mount.JogRate, SlewRate.Min, SlewRate.Max);
         if (Log.IsExpanded) ShowLog();
     }
+
+    /// <summary>Opens the star guide.</summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">Unused.</param>
+    private void OnFindStar(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => FindStarAsked?.Invoke();
 
     /// <summary>The log is opening.</summary>
     /// <param name="sender">The expander.</param>

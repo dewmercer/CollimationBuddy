@@ -7,6 +7,7 @@
 using CollimationBuddy.Core;
 using CollimationBuddy.ViewModels;
 using CollimationBuddy.ViewModels.Drawing;
+using CollimationBuddy.ViewModels.Panels;
 
 namespace CollimationBuddy.ViewModels.Tests;
 
@@ -183,6 +184,30 @@ public class DrawingTests
         JogLayout flat = JogLayout.Around(PictureLayout.Fit(100, 50, 400, 90)!.Value, 400, 90, 0, 44);
         Assert.True(flat.Down.Y - flat.Up.Y >= 88, "the buttons must not cover each other");
     }
+
+    /// <summary>The history chart starts at zero, ends at a round number, and spaces the sessions by date.</summary>
+    [Fact]
+    public void TheHistoryIsSpacedByDate()
+    {
+        var day = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        HistoryChart chart = HistoryChart.Build(new HistoryPoint[] { new(day, 9), new(day.AddDays(1), 3), new(day.AddDays(4), 0) }, 100, 50)!;
+        Assert.Equal(10, chart.Maximum);
+        Assert.Equal(new[] { new Point2(0, 5), new Point2(25, 35), new Point2(100, 50) }, chart.Points);
+        Assert.Equal(new Point2(50, 50), HistoryChart.Build(new HistoryPoint[] { new(day, 0), new(day, 0) }, 100, 50)!.Points[0]); // one moment: the middle
+        Assert.Null(HistoryChart.Build(new HistoryPoint[] { new(day, 1) }, 100, 50));
+    }
+
+    /// <summary>The top of the chart is the next of 1, 2 or 5 times a power of ten.</summary>
+    /// <param name="value">The highest value.</param>
+    /// <param name="top">The top.</param>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(0.4, 1)]
+    [InlineData(1.2, 2)]
+    [InlineData(5, 5)]
+    [InlineData(5.1, 10)]
+    [InlineData(34, 50)]
+    public void TheTopIsRound(double value, double top) => Assert.Equal(top, HistoryChart.Top(value));
 
     /// <summary>The picture is gray by day and red at night.</summary>
     [Fact]

@@ -54,6 +54,8 @@ public sealed partial class SessionPage : UserControl
         Guidance.Children.Add(new GuidanceView(session));
         Panels.Children.Add(mountView);
         Panels.Children.Add(new CameraView(session));
+        Panels.Children.Add(new SettingsView(session));
+        mountView.FindStarAsked += ShowStarGuide;
         ShowTab();
         Live.LayoutChanged += PlaceArrows;
         StatusPlace.SizeChanged += (_, _) => PlaceArrows();
@@ -66,6 +68,15 @@ public sealed partial class SessionPage : UserControl
         {
             if (e.PropertyName == nameof(ScopeSession.AnalysisMode)) ShowMode();
         };
+    }
+
+    /// <summary>Shows the star guide; only now is the location asked for.</summary>
+    private async void ShowStarGuide()
+    {
+        var view = new StarGuideView(session);
+        _ = view.Guide.OpenAsync();
+        try { await Dialogs.ShowPanelAsync("Stars", view, this); }
+        finally { view.Guide.Dispose(); }
     }
 
     /// <summary>Marks the session's mode.</summary>

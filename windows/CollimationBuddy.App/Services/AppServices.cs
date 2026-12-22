@@ -17,19 +17,20 @@ internal static class AppServices
     public static string Version { get; } =
         typeof(AppServices).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
 
+    /// <summary>Where recordings are saved. A trial data folder keeps everything together, away from the user's documents.</summary>
+    public static string RecordingsFolder => Program.HasOwnDataFolder ? Path.Combine(Program.DataFolder, "Recordings")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Collimation Buddy");
+
     /// <summary>Opens the session. Call on the UI thread.</summary>
     /// <returns>The session, with the camera off.</returns>
     public static Task<ScopeSession> OpenSessionAsync()
     {
-        // A trial data folder keeps everything together, away from the user's documents.
-        string recordings = Program.HasOwnDataFolder ? Path.Combine(Program.DataFolder, "Recordings")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Collimation Buddy");
         return ScopeSession.CreateAsync(new SessionServices
         {
             Ui = new UiContext(SynchronizationContext.Current!),
             Store = new FileKeyValueStore(Program.DataFolder),
             HistoryDirectory = Path.Combine(Program.DataFolder, "History"),
-            RecordingsDirectory = recordings,
+            RecordingsDirectory = RecordingsFolder,
             AppVersion = Version,
             CreateCamera = () => new NoCamera(),
             SimulatedByDefault = true, // until there is a camera to choose

@@ -44,6 +44,22 @@ internal static class Dialogs
         finally { if (open == dialog) open = null; }
     }
 
+    /// <summary>Shows a panel that can be longer than the window.</summary>
+    /// <param name="title">The title.</param>
+    /// <param name="panel">The panel.</param>
+    /// <param name="over">An element of the window.</param>
+    /// <returns>A task that completes when the user has closed it.</returns>
+    public static async Task ShowPanelAsync(string title, FrameworkElement panel, FrameworkElement over)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = title, CloseButtonText = "Done", DefaultButton = ContentDialogButton.Close,
+            Content = new ScrollViewer { Content = panel, Padding = new Thickness(0, 0, 16, 0), HorizontalScrollMode = ScrollMode.Disabled },
+        };
+        dialog.Resources["ContentDialogMaxWidth"] = 640.0;
+        await ShowAsync(dialog, over);
+    }
+
     /// <summary>Shows a message.</summary>
     /// <param name="title">The title.</param>
     /// <param name="text">The message.</param>

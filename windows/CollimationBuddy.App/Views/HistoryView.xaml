@@ -1,0 +1,85 @@
+<!-- windows/CollimationBuddy.App/Views/HistoryView.xaml -->
+<!-- Purpose: -->
+<!--   How far off the telescope was at each session. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.HistoryView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
+    xmlns:panels="using:CollimationBuddy.ViewModels.Panels"
+    IsTabStop="False">
+    <StackPanel Spacing="8" Width="500">
+        <TextBlock local:Show.Text="{x:Bind History.Message, Mode=OneWay}" Style="{StaticResource BodyText}" />
+        <StackPanel x:Name="ChartPanel" Spacing="8">
+            <TextBlock Text="{x:Bind panels:HistoryViewModel.ChartTitle}" Style="{StaticResource SectionTitle}" />
+            <StackPanel Style="{StaticResource Card}">
+                <Grid ColumnSpacing="10" RowSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="140" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="TopLabel" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" Margin="0,-8,0,0" />
+                    <TextBlock Text="0%" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,-8" />
+                    <Canvas x:Name="Chart" Grid.Column="1" Width="412" Height="140" HorizontalAlignment="Left" AutomationProperties.Name="Error on arrival, by date" />
+                    <TextBlock x:Name="FirstDate" Grid.Row="1" Grid.Column="1" Style="{StaticResource SecondaryText}" />
+                    <TextBlock x:Name="LastDate" Grid.Row="1" Grid.Column="1" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+        <TextBlock Text="{x:Bind History.ProfileName, Mode=OneWay}" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+        <ItemsControl ItemsSource="{x:Bind History.Rows, Mode=OneWay}" IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2" Expanding="OnExpanding" Loaded="OnRowLoaded">
+                        <Expander.Header>
+                            <Grid Padding="0,8">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Date}" Style="{StaticResource HeadlineText}" />
+                                    <TextBlock Text="{Binding Readings}" Style="{StaticResource BodyText}" />
+                                    <TextBlock local:Show.Text="{Binding Seeing}" Style="{StaticResource SecondaryText}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Expander.Header>
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{Binding DateAndTime}" Style="{StaticResource BodyText}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Before" Style="{StaticResource HeadlineText}" />
+                                    <Image Tag="before" Stretch="Uniform" AutomationProperties.Name="Picture before" />
+                                    <TextBlock Text="{Binding Before}" Style="{StaticResource BodyText}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4" local:Show.Text="{Binding After}">
+                                    <TextBlock Text="After" Style="{StaticResource HeadlineText}" />
+                                    <Image Tag="after" Stretch="Uniform" AutomationProperties.Name="Picture after" />
+                                    <TextBlock Text="{Binding After}" Style="{StaticResource BodyText}" />
+                                    <TextBlock local:Show.Text="{Binding SeeingAfter}" Style="{StaticResource SecondaryText}" />
+                                </StackPanel>
+                            </Grid>
+                            <Button Content="Delete…">
+                                <Button.Flyout>
+                                    <Flyout>
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="Delete this session?" Style="{StaticResource BodyText}" />
+                                            <Button Content="Delete" Click="OnDelete" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+                    </Expander>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

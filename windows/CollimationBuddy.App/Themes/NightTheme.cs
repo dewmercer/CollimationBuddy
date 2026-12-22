@@ -59,6 +59,9 @@ internal static class NightTheme
         }
         var themes = new ResourceDictionary();
         themes.ThemeDictionaries["Light"] = night;
+        // A dictionary without the theme asked for answers from another one, so these must exist to stay out of the way.
+        themes.ThemeDictionaries["Dark"] = new ResourceDictionary();
+        themes.ThemeDictionaries["HighContrast"] = new ResourceDictionary();
         app.MergedDictionaries.Add(themes);
     }
 

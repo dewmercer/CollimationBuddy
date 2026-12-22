@@ -37,7 +37,7 @@
             <TextBlock Text="{x:Bind Mount.ConnectionHint, Mode=OneWay}" Style="{StaticResource SectionNote}" />
 
             <StackPanel Style="{StaticResource Card}" Margin="0,8,0,0">
-                <Button x:Name="FindStar" Content="Find a Star to Collimate On" Style="{StaticResource WideButton}" />
+                <Button Content="Find a Star to Collimate On" Click="OnFindStar" Style="{StaticResource WideButton}" />
             </StackPanel>
             <TextBlock Text="{x:Bind panels:MountViewModel.StarsText}" Style="{StaticResource SectionNote}" />
 

@@ -1,0 +1,74 @@
+<!-- windows/CollimationBuddy.App/Views/SettingsView.xaml -->
+<!-- Purpose: -->
+<!--   The telescope, observing, collimation, recording and display settings. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
+    xmlns:panels="using:CollimationBuddy.ViewModels.Panels"
+    IsTabStop="False">
+    <ScrollViewer Padding="16,12" HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="8">
+            <TextBlock Text="Telescope" Style="{StaticResource SectionTitle}" />
+            <StackPanel Style="{StaticResource Card}">
+                <ComboBox x:Name="Profile" Header="Profile" HorizontalAlignment="Stretch" DisplayMemberPath="Name" SelectionChanged="OnProfile" />
+                <Button Content="History" Style="{StaticResource WideButton}" Click="OnHistory" />
+                <Button Content="New Profile…" Style="{StaticResource WideButton}" Click="OnNewProfile" />
+                <Button x:Name="Delete" Content="Delete Profile…" Style="{StaticResource WideButton}" Click="OnDeleteProfile" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:SettingsViewModel.ProfileText}" Style="{StaticResource SectionNote}" />
+
+            <TextBlock Text="Observing" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <StackPanel Style="{StaticResource Card}" Orientation="Horizontal" AutomationProperties.Name="Observing">
+                <RadioButton x:Name="Night" GroupName="Observing" Content="Night" MinWidth="0" Padding="8,6,12,0" Checked="OnObserving" />
+                <RadioButton x:Name="Day" GroupName="Observing" Content="Day" MinWidth="0" Padding="8,6,12,0" Checked="OnObserving" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind Settings.ObservingText, Mode=OneWay}" Style="{StaticResource SectionNote}" />
+
+            <TextBlock Text="{x:Bind Settings.CollimationTitle, Mode=OneWay}" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <StackPanel Style="{StaticResource Card}">
+                <StackPanel Orientation="Horizontal" Spacing="4" AutomationProperties.Name="Tolerance">
+                    <RadioButton x:Name="Strict" GroupName="Tolerance" Content="Strict" MinWidth="0" Padding="8,6,8,0" Checked="OnTolerance" />
+                    <RadioButton x:Name="Standard" GroupName="Tolerance" Content="Standard" MinWidth="0" Padding="8,6,8,0" Checked="OnTolerance" />
+                    <RadioButton x:Name="Relaxed" GroupName="Tolerance" Content="Relaxed" MinWidth="0" Padding="8,6,8,0" Checked="OnTolerance" />
+                </StackPanel>
+                <Button Content="{x:Bind Settings.CalibrateTitle, Mode=OneWay}" Style="{StaticResource WideButton}" Command="{x:Bind Settings.CalibrateCommand}" />
+                <Button x:Name="ClearScrews" Content="Clear Screw Calibration" Style="{StaticResource WideButton}" Command="{x:Bind Settings.ClearCalibrationCommand}" />
+                <CheckBox Content="Sound When Collimated" IsChecked="{x:Bind Settings.SoundCues, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind Settings.ToleranceText, Mode=OneWay}" Style="{StaticResource SectionNote}" />
+
+            <TextBlock Text="Recording" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <StackPanel Style="{StaticResource Card}">
+                <CheckBox Content="Record Frames" IsChecked="{x:Bind Settings.IsRecording, Mode=TwoWay}" />
+                <TextBlock local:Show.Text="{x:Bind Settings.Saved, Mode=OneWay}" Style="{StaticResource BodyText}" />
+                <Button Content="Open Recordings Folder" Style="{StaticResource WideButton}" Click="OnOpenRecordings" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind Settings.RecordingText}" Style="{StaticResource SectionNote}" />
+
+            <TextBlock Text="Display" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <StackPanel Style="{StaticResource Card}">
+                <Grid>
+                    <Button Content="Rotate Image 90°" Command="{x:Bind Settings.RotateCommand}" />
+                    <TextBlock Text="{x:Bind Settings.Rotation, Mode=OneWay}" Style="{StaticResource BodyText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+                <CheckBox Content="Flip Left to Right" IsChecked="{x:Bind Settings.FlipHorizontal, Mode=TwoWay}" />
+                <CheckBox Content="Flip Top to Bottom" IsChecked="{x:Bind Settings.FlipVertical, Mode=TwoWay}" />
+                <CheckBox Content="Zoomed Star" IsChecked="{x:Bind Settings.ShowStarInset, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:SettingsViewModel.DisplayText}" Style="{StaticResource SectionNote}" />
+
+            <StackPanel Style="{StaticResource Card}" Margin="0,8,0,0">
+                <CheckBox Content="Simulated Star" IsChecked="{x:Bind Settings.UsesSimulatedStar, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:SettingsViewModel.SimulatedText}" Style="{StaticResource SectionNote}" />
+
+            <Button Content="How to Collimate" Style="{StaticResource WideButton}" Margin="0,8,0,0" Click="OnHelp" />
+            <TextBlock Text="{x:Bind Settings.Version}" Style="{StaticResource SectionNote}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
