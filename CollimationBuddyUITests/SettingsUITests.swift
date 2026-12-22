@@ -1,11 +1,21 @@
+// CollimationBuddyUITests/SettingsUITests.swift
+//
+// Purpose:
+//   Tests the settings, recording and help screens.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Settings sheet (night mode), frame recording, help, and Change Role.
 final class SettingsUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// Settings can be changed, frames recorded, help opened and the role changed.
     @MainActor
     func testSettingsRecordingAndHelp() throws {
         let app = XCUIApplication()
@@ -57,6 +67,10 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(scopeCamera.waitForExistence(timeout: 5), "Should be back at the role choice")
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

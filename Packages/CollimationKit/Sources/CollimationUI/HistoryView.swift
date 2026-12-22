@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/HistoryView.swift
+//
+// Purpose:
+//   Shows a telescope's past collimation sessions with their pictures.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Charts
 import CollimationCore
 import SwiftUI
@@ -103,6 +111,9 @@ struct HistoryRow: View {
     }
 }
 
+/// An error as a percentage.
+/// - Parameter error: The error, where 1 is 100%.
+/// - Returns: The text.
 func percent(_ error: Double) -> String { String(format: "%.1f%%", error * 100) }
 
 extension AnalysisMode {
@@ -138,6 +149,12 @@ struct HistoryEntryView: View {
         }
     }
 
+    /// A picture with its title and reading.
+    /// - Parameters:
+    ///   - title: The title.
+    ///   - image: The picture, or nil when there is none.
+    ///   - reading: The reading taken with it.
+    /// - Returns: The view.
     private func picture(_ title: String, _ image: Image?, _ reading: LoggedReading) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline.bold())
@@ -157,6 +174,9 @@ struct HistoryEntryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Reads a picture for display.
+    /// - Parameter data: The JPEG data, or nil.
+    /// - Returns: The picture, or nil when there is none that can be read.
     private static func image(_ data: Data?) -> Image? {
         guard let data else { return nil }
         #if canImport(UIKit)

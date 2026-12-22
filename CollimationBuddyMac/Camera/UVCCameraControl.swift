@@ -23,7 +23,9 @@ final class UVCCameraControl {
     private let units: UVCControlUnits
 
     // Standard USB request: GET_DESCRIPTOR from the device.
+    /// Request type for reading a standard descriptor from the device (USB 2.0).
     private static let getDescriptorType: UInt8 = 0x80
+    /// Number of the standard GET_DESCRIPTOR request.
     private static let getDescriptor: UInt8 = 0x06
     /// wValue for the first configuration descriptor (type 2, index 0).
     private static let configurationDescriptor: UInt16 = 0x0200
@@ -105,6 +107,8 @@ final class UVCCameraControl {
     // MARK: Requests
 
     /// The first configuration descriptor with everything after it (interfaces, units).
+    /// - Parameter device: The opened USB device.
+    /// - Returns: The descriptors, or nil when they can't be read.
     private static func readConfiguration(_ device: OpaquePointer) -> [UInt8]? {
         var header = [UInt8](repeating: 0, count: Int(configurationHeaderLength))
         guard request(device, getDescriptorType, getDescriptor, configurationDescriptor, 0, &header) == header.count
@@ -118,6 +122,14 @@ final class UVCCameraControl {
     }
 
     /// A GET_MIN/GET_MAX/GET_CUR of a little-endian unsigned control value.
+    /// - Parameters:
+    ///   - device: The opened USB device.
+    ///   - units: The camera's units.
+    ///   - req: Which value to ask for.
+    ///   - unit: The unit or terminal. Valid range: 1 to 255.
+    ///   - selector: The control's selector.
+    ///   - length: The control's size in bytes. Valid range: 1 to 8.
+    /// - Returns: The value, or nil when the camera didn't answer in full.
     private static func get(_ device: OpaquePointer, _ units: UVCControlUnits, _ req: UVC.Request,
                             unit: Int, selector: UInt8, length: Int) -> Int? {
         var data = [UInt8](repeating: 0, count: length)
@@ -128,6 +140,13 @@ final class UVCCameraControl {
     }
 
     /// A SET_CUR; true when the camera accepted it.
+    /// - Parameters:
+    ///   - device: The opened USB device.
+    ///   - units: The camera's units.
+    ///   - unit: The unit or terminal. Valid range: 1 to 255.
+    ///   - selector: The control's selector.
+    ///   - bytes: The new value, lowest byte first.
+    /// - Returns: Whether the camera accepted it.
     private static func set(_ device: OpaquePointer, _ units: UVCControlUnits,
                             unit: Int, selector: UInt8, bytes: [UInt8]) -> Bool {
         var data = bytes
@@ -136,6 +155,13 @@ final class UVCCameraControl {
     }
 
     /// Sends a control request with `data` as the buffer.
+    /// - Parameters:
+    ///   - device: The opened USB device.
+    ///   - type: The request's type and direction.
+    ///   - req: The request's number.
+    ///   - value: The request's value.
+    ///   - index: The request's index.
+    ///   - data: The bytes to send, or space for the answer.
     /// - Returns: The bytes transferred, or nil when the request failed.
     private static func request(_ device: OpaquePointer, _ type: UInt8, _ req: UInt8, _ value: UInt16,
                                 _ index: UInt16, _ data: inout [UInt8]) -> Int? {
@@ -148,6 +174,10 @@ final class UVCCameraControl {
     }
 
     /// `value` as `count` little-endian bytes.
+    /// - Parameters:
+    ///   - value: The number.
+    ///   - count: How many bytes. Valid range: 0 to 8.
+    /// - Returns: The bytes, lowest first.
     private static func littleEndian(_ value: Int, count: Int) -> [UInt8] {
         (0..<count).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
     }

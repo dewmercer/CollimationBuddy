@@ -120,6 +120,9 @@ final class QHYCameraDriver: ZWOCameraDriver {
     /// How long to wait between polls for a live frame, in microseconds.
     private static let pollInterval: UInt32 = 2_000
 
+    /// Opens the first camera found.
+    /// - Returns: What the camera reports about itself.
+    /// - Throws: `ZWOCameraError` when the library or a camera is missing, or it can't be opened.
     func open() throws -> ZWOCameraInfo {
         guard let sdk = QHYSDK.shared else { throw ZWOCameraError.noCamera }
         return try state.withLock { s in
@@ -162,6 +165,9 @@ final class QHYCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the part of the sensor to read.
+    /// - Parameter r: The part to read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses it.
     func setRegion(_ r: ZWORegion) throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -181,6 +187,11 @@ final class QHYCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the exposure time and the gain.
+    /// - Parameters:
+    ///   - seconds: The exposure time, within the camera's range.
+    ///   - gain: The gain, within the range the driver reports.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses them.
     func setExposure(seconds: Double, gain: Int) throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -191,6 +202,8 @@ final class QHYCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Starts the stream of frames, unless it is running.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or can't start.
     func startVideo() throws {
         let sdk = try Self.sdk()
         try state.withLock { s in
@@ -201,6 +214,12 @@ final class QHYCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Reads the next frame.
+    /// - Parameters:
+    ///   - buffer: Gets the pixels, row by row; must hold a whole frame.
+    ///   - timeout: Seconds to wait. Valid range: above 0.
+    /// - Returns: Whether a frame was read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or is gone.
     func readFrame(into buffer: UnsafeMutableBufferPointer<UInt16>, timeout: Double) throws -> Bool {
         let sdk = try Self.sdk()
         return try state.withLock { s in
@@ -245,6 +264,7 @@ final class QHYCameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Stops the video and closes the camera.
     func close() {
         guard let sdk = QHYSDK.shared else { return }
         state.withLock { Self.close(&$0, sdk) }
@@ -252,6 +272,10 @@ final class QHYCameraDriver: ZWOCameraDriver {
 
     // MARK: Helpers
 
+    /// Closes the camera, if it is open.
+    /// - Parameters:
+    ///   - s: The driver's state.
+    ///   - sdk: QHY's library.
     private static func close(_ s: inout State, _ sdk: QHYSDK) {
         guard let h = s.handle else { return }
         if s.live { _ = sdk.stopLive(h) }
@@ -259,21 +283,35 @@ final class QHYCameraDriver: ZWOCameraDriver {
         s = State()
     }
 
+    /// QHY's library.
+    /// - Returns: The library.
+    /// - Throws: `ZWOCameraError.noCamera` when it isn't installed.
     private static func sdk() throws -> QHYSDK {
         guard let sdk = QHYSDK.shared else { throw ZWOCameraError.noCamera }
         return sdk
     }
 
+    /// The open camera.
+    /// - Parameter s: The driver's state.
+    /// - Returns: Its handle.
+    /// - Throws: `ZWOCameraError.sdk` when no camera is open.
     private static func openHandle(_ s: State) throws -> QHYSDK.Handle {
         guard let h = s.handle else { throw ZWOCameraError.sdk("The camera is not open.") }
         return h
     }
 
     /// A NUL-terminated C string buffer as a string.
+    /// - Parameter chars: The buffer.
+    /// - Returns: The text before the first zero.
     private static func string(_ chars: [CChar]) -> String {
         String(decoding: chars.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
+    /// Checks a result of the library.
+    /// - Parameters:
+    ///   - result: The result.
+    ///   - what: What was tried, for the message.
+    /// - Throws: `ZWOCameraError.sdk` when it isn't success.
     private static func check(_ result: UInt32, _ what: String) throws {
         guard result != QHYSDK.success else { return }
         throw ZWOCameraError.sdk("QHY camera: \(what) failed (error \(Int32(bitPattern: result)))")

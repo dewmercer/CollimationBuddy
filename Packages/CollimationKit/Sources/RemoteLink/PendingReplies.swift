@@ -18,6 +18,7 @@ public final class PendingReplies<Key: Hashable, Value: Sendable> {
     /// Numbers the requests; only grows.
     private var nextID = 0
 
+    /// No questions are waiting yet.
     public init() {}
 
     /// Waits for the answer to a request.

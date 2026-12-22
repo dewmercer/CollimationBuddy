@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/Mount.swift
+//
+// Purpose:
+//   What mount control is built on: axes, directions, slew rates, the mount calibration and the
+//   planning of recentering moves.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 // MARK: - Basic types
@@ -43,9 +52,14 @@ public enum JogDirection: String, Codable, Sendable, CaseIterable {
 
 /// Celestron hand-control slew rates 1…9, as approximate speeds (arcsec/s).
 public enum SlewRate {
+    /// The rates the user can choose.
     public static let range = 1...9
+    /// The speed of each rate, from 0 (stopped) to 9 (fastest).
     static let arcsecPerSecond: [Double] = [0, 30, 60, 120, 240, 480, 1080, 1800, 7200, 14400]
 
+    /// The speed of a hand-control rate.
+    /// - Parameter rate: The rate. Valid range: 0 to 9; other values are clamped.
+    /// - Returns: The speed in arcseconds per second.
     public static func speed(_ rate: Int) -> Double { arcsecPerSecond[rate.clamped(to: 0...9)] }
 }
 
@@ -62,6 +76,13 @@ public struct MountCalibration: Codable, Sendable, Equatable {
     public var lens: CameraLens
     public var date: Date
 
+    /// How each axis moves the star in the image.
+    /// - Parameters:
+    ///   - responses: The star's speed for a positive move of each axis, in pixels per second at `rate`.
+    ///   - rate: The hand-control rate it was measured at. Valid range: 1 to 9.
+    ///   - zoom: The camera's zoom while measuring. Valid range: above 0.
+    ///   - lens: The lens used.
+    ///   - date: When it was measured.
     public init(responses: [MountAxis: Point2], rate: Int, zoom: Double, lens: CameraLens, date: Date = Date()) {
         self.responses = responses
         self.rate = rate
@@ -71,6 +92,10 @@ public struct MountCalibration: Codable, Sendable, Equatable {
     }
 
     /// Responses scaled to the current zoom, or nil if the lens changed (unknown scale).
+    /// - Parameters:
+    ///   - currentZoom: The zoom now.
+    ///   - currentLens: The lens now.
+    /// - Returns: The speeds in pixels per second at the calibration's rate, or nil.
     public func responses(zoom currentZoom: Double, lens currentLens: CameraLens) -> [MountAxis: Point2]? {
         guard currentLens == lens, zoom > 0 else { return nil }
         let k = currentZoom / zoom
@@ -78,6 +103,8 @@ public struct MountCalibration: Codable, Sendable, Equatable {
     }
 
     /// The axis move that best pushes the star in a screen direction.
+    /// - Parameter direction: Where the star should go, in image coordinates.
+    /// - Returns: The axis and which way to move it.
     public func axisMove(toward direction: Point2) -> (MountAxis, MoveDirection) {
         var best: (MountAxis, MoveDirection, Double) = (.azimuth, .positive, -.infinity)
         for (axis, r) in responses {
@@ -106,6 +133,12 @@ public struct MountPulse: Sendable, Equatable {
     public var rate: Int
     public var duration: Double
 
+    /// A move of one axis for a set time.
+    /// - Parameters:
+    ///   - axis: The axis to move.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 1 to 9.
+    ///   - duration: Seconds. Valid range: above 0.
     public init(axis: MountAxis, direction: MoveDirection, rate: Int, duration: Double) {
         self.axis = axis
         self.direction = direction
@@ -122,6 +155,9 @@ public enum RecenterPlanner {
     ///   - maxRate: fastest rate to use (fine pointing near the center wants slow rates).
     ///   - minPulse: preferred shortest pulse; shorter moves drop to a slower rate.
     ///   - maxPulse: longest pulse; bigger moves take several iterations.
+    ///   - offset: The star's offset from the middle, in pixels.
+    ///   - referenceRate: The rate `responses` was measured at. Valid range: 1 to 9.
+    /// - Returns: The pulses, at most one per axis; empty when the calibration can't reach the target.
     public static func plan(
         offset: Point2, responses: [MountAxis: Point2], referenceRate: Int,
         maxRate: Int = 6, minPulse: Double = 0.4, maxPulse: Double = 2.0
@@ -187,6 +223,7 @@ public struct MountState: Codable, Sendable, Equatable {
     /// A notice such as the last error or a tracking hint.
     public var message: String?
 
+    /// The state before a mount is connected.
     public init() {}
 }
 
@@ -201,6 +238,12 @@ public struct MountLogEntry: Codable, Sendable, Equatable, Identifiable {
     public var kind: Kind
     public var text: String
 
+    /// A line in the mount's log.
+    /// - Parameters:
+    ///   - id: The line's number.
+    ///   - time: When it was written.
+    ///   - kind: The kind of line.
+    ///   - text: The line.
     public init(id: Int, time: Date = Date(), kind: Kind, text: String) {
         self.id = id
         self.time = time

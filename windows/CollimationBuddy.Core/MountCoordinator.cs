@@ -781,6 +781,7 @@ public sealed partial class MountCoordinator
     /// <returns>Whether the stop was confirmed; true when there was nothing to stop.</returns>
     public Task<bool> StopForSleep()
     {
+        // How the messages about going to sleep begin.
         const string slept = "The PC went to sleep, so ";
         bool wasCentering = state.KeepCentered, simulated = state.IsSimulated;
         bool moves = state.Activity.Kind != MountActivityKind.Idle || jogCommands is { IsCompleted: false } || automationMotion is { IsCompleted: false };
@@ -801,6 +802,7 @@ public sealed partial class MountCoordinator
         _ = ConfirmAsync();
         return stop;
 
+        // Waits for the stop and, when it was confirmed, notes that none is owed any more. Never throws, except when memory runs out.
         async Task ConfirmAsync()
         {
             try { if (!await stop.ConfigureAwait(false)) return; }

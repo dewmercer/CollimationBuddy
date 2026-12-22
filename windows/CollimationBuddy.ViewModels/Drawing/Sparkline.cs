@@ -25,6 +25,7 @@ public sealed record Sparkline(IReadOnlyList<Point2> Points, double BestY)
         if (values.Count < 2 || !double.IsFinite(best) || !values.All(double.IsFinite)) return null;
         double low = values.Min(), high = values.Max();
         double span = Math.Max(high - low, Math.Max(0.05 * high, 0.1));
+        // The height at which a value is drawn; y points down, with a margin of 2 above and below.
         double Y(double value) => (value - low) / span * (height - 4) + 2;
         return new Sparkline(values.Select((v, i) => new Point2(i * width / (values.Count - 1), Y(v))).ToArray(), Y(best));
     }

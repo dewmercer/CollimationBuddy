@@ -21,6 +21,7 @@ public class PanelMountTests
     [Fact]
     public void ConnectionTexts()
     {
+        // The title and the detail shown for a connection state.
         static (string, string?) Texts(MountConnection c, bool simulated = false)
         {
             var state = new MountState { Connection = c, IsSimulated = simulated };
@@ -115,6 +116,7 @@ public class PanelMountTests
             asked.Add(direction);
             s.Jog(direction);
         };
+        // Lets this many seconds pass on the test's clock.
         async Task Pass(double seconds)
         {
             f.Time.Advance(TimeSpan.FromSeconds(seconds));

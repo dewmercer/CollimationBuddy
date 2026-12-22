@@ -1,3 +1,13 @@
+# project.yml
+#
+# Purpose:
+#   XcodeGen specification of the Xcode project: the iOS and macOS apps, their tests and
+#   schemes. It is the source of truth; run "xcodegen generate" after changing it and never
+#   edit CollimationBuddy.xcodeproj by hand.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
+
 name: CollimationBuddy
 options:
   bundleIdPrefix: org.davemercer

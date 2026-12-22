@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/RingAnalyzer.swift
+//
+// Purpose:
+//   Finds the star in a frame and measures it: the ring and its shadow when defocused (coarse), or
+//   the asymmetry of its light near focus (fine).
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Measures how far a defocused SCT star is from collimation.
@@ -33,9 +42,16 @@ public enum RingAnalyzer {
         /// Fine-mode azimuthal sectors.
         public var fineSectors: Int = 36
 
+        /// The settings the app uses.
         public init() {}
     }
 
+    /// Analyzes a frame.
+    /// - Parameters:
+    ///   - image: The frame.
+    ///   - mode: Coarse for a defocused star, fine for one near focus.
+    ///   - config: The analysis settings.
+    /// - Returns: What was found; `quality` tells what is wrong when it isn't usable.
     public static func analyze(
         _ image: LumaImage,
         mode: AnalysisMode = .coarse,
@@ -56,6 +72,8 @@ public enum RingAnalyzer {
     }
 
     /// Background = median of the 2-pixel image border; peak = 99.9th percentile.
+    /// - Parameter img: The frame.
+    /// - Returns: The levels, with the histogram they come from.
     static func levels(_ img: LumaImage) -> Levels {
         var border = [Int](repeating: 0, count: 256)
         var borderCount = 0
@@ -75,6 +93,12 @@ public enum RingAnalyzer {
         )
     }
 
+    /// The brightness below which a part of the pixels lies.
+    /// - Parameters:
+    ///   - hist: How many pixels have each brightness.
+    ///   - total: The number of pixels. Valid range: 0 or more.
+    ///   - p: The part. Valid range: 0 to 1.
+    /// - Returns: The brightness, 0 to 255.
     static func percentile(_ hist: [Int], total: Int, _ p: Double) -> Int {
         let target = Int((Double(total) * p).rounded(.up))
         var acc = 0
@@ -86,6 +110,8 @@ public enum RingAnalyzer {
     }
 
     /// Otsu threshold over the histogram between background and peak, clamped to a sane band.
+    /// - Parameter lv: The frame's levels.
+    /// - Returns: The brightness that separates star from background.
     static func threshold(_ lv: Levels) -> Double {
         let lo = Int(lv.background.rounded()), hi = Int(lv.peak.rounded())
         let span = lv.peak - lv.background
@@ -115,6 +141,10 @@ public enum RingAnalyzer {
     }
 
     /// Largest 8-connected component of pixels above `threshold`.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - threshold: The brightness that pixels must exceed.
+    /// - Returns: The component, or nil when no pixel is bright enough.
     static func largestComponent(_ img: LumaImage, above threshold: Double) -> Component? {
         let w = img.width, h = img.height
         var visited = [Bool](repeating: false, count: w * h)
@@ -150,6 +180,10 @@ public enum RingAnalyzer {
     }
 
     /// Component plus its enclosed holes: returns (area, centroid).
+    /// - Parameters:
+    ///   - comp: The component.
+    ///   - w: The image's width in pixels.
+    /// - Returns: The area in pixels and the middle of the filled region.
     static func filledRegion(_ comp: Component, imageWidth w: Int) -> (area: Int, centroid: Point2) {
         // Local grid with a 1-pixel pad so the outside flood can go around the component.
         let gw = comp.maxX - comp.minX + 3, gh = comp.maxY - comp.minY + 3
@@ -179,6 +213,13 @@ public enum RingAnalyzer {
     }
 
     /// Samples a smoothed intensity profile along a ray. Stops at the image edge.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - c: Where the ray starts.
+    ///   - angle: Its direction, in radians.
+    ///   - maxRadius: How far to go, in pixels. Valid range: 0 or more.
+    ///   - step: The distance between samples, in pixels. Valid range: above 0.
+    /// - Returns: The brightness along the ray, and whether it ran into the image's edge.
     static func profile(_ img: LumaImage, from c: Point2, angle: Double, maxRadius: Double, step: Double) -> (values: [Double], clipped: Bool) {
         let dx = cos(angle), dy = sin(angle)
         let n = Int(maxRadius / step) + 1
@@ -198,6 +239,11 @@ public enum RingAnalyzer {
 
     // MARK: - Coarse
 
+    /// Analyzes a defocused star: fits circles to the ring and to its shadow.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - cfg: The analysis settings.
+    /// - Returns: What was found.
     static func analyzeCoarse(_ img: LumaImage, _ cfg: Configuration) -> AnalysisResult {
         let lv = levels(img)
         var result = AnalysisResult(
@@ -287,6 +333,15 @@ public enum RingAnalyzer {
 
     /// Casts rays from `center`; returns the last falling edge (outer ring edge) and, when the
     /// ray starts in shadow, the first rising edge (shadow edge) at `level`, with sub-pixel interpolation.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - center: Where the rays start.
+    ///   - maxRadius: How far they go, in pixels. Valid range: above 0.
+    ///   - level: The brightness that counts as the edge.
+    ///   - background: The background's brightness.
+    ///   - cfg: The analysis settings.
+    /// - Returns: The points on the ring's and the shadow's edge, and how many rays ran into the image's
+    ///   edge.
     static func edgePoints(
         _ img: LumaImage, center: Point2, maxRadius: Double, level: Double, background: Double, cfg: Configuration
     )
@@ -325,11 +380,19 @@ public enum RingAnalyzer {
     }
 
     /// Last index at/above `level` followed by one below it (outer ring edge).
+    /// - Parameters:
+    ///   - v: The brightness along a ray.
+    ///   - level: The brightness of the edge.
+    /// - Returns: The index, or nil when there is no such edge.
     static func outerCrossing(_ v: [Double], _ level: Double) -> Int? {
         v.indices.dropLast().last(where: { v[$0] >= level && v[$0 + 1] < level })
     }
 
     /// When the ray starts in shadow, the first index at/above `level` (shadow edge).
+    /// - Parameters:
+    ///   - v: The brightness along a ray; at least one value.
+    ///   - level: The brightness of the edge.
+    /// - Returns: The index, or nil when the ray doesn't start in shadow or never leaves it.
     static func innerCrossing(_ v: [Double], _ level: Double) -> Int? {
         guard v[0] < level else { return nil }
         return v.indices.dropFirst().first(where: { v[$0] >= level })
@@ -339,6 +402,13 @@ public enum RingAnalyzer {
 
     /// Radius (pixels) of the circle around `c` holding half the light above `floor` within
     /// `maxRadius`. A standard focus measure: it shrinks as the star gets sharper.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - c: The star's center.
+    ///   - bg: The background's brightness, taken off every pixel.
+    ///   - R: How far from the center to look, in pixels. Valid range: 2 or more.
+    ///   - floor: Light weaker than this is not counted.
+    /// - Returns: The radius in pixels, or nil when it can't be measured.
     static func halfFluxRadius(_ img: LumaImage, center c: Point2, background bg: Double,
                                maxRadius R: Double, floor: Double) -> Double? {
         guard R >= 2 else { return nil }
@@ -369,6 +439,11 @@ public enum RingAnalyzer {
         return nil
     }
 
+    /// Analyzes a star near focus: measures how unevenly its light lies around its brightest part.
+    /// - Parameters:
+    ///   - img: The frame.
+    ///   - cfg: The analysis settings.
+    /// - Returns: What was found.
     static func analyzeFine(_ img: LumaImage, _ cfg: Configuration) -> AnalysisResult {
         let lv = levels(img)
         var result = AnalysisResult(

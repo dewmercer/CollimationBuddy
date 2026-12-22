@@ -20,6 +20,7 @@ if [ "${SKIP_TESTS:-0}" = "1" ]; then
     exit 0
 fi
 
+# 1 when the push updates main, otherwise 0.
 run_tests=0
 while read -r _local_ref local_sha remote_ref _remote_sha; do
     if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$ZERO_SHA" ]; then
@@ -28,8 +29,10 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
 done
 [ "$run_tests" -eq 0 ] && exit 0
 
+# The repository's root folder.
 repo=$(git rev-parse --show-toplevel)
 echo "pre-push: running the CollimationKit package tests before pushing main…" >&2
+# The tests' output; the file is kept only when they fail.
 log=$(mktemp -t collimationbuddy-pre-push)
 if (cd "$repo/Packages/CollimationKit" && swift test) >"$log" 2>&1; then
     tail -1 "$log" >&2

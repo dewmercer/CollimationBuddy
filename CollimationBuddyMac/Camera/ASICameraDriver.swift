@@ -1,3 +1,11 @@
+// CollimationBuddyMac/Camera/ASICameraDriver.swift
+//
+// Purpose:
+//   The driver for ZWO cameras, using ZWO's ASI library.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 import Synchronization
@@ -20,8 +28,12 @@ final class ASICameraDriver: ZWOCameraDriver {
     /// Some SDK builds keep timing out instead of reporting CAMERA_REMOVED after an unplug, so
     /// this many timeouts in a row also count as the camera being gone.
     private static let maxConsecutiveTimeouts = 3
+    /// The error for a camera that was unplugged.
     private static let unplugged = ZWOCameraError.unplugged
 
+    /// Opens the first camera found.
+    /// - Returns: What the camera reports about itself.
+    /// - Throws: `ZWOCameraError` when there is no camera or it can't be opened.
     func open() throws -> ZWOCameraInfo {
         try state.withLock { s in
             Self.close(&s)
@@ -62,6 +74,9 @@ final class ASICameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the part of the sensor to read, in 16 bits without binning.
+    /// - Parameter r: The part to read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses it.
     func setRegion(_ r: ZWORegion) throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -81,6 +96,11 @@ final class ASICameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Sets the exposure time and the gain.
+    /// - Parameters:
+    ///   - seconds: The exposure time, within the camera's range.
+    ///   - gain: The gain in 0.1 dB steps, within the camera's range.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or refuses them.
     func setExposure(seconds: Double, gain: Int) throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -91,6 +111,8 @@ final class ASICameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Starts the stream of frames, unless it is running.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or can't start.
     func startVideo() throws {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -100,6 +122,12 @@ final class ASICameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Reads the next frame.
+    /// - Parameters:
+    ///   - buffer: Gets the pixels, row by row; must hold a whole frame.
+    ///   - timeout: Seconds to wait. Valid range: above 0.
+    /// - Returns: Whether a frame was read.
+    /// - Throws: `ZWOCameraError` when the camera isn't open or is gone.
     func readFrame(into buffer: UnsafeMutableBufferPointer<UInt16>, timeout: Double) throws -> Bool {
         try state.withLock { s in
             let id = try Self.openID(s)
@@ -125,14 +153,18 @@ final class ASICameraDriver: ZWOCameraDriver {
         }
     }
 
+    /// Stops the video and closes the camera.
     func close() {
         state.withLock { Self.close(&$0) }
     }
 
     // MARK: Helpers
 
+    /// Tells the library not to adjust a setting automatically.
     private static let off = Int32(ASI_FALSE.rawValue)
 
+    /// Closes the camera, if it is open.
+    /// - Parameter s: The driver's state.
     private static func close(_ s: inout State) {
         guard let id = s.cameraID else { return }
         ASIStopVideoCapture(id)
@@ -140,17 +172,27 @@ final class ASICameraDriver: ZWOCameraDriver {
         s = State()
     }
 
+    /// The open camera.
+    /// - Parameter s: The driver's state.
+    /// - Returns: Its number.
+    /// - Throws: `ZWOCameraError.sdk` when no camera is open.
     private static func openID(_ s: State) throws -> Int32 {
         guard let id = s.cameraID else { throw ZWOCameraError.sdk("The camera is not open.") }
         return id
     }
 
+    /// Checks a result of the library.
+    /// - Parameter code: The result.
+    /// - Throws: `ZWOCameraError.sdk` when it isn't success.
     private static func check(_ code: Int32) throws {
         guard code != Int32(ASI_SUCCESS.rawValue) else { return }
         throw ZWOCameraError.sdk("ASI error \(code)")
     }
 
     /// The camera's controls by control type.
+    /// - Parameter id: The camera's number.
+    /// - Returns: The controls.
+    /// - Throws: `ZWOCameraError.sdk` when they can't be read.
     private static func controlCaps(_ id: Int32) throws -> [Int32: ASI_CONTROL_CAPS] {
         var count: Int32 = 0
         try check(ASIGetNumOfControls(id, &count))
@@ -164,6 +206,8 @@ final class ASICameraDriver: ZWOCameraDriver {
     }
 
     /// A fixed-size C `char` array (imported as a tuple) as a string.
+    /// - Parameter tuple: The array.
+    /// - Returns: The text before the first zero byte.
     private static func string<T>(_ tuple: T) -> String {
         withUnsafeBytes(of: tuple) { raw in
             let bytes = raw.prefix { $0 != 0 }

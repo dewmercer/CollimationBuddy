@@ -190,6 +190,7 @@ public class ProfileTests
     [Fact]
     public void Json_ReadsSwiftOutput()
     {
+        // Saved profiles as Swift writes them.
         const string swift = "{\"profiles\":[{\"cameraSettings\":{\"lens\":\"wide\",\"iso\":400,\"zoom\":1,\"exposureDuration\":0.03333333333333333,\"lensPosition\":1},"
             + "\"mountCalibration\":{\"zoom\":1,\"responses\":[\"azimuth\",{\"y\":0,\"x\":5},\"altitude\",{\"y\":-5,\"x\":0}],\"lens\":\"wide\",\"date\":800000000.25,\"rate\":3},"
             + "\"calibrations\":[{\"responses\":[\"a\",{\"y\":0,\"x\":1},\"b\",{\"x\":0,\"y\":2},\"c\",{\"y\":-1,\"x\":-1}],\"mode\":\"coarse\",\"date\":800000000.25}],"

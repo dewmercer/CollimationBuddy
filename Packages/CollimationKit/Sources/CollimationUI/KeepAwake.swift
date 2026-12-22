@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/KeepAwake.swift
+//
+// Purpose:
+//   Keeps the display on while a view is shown.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import SwiftUI
 #if canImport(UIKit)
@@ -6,6 +14,7 @@ import UIKit
 
 extension View {
     /// Keeps the display from sleeping while this view is shown and the app is in the foreground.
+    /// - Returns: The view.
     public func keepsDisplayAwake() -> some View {
         modifier(KeepDisplayAwake())
     }
@@ -18,6 +27,9 @@ private struct KeepDisplayAwake: ViewModifier {
     @State private var activity: NSObjectProtocol?
     #endif
 
+    /// Follows whether the view is shown and the app is in front.
+    /// - Parameter content: The view.
+    /// - Returns: The view with the behavior added.
     func body(content: Content) -> some View {
         content
             .onAppear { isShown = true; update() }
@@ -25,6 +37,7 @@ private struct KeepDisplayAwake: ViewModifier {
             .onChange(of: scenePhase) { _, _ in update() }
     }
 
+    /// Tells the system whether the display may sleep.
     private func update() {
         let awake = isShown && scenePhase == .active
         #if canImport(UIKit)

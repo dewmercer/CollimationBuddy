@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/SpokenGuidance.swift
+//
+// Purpose:
+//   Speaks the guidance aloud, and confirms a screw turn when the user says "done".
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 @preconcurrency import AVFoundation
 import CollimationCore
 import SwiftUI
@@ -5,6 +13,8 @@ import SwiftUI
 extension View {
     /// Says the screw instructions aloud on this device when Speak Instructions is on, and
     /// confirms calibration turns on a spoken "done" when Say "Done" is on.
+    /// - Parameter surface: The session.
+    /// - Returns: The view with the behavior added.
     func speaksGuidance<S: ControlSurface>(of surface: S) -> some View {
         modifier(SpokenGuidance(surface: surface))
     }
@@ -12,6 +22,7 @@ extension View {
 
 /// A preference of each device (like Zoomed Star): the user turns it on where they can hear it.
 enum SpeechSettings {
+    /// The setting for speaking instructions.
     static let key = "speakInstructions"
 }
 
@@ -21,6 +32,9 @@ private struct SpokenGuidance<S: ControlSurface>: ViewModifier {
     @AppStorage(VoiceCommandSettings.key) private var listens = false
     @State private var voice = GuidanceVoice()
 
+    /// Follows the guidance and the settings.
+    /// - Parameter content: The view.
+    /// - Returns: The view with the behavior added.
     func body(content: Content) -> some View {
         content
             .onChange(of: surface.guidance) { _, _ in tick() }
@@ -50,12 +64,14 @@ private struct SpokenGuidance<S: ControlSurface>: ViewModifier {
             }
     }
 
+    /// Starts or stops listening to fit the settings and the calibration step.
     private func listen() {
         voice.listen(phase: listens ? surface.guidance.calibrationPhase : nil) { [surface] in
             surface.confirmScrewTurned()
         }
     }
 
+    /// Speaks what has to be said now, if anything.
     private func tick() {
         guard enabled else { return }
         voice.update(surface.guidance, starMissing: surface.latestResult.map { $0.quality.contains(.noStar) })
@@ -81,6 +97,9 @@ private final class GuidanceVoice {
     }
 
     /// Listens for "done" while `phase` waits for a screw turn (nil: not listening).
+    /// - Parameters:
+    ///   - phase: The calibration step, or nil.
+    ///   - confirm: Called when the user says the screw is turned.
     func listen(phase: CalibrationPhase?, confirm: @escaping () -> Void) {
         self.confirm = confirm
         gate.update(phase: phase, time: now)
@@ -97,10 +116,13 @@ private final class GuidanceVoice {
         }
     }
 
+    /// Stops listening.
     func stopListening() {
         listener?.stop()
     }
 
+    /// Handles what was heard: "done" confirms the turn.
+    /// - Parameter transcript: Everything recognized so far.
     private func heard(_ transcript: String) {
         guard gate.heard(transcript, time: now, speakingUntil: speaker?.speakingUntil ?? -.infinity) else { return }
         listener?.stop()
@@ -108,6 +130,10 @@ private final class GuidanceVoice {
         confirm()
     }
 
+    /// Speaks what has changed in the guidance, if anything.
+    /// - Parameters:
+    ///   - guidance: The guidance now.
+    ///   - starMissing: Whether the latest frame has no star; nil without frames.
     func update(_ guidance: GuidanceState, starMissing: Bool?) {
         guard now >= quietUntil, let text = announcer.update(guidance, starMissing: starMissing, time: now) else { return }
         speak(text)
@@ -120,10 +146,13 @@ private final class GuidanceVoice {
         quietUntil = now + 1.8
     }
 
+    /// Stops speaking.
     func stop() {
         speaker?.stop()
     }
 
+    /// Speaks a phrase.
+    /// - Parameter text: The phrase.
     private func speak(_ text: String) {
         if speaker == nil { speaker = GuidanceSpeaker() } // only once speech is used
         speaker?.speak(text)
@@ -144,11 +173,14 @@ final class GuidanceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     /// `.infinity` while speaking, otherwise when the last utterance ended (system uptime).
     var speakingUntil: Double { pending > 0 || synthesizer.isSpeaking ? .infinity : lastEnded }
 
+    /// A speaker that is silent.
     override init() {
         super.init()
         synthesizer.delegate = self
     }
 
+    /// Speaks a phrase, breaking off the one before.
+    /// - Parameter text: The phrase.
     func speak(_ text: String) {
         if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .word) }
         setAudioActive(true)
@@ -158,29 +190,42 @@ final class GuidanceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
         synthesizer.speak(utterance)
     }
 
+    /// Stops speaking at once.
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
     }
 
+    /// A phrase was spoken to its end.
+    /// - Parameters:
+    ///   - synthesizer: The speech synthesizer.
+    ///   - utterance: The phrase.
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor in self.utteranceEnded() }
     }
 
+    /// A phrase was broken off.
+    /// - Parameters:
+    ///   - synthesizer: The speech synthesizer.
+    ///   - utterance: The phrase.
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         Task { @MainActor in self.utteranceEnded() }
     }
 
+    /// Counts a phrase as done, and releases the audio after the last one.
     private func utteranceEnded() {
         pending = max(0, pending - 1)
         lastEnded = ProcessInfo.processInfo.systemUptime
         if pending == 0 { setAudioActive(false) }
     }
 
+    /// Takes or releases the device's audio for speaking.
+    /// - Parameter active: Whether the app is speaking.
     private func setAudioActive(_ active: Bool) {
         VoiceAudio.speaking = active
     }
 
     /// The phrases are English. Uses an enhanced or premium voice when one is installed.
+    /// - Returns: The voice, or nil when the device has none.
     static func preferredVoice() -> AVSpeechSynthesisVoice? {
         let current = AVSpeechSynthesisVoice.currentLanguageCode()
         let language = current.hasPrefix("en") ? current : "en-US"
@@ -194,6 +239,8 @@ final class GuidanceSpeaker: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     /// Screw letters are said as letters: on its own, "A" can come out as the article "uh".
+    /// - Parameter text: The phrase.
+    /// - Returns: The phrase with its pronunciation.
     static func pronounced(_ text: String) -> NSAttributedString {
         let result = NSMutableAttributedString(string: text)
         let ns = text as NSString

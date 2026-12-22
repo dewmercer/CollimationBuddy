@@ -1,3 +1,11 @@
+// CollimationBuddy/Session/ScopeCameraView.swift
+//
+// Purpose:
+//   The scope camera's screen: its session, with the PIN when a remote wants to pair.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationUI
 import RemoteLink
 import SwiftUI
@@ -72,6 +80,8 @@ private struct PairingPINCard: View {
     }
 
     /// "123456" → "123 456"
+    /// - Parameter pin: The digits.
+    /// - Returns: The digits with a space in the middle.
     private func spaced(_ pin: String) -> String {
         let mid = pin.index(pin.startIndex, offsetBy: pin.count / 2)
         return pin[..<mid] + " " + pin[mid...]

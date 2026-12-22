@@ -19,6 +19,7 @@ set -euo pipefail
 # Largest file, in bytes, that may be committed outside Vendor/. Valid range: any positive integer.
 MAX_BYTES=$((2 * 1024 * 1024))
 
+# 1 once a check has failed, otherwise 0.
 failed=0
 
 # Staged files that were added, copied, modified or renamed (deleted files need no checks).

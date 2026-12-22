@@ -1,16 +1,28 @@
+// CollimationBuddyUITests/SidebarLayoutUITests.swift
+//
+// Purpose:
+//   Tests the sidebar on an iPad in landscape.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// iPad wide layout: the controls sit in a sidebar beside the image in landscape, and go back to
 /// the overlay with sheets in portrait. Runs only on an iPad destination.
 final class SidebarLayoutUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// Turns the device back to portrait.
+    /// - Throws: Nothing; XCTest allows it.
     override func tearDown() async throws {
         await MainActor.run { XCUIDevice.shared.orientation = .portrait }
     }
 
+    /// The sidebar is shown in landscape.
     @MainActor
     func testSidebarInLandscape() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Sidebar layout is for iPad")
@@ -56,6 +68,10 @@ final class SidebarLayoutUITests: XCTestCase {
         snapshot(app, "4-portrait")
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

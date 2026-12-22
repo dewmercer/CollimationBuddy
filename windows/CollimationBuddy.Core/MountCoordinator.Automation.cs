@@ -454,6 +454,8 @@ public sealed partial class MountCoordinator
     /// <param name="name">The star's name, for the error.</param>
     /// <param name="token">Cancels the slew.</param>
     /// <returns>A task that completes when both axes have arrived.</returns>
+    /// <exception cref="AutomationError">When the axes have not arrived within the slew timeout.</exception>
+    /// <exception cref="OperationCanceledException">When <paramref name="token"/> is cancelled.</exception>
     private async Task GoToAsync(IMountController c, Dictionary<MountAxis, double> positions, string name, CancellationToken token)
     {
         try

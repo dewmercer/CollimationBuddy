@@ -214,6 +214,7 @@ public class SimulatedMountTests
     public async Task NotConnectedThrows()
     {
         var m = new Rig().Mount;
+        // Checks that a call fails because the mount is not connected.
         async Task Expect(Func<Task> call)
         {
             var e = await Assert.ThrowsAsync<MountException>(call);
@@ -406,6 +407,7 @@ public class SimulatedMountTests
     }
 
     /// <summary>Non-finite goto speed or goto position never throws and never sends NaN to moveStar.</summary>
+    /// <param name="bad">A value that is not a finite number.</param>
     [Theory]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]

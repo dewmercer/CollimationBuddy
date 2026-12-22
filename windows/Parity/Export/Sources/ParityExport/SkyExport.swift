@@ -469,6 +469,7 @@ func exportSky(to root: URL) throws {
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let encoder = fixtureEncoder()
     var index: [String] = []
+    /// Writes a fixture and adds it to the index.
     func write<T: Encodable>(_ id: String, _ value: T) throws {
         try encoder.encode(value).fixtureWrite(to: dir.appendingPathComponent("\(id).json"))
         index.append(id)

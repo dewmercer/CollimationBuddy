@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/RecordingReport.swift
+//
+// Purpose:
+//   Runs a recording through the analysis again and reports what the app would have found and
+//   decided.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Re-runs the analysis over recorded frames and summarizes what it means for the thresholds.
@@ -37,6 +46,9 @@ public struct RecordingReport: Sendable {
     public var frames: [Frame]
     public var summaries: [ModeSummary]
 
+    /// Analyzes a recording again.
+    /// - Parameter recorded: The frames in order, each with its recorded description.
+    /// - Returns: The report.
     public static func make(_ recorded: [(RecordedFrame, LumaImage)]) -> RecordingReport {
         var frames: [Frame] = []
         var estimators: [AnalysisMode: RollingEstimator] = [:]
@@ -95,23 +107,35 @@ public struct RecordingReport: Sendable {
         return RecordingReport(frames: frames, summaries: summaries)
     }
 
+    /// The size of the error in a frame.
+    /// - Parameter r: The frame's analysis.
+    /// - Returns: The error in the units of its mode, or nil when the frame isn't usable.
     static func error(_ r: AnalysisResult) -> Double? {
         guard r.isUsable else { return nil }
         return r.mode == .coarse ? r.coarse?.normalizedError : r.fine?.asymmetry
     }
 
+    /// The value below which a part of the values lies.
+    /// - Parameters:
+    ///   - sorted: The values, smallest first.
+    ///   - p: The part. Valid range: 0 to 1.
+    /// - Returns: The value, or nil when there are none.
     static func percentile(_ sorted: [Double], _ p: Double) -> Double? {
         guard !sorted.isEmpty else { return nil }
         return sorted[min(sorted.count - 1, Int((Double(sorted.count - 1) * p).rounded()))]
     }
 
+    /// How each quality flag is shown.
     static let flagNames: [(AnalysisQuality, String)] = [
         (.noStar, "no star"), (.saturated, "saturated"), (.nearEdge, "near edge"),
         (.ratioImplausible, "implausible ring ratio"), (.poorFit, "poor fit"), (.noShadow, "no shadow"),
     ]
 
     /// A plain-text report for the terminal.
+    /// - Parameter perFrame: Whether to list every frame before the summary.
+    /// - Returns: The report, with line breaks.
     public func text(perFrame: Bool) -> String {
+        /// An error as a percentage, or a dash when there is none.
         func pct(_ v: Double?) -> String { v.map { String(format: "%.2f%%", $0 * 100) } ?? "–" }
         var out: [String] = []
         if perFrame {

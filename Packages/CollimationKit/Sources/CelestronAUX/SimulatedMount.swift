@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CelestronAUX/SimulatedMount.swift
+//
+// Purpose:
+//   A mount that exists only in software: it moves the simulated star as a real mount would, and can
+//   lose its connection or stop answering for tests.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 
@@ -26,6 +35,7 @@ public actor SimulatedMount: MountController {
     private var angles: [MountAxis: Double] = [:]
     private var rates: [MountAxis: Double] = [:]
     private var gotoTargets: [MountAxis: Double] = [:]
+    /// Arcseconds in a full turn.
     private static let fullTurn = 1_296_000.0
     /// Goto speed, arcseconds per second (the fastest hand-control rate).
     private var gotoSpeed = SlewRate.speed(9)
@@ -38,6 +48,15 @@ public actor SimulatedMount: MountController {
     /// Test hook: false makes every request fail as if the mount went silent.
     private var answering = true
 
+    /// A simulated mount at rest.
+    /// - Parameters:
+    ///   - pixelsPerArcsec: How far the star moves in the image per arcsecond. Valid range: above 0.
+    ///   - azimuthAngle: The direction in the image in which azimuth moves the star, in radians.
+    ///   - altitudeAngle: The same for altitude.
+    ///   - clock: The time it moves on.
+    ///   - tickInterval: Seconds between updates of the star, or nil to update it only when a command
+    ///     arrives (virtual time). Valid range: above 0.
+    ///   - moveStar: Called with how far the star moved, in pixels.
     public init(
         pixelsPerArcsec: Double = 0.25,
         azimuthAngle: Double = 200 * .pi / 180,
@@ -58,6 +77,9 @@ public actor SimulatedMount: MountController {
         (connectionLost, lostContinuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(4))
     }
 
+    /// Connects, unless a test asked for a failure.
+    /// - Returns: A description of the simulated mount.
+    /// - Throws: `MountError.connectionFailed` when it was told to fail or not to answer.
     public func connect() async throws -> String {
         guard answering else { throw MountError.connectionFailed("timed out") }
         if failingConnects > 0 {
@@ -79,6 +101,7 @@ public actor SimulatedMount: MountController {
         return "Simulated"
     }
 
+    /// Stops all movement and disconnects.
     public func disconnect() async {
         await sync()
         connected = false
@@ -89,6 +112,12 @@ public actor SimulatedMount: MountController {
         note("Simulated mount disconnected")
     }
 
+    /// Starts moving an axis, or stops it with rate 0.
+    /// - Parameters:
+    ///   - axis: The axis to move.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 0 (stop) to 9.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         guard connected else { throw MountError.notConnected }
         await sync()
@@ -97,10 +126,14 @@ public actor SimulatedMount: MountController {
         note("\(axis.shortName) \(rate == 0 ? "stop" : "\(direction == .positive ? "+" : "−") rate \(rate)")")
     }
 
+    /// Stops an axis.
+    /// - Parameter axis: The axis to stop.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func stop(_ axis: MountAxis) async throws {
         try await move(axis, .positive, rate: 0)
     }
 
+    /// Stops both axes.
     public func stopAll() async {
         await sync()
         rates.removeAll()
@@ -108,11 +141,16 @@ public actor SimulatedMount: MountController {
         note("Stop all")
     }
 
+    /// Notes in the log that tracking is off; the simulated mount doesn't track.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func stopTracking() async throws {
         guard connected else { throw MountError.notConnected }
         note("Tracking off")
     }
 
+    /// The axis positions now.
+    /// - Returns: Fractions of a turn for both axes, 0 up to but not including 1.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func positions() async throws -> [MountAxis: Double] {
         guard connected else { throw MountError.notConnected }
         await sync()
@@ -124,6 +162,11 @@ public actor SimulatedMount: MountController {
         return out
     }
 
+    /// Starts turning an axis to a position.
+    /// - Parameters:
+    ///   - axis: The axis to turn.
+    ///   - position: The target as a fraction of a turn.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func goto(_ axis: MountAxis, position: Double) async throws {
         guard connected else { throw MountError.notConnected }
         await sync()
@@ -132,12 +175,19 @@ public actor SimulatedMount: MountController {
         note("\(axis.shortName) goto \(String(format: "%.4f", position))")
     }
 
+    /// Whether an axis has reached the target of its goto.
+    /// - Parameter axis: The axis to ask about.
+    /// - Returns: True when it is not slewing.
+    /// - Throws: `MountError.notConnected` without a connection.
     public func isSlewDone(_ axis: MountAxis) async throws -> Bool {
         guard connected else { throw MountError.notConnected }
         await sync()
         return gotoTargets[axis] == nil
     }
 
+    /// Checks that the mount answers.
+    /// - Throws: `MountError.notConnected` without a connection, `MountError.timeout` when it was told not
+    ///   to answer.
     public func ping() async throws {
         guard connected else { throw MountError.notConnected }
         guard answering else { throw MountError.timeout("ping") }
@@ -185,20 +235,25 @@ public actor SimulatedMount: MountController {
     }
 
     /// False: requests time out but the connection is not reported closed (silent WiFi drop).
+    /// - Parameter on: Whether the mount answers.
     public func setAnswering(_ on: Bool) {
         answering = on
     }
 
     /// Slows gotos down (arcseconds per second), so a test can stop one partway.
+    /// - Parameter arcsecPerSecond: The speed. Valid range: above 0.
     public func setGotoSpeed(_ arcsecPerSecond: Double) {
         gotoSpeed = arcsecPerSecond
     }
 
     /// Makes the next `count` connection attempts fail.
+    /// - Parameter count: How many attempts. Valid range: 0 or more.
     public func failNextConnects(_ count: Int) {
         failingConnects = count
     }
 
+    /// Adds a line to the log.
+    /// - Parameter text: The line.
     private func note(_ text: String) {
         logID += 1
         logContinuation.yield(MountLogEntry(id: logID, kind: .info, text: text))

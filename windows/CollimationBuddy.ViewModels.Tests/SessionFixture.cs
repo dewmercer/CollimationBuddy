@@ -120,6 +120,7 @@ internal sealed class SessionFixture : IDisposable, IFeedback, IJpegEncoder, ILo
     {
         // Equal results keep their object, but every picture is new, so the picture tells when the frame was handled.
         var shown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Notes that a new picture is shown.
         void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(ScopeSession.LatestImage)) shown.TrySetResult();

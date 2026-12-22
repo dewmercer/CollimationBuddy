@@ -237,6 +237,7 @@ public class GuidanceParityTests
 
     /// <summary>Replays one case and compares every output.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the case file is empty or of an unknown kind.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)
@@ -316,6 +317,7 @@ public class GuidanceParityTests
     /// <param name="id">Case id.</param>
     /// <param name="c">The case.</param>
     /// <param name="check">Collects the comparisons.</param>
+    /// <exception cref="InvalidDataException">When a step is incomplete or its action unknown.</exception>
     private static void Calibrate(string id, CalibrationCase c, Checker check)
     {
         Assert.NotEmpty(c.Steps);

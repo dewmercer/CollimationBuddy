@@ -1,3 +1,11 @@
+// CollimationBuddy/Session/FeedbackPlayer.swift
+//
+// Purpose:
+//   Vibrations and sounds for the steps of collimating.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 #if os(iOS)
 import AudioToolbox
 import UIKit
@@ -17,10 +25,13 @@ final class FeedbackPlayer {
         impact.impactOccurred()
     }
 
+    /// Marks the end of a calibration.
     func calibrationFinished() {
         notification.notificationOccurred(.success)
     }
 
+    /// Marks that the telescope is collimated.
+    /// - Parameter withSound: Whether to play a sound too.
     func collimated(withSound: Bool) {
         notification.notificationOccurred(.success)
         if withSound {
@@ -29,10 +40,14 @@ final class FeedbackPlayer {
     }
     #else
     // A Mac has no haptics to give; only the collimated chime is played.
+    /// Marks a step; the Mac has nothing to vibrate.
     func step() {}
 
+    /// Marks the end of a calibration; the Mac has nothing to vibrate.
     func calibrationFinished() {}
 
+    /// Marks that the telescope is collimated.
+    /// - Parameter withSound: Whether to play a sound.
     func collimated(withSound: Bool) {
         if withSound { NSSound(named: "Glass")?.play() }
     }

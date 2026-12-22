@@ -1,8 +1,18 @@
+// CollimationBuddyUITests/GuidanceFlowUITests.swift
+//
+// Purpose:
+//   Tests the guidance from the screw calibration to a collimated telescope, with the simulated
+//   star.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Drives the scope-camera screen with the simulated star: calibrate the three screws,
 /// follow the instructions, and reach "Collimated".
 final class GuidanceFlowUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
@@ -38,6 +48,7 @@ final class GuidanceFlowUITests: XCTestCase {
         snapshot(app, "seeing-good")
     }
 
+    /// The screws can be calibrated, and following the instructions collimates the simulated telescope.
     @MainActor
     func testCalibrateAndCollimateSimulatedStar() throws {
         let app = XCUIApplication()
@@ -76,6 +87,10 @@ final class GuidanceFlowUITests: XCTestCase {
         snapshot(app, "4-collimated")
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/MountPanel.swift
+//
+// Purpose:
+//   The mount controls: connecting, the arrows, calibrating, recentering and the log.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -196,6 +204,9 @@ struct MountPanel<S: ControlSurface>: View {
         }
     }
 
+    /// A line of the mount's log as text.
+    /// - Parameter e: The line.
+    /// - Returns: The time, a sign for its kind and the text.
     static func format(_ e: MountLogEntry) -> String {
         let t = e.time.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute().second())
         let arrow = switch e.kind {
@@ -208,6 +219,9 @@ struct MountPanel<S: ControlSurface>: View {
         return "\(t) \(arrow) \(e.text)"
     }
 
+    /// The color of a line in the mount's log.
+    /// - Parameter kind: The kind of line.
+    /// - Returns: The color.
     static func color(_ kind: MountLogEntry.Kind) -> Color {
         switch kind {
         case .error: .red

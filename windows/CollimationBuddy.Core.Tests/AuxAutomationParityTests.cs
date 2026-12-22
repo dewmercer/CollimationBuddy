@@ -238,6 +238,7 @@ public class AuxAutomationParityTests
     /// <summary>Replays a scripted automation run and compares everything with Swift.</summary>
     /// <param name="id">The case id.</param>
     /// <returns>A task.</returns>
+    /// <exception cref="InvalidDataException">When the script has an unknown step.</exception>
     [Theory]
     [MemberData(nameof(CalibrationIds))]
     public async Task CalibrationMatchesSwift(string id)
@@ -270,6 +271,7 @@ public class AuxAutomationParityTests
             {
                 string op = opElement.GetString()!;
                 string[] parts = op.Split(' ');
+                // The number at a position in the step; position 0 is its name.
                 double Arg(int i) => double.Parse(parts[i], CultureInfo.InvariantCulture);
                 switch (parts[0])
                 {

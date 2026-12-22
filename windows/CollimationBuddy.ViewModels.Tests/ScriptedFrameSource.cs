@@ -98,6 +98,7 @@ internal sealed class ScriptedFrameSource : IFrameSource, ICameraErrorReporting
     /// <summary>Sends a frame.</summary>
     /// <param name="image">The picture.</param>
     /// <param name="timestamp">Its time in seconds; by default frames are 0.1 seconds apart.</param>
+    /// <exception cref="InvalidOperationException">When the camera is not running.</exception>
     public void Push(LumaImage image, double? timestamp = null)
     {
         if (channel is null) throw new InvalidOperationException("The camera is not running.");

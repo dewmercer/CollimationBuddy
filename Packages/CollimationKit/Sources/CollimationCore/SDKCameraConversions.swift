@@ -24,6 +24,7 @@ public enum SDKCameraConversions {
     /// - Parameters:
     ///   - decibelTenths: Gain in 0.1 dB steps above unity; negative counts as 0.
     ///   - range: The camera's gain range in percent, e.g. 100...5000.
+    /// - Returns: The gain in percent, within `range`.
     public static func percent(decibelTenths: Int, range: ClosedRange<Int>) -> Int {
         let p = Int((100 * pow(10, Double(max(0, decibelTenths)) / 200)).rounded())
         return p.clamped(to: range)

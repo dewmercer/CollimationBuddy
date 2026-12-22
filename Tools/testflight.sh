@@ -1,21 +1,28 @@
 #!/bin/bash
-# Archives the apps and uploads them to App Store Connect, where they appear in TestFlight
-# after Apple's processing (usually 10-30 minutes).
+# Tools/testflight.sh
 #
-#   Tools/testflight.sh          # iOS app (iPhone and iPad)
-#   Tools/testflight.sh mac      # macOS app
-#   Tools/testflight.sh all      # both
+# Purpose:
+#   Archives the apps and uploads them to App Store Connect, where they appear in TestFlight
+#   after Apple's processing (usually 10-30 minutes).
 #
-# Needs: the App Store Connect app record for org.davemercer.CollimationBuddy with both the iOS
-# and macOS platforms (the apps share the bundle ID), and Xcode signed in (Settings > Accounts) with an
-# account that can upload for team 439DFSB44F.
+#     Tools/testflight.sh          # iOS app (iPhone and iPad)
+#     Tools/testflight.sh mac      # macOS app
+#     Tools/testflight.sh all      # both
 #
-# The build number is the date and time (e.g. 20261130.1905), so every upload is newer than the
-# last. Set BUILD_NUMBER to override it, and MARKETING_VERSION in project.yml for the version.
-# Set ARCHIVE_ONLY=1 to archive (and check signing) without uploading.
+#   Needs: the App Store Connect app record for org.davemercer.CollimationBuddy with both the iOS
+#   and macOS platforms (the apps share the bundle ID), and Xcode signed in (Settings > Accounts) with an
+#   account that can upload for team 439DFSB44F.
+#
+#   The build number is the date and time (e.g. 20261130.1905), so every upload is newer than the
+#   last. Set BUILD_NUMBER to override it, and MARKETING_VERSION in project.yml for the version.
+#   Set ARCHIVE_ONLY=1 to archive (and check signing) without uploading.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# The platforms to archive: ios, mac or both.
 case "${1:-ios}" in
     ios) platforms=(ios) ;;
     mac) platforms=(mac) ;;
@@ -23,7 +30,9 @@ case "${1:-ios}" in
     *) echo "usage: $0 [ios|mac|all]"; exit 2 ;;
 esac
 
+# The build number: numbers separated by dots, higher than that of the last upload.
 BUILD="${BUILD_NUMBER:-$(date +%Y%m%d.%H%M)}"
+# Folder for the archives and exports, emptied first.
 OUT=build/testflight
 rm -rf "$OUT"
 mkdir -p "$OUT"

@@ -1,8 +1,17 @@
+// Packages/CollimationKit/Sources/RemoteLink/L2CAPStream.swift
+//
+// Purpose:
+//   Sends and receives over a Bluetooth L2CAP channel, whose streams need a thread with a run loop.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A thread whose only job is running a run loop for Foundation streams (Bluetooth L2CAP
 /// channels hand us `InputStream`/`OutputStream`, which need one; dispatch queues have none).
 final class StreamThread: Thread, @unchecked Sendable {
+    /// The one thread that runs all the channels.
     static let shared: StreamThread = {
         let t = StreamThread()
         t.name = "RemoteLink.streams"
@@ -15,6 +24,7 @@ final class StreamThread: Thread, @unchecked Sendable {
     private let ready = DispatchSemaphore(value: 0)
     private(set) var runLoop: RunLoop!
 
+    /// The thread's work: runs its run loop for as long as the app runs.
     override func main() {
         runLoop = RunLoop.current
         runLoop.add(NSMachPort(), forMode: .default) // keeps the loop alive with no streams
@@ -25,6 +35,7 @@ final class StreamThread: Thread, @unchecked Sendable {
     }
 
     /// Runs `block` on this thread's run loop.
+    /// - Parameter block: The work.
     func perform(_ block: @escaping @Sendable () -> Void) {
         CFRunLoopPerformBlock(runLoop.getCFRunLoop(), CFRunLoopMode.defaultMode.rawValue, block)
         CFRunLoopWakeUp(runLoop.getCFRunLoop())
@@ -55,6 +66,12 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
     private var isOpen = true
     private var readBuffer = [UInt8](repeating: 0, count: 16 * 1024)
 
+    /// Opens a channel's streams.
+    /// - Parameters:
+    ///   - input: The stream to read.
+    ///   - output: The stream to write.
+    ///   - owner: Kept alive with the streams, because they stop working when the channel goes away.
+    ///   - queue: The queue the callbacks run on.
     init(input: InputStream, output: OutputStream, owner: AnyObject?, queue: DispatchQueue) {
         self.input = input
         self.output = output
@@ -70,6 +87,10 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
         }
     }
 
+    /// Sends bytes; does nothing once closed.
+    /// - Parameters:
+    ///   - data: The bytes.
+    ///   - completion: Called once all of them are written to the channel.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         thread.perform { [self] in
             guard isOpen else { return }
@@ -81,6 +102,7 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
     }
 
     /// Closes the streams. `delay` lets bytes already written reach the other side first.
+    /// - Parameter delay: Seconds to wait. Valid range: 0 or more.
     func close(after delay: TimeInterval = 0) {
         let work: @Sendable () -> Void = { [self] in thread.perform { self.teardown() } }
         if delay > 0 {
@@ -90,6 +112,10 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
         }
     }
 
+    /// Reads what has arrived, writes what is waiting, or handles the end of a stream.
+    /// - Parameters:
+    ///   - stream: The stream that reports.
+    ///   - event: What happened.
     func stream(_ stream: Stream, handle event: Stream.Event) {
         guard isOpen else { return }
         switch event {
@@ -115,6 +141,7 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
         }
     }
 
+    /// Writes waiting bytes for as long as the channel takes them.
     private func pump() {
         while outboxStart < outbox.count, output.hasSpaceAvailable {
             let n = outbox.withUnsafeBytes { buf in
@@ -143,12 +170,15 @@ final class L2CAPStream: NSObject, StreamDelegate, @unchecked Sendable {
         }
     }
 
+    /// Closes the streams and reports why.
+    /// - Parameter reason: Why it ended, or nil when there is nothing to tell.
     private func fail(_ reason: String?) {
         guard isOpen else { return }
         teardown()
         queue.async { [self] in onClosed?(reason) }
     }
 
+    /// Closes the streams, once.
     private func teardown() {
         guard isOpen else { return }
         isOpen = false
@@ -176,6 +206,10 @@ final class L2CAPLink: WireTransport, @unchecked Sendable {
     private var reader = WireReader()
     private var closed = false
 
+    /// A link that sends messages over a channel.
+    /// - Parameters:
+    ///   - stream: The channel.
+    ///   - queue: The queue the callbacks run on.
     init(stream: L2CAPStream, queue: DispatchQueue) {
         self.stream = stream
         self.queue = queue
@@ -183,21 +217,30 @@ final class L2CAPLink: WireTransport, @unchecked Sendable {
         stream.onClosed = { [weak self] reason in self?.finish(reason) }
     }
 
+    /// Reports that the link is ready.
     func start() {
         queue.async { [self] in onReady?() }
     }
 
+    /// Sends a message; does nothing once closed.
+    /// - Parameters:
+    ///   - data: The encoded message.
+    ///   - completion: Called once it is written to the channel.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !closed else { return }
         stream.send(data, completion: completion)
     }
 
+    /// Ends the link, giving the last message time to arrive.
+    /// - Parameter reason: Why it ended, or nil when there is nothing to tell.
     func close(_ reason: String?) {
         guard !closed else { return }
         stream.close(after: 0.5) // let a last message (e.g. "wrong PIN") arrive
         finish(reason)
     }
 
+    /// Handles bytes from the other side. A message that can't be read ends the link.
+    /// - Parameter bytes: The next bytes of the stream.
     private func receive(_ bytes: Data) {
         guard !closed else { return }
         do {
@@ -210,6 +253,8 @@ final class L2CAPLink: WireTransport, @unchecked Sendable {
         }
     }
 
+    /// Reports that the link has ended, once, and drops the callbacks.
+    /// - Parameter reason: Why it ended, or nil when there is nothing to tell.
     private func finish(_ reason: String?) {
         guard !closed else { return }
         closed = true

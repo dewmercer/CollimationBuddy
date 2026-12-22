@@ -1,3 +1,13 @@
+// Packages/CollimationKit/Sources/CelestronAUX/MountCoordinator.swift
+//
+// Purpose:
+//   Everything the app does with a mount: connecting and reconnecting, jogging with a dead-man
+//   timeout, learning which way each axis moves the star, recentering, searching for a lost star and
+//   slewing to one.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Foundation
 
@@ -7,6 +17,11 @@ public struct StarFix: Sendable, Equatable {
     public var frameWidth: Int
     public var frameHeight: Int
 
+    /// Where the star is in a frame.
+    /// - Parameters:
+    ///   - offset: The star's offset from the middle of the frame, in pixels.
+    ///   - frameWidth: The frame's width in pixels. Valid range: above 0.
+    ///   - frameHeight: The frame's height in pixels. Valid range: above 0.
     public init(offset: Point2, frameWidth: Int, frameHeight: Int) {
         self.offset = offset
         self.frameWidth = frameWidth
@@ -66,6 +81,7 @@ public final class MountCoordinator {
         /// Give up reconnecting after this long.
         public var reconnectFor: Double = 300
 
+        /// The app's normal timings and limits.
         public init() {}
     }
 
@@ -116,6 +132,8 @@ public final class MountCoordinator {
     /// - Parameters:
     ///   - measureStar: the star position from fresh frames taken after this call (nil if not found).
     ///   - optics: current zoom and lens, to scale or invalidate the calibration.
+    ///   - calibration: The mount calibration saved in the telescope profile, or nil.
+    ///   - clock: The time to run on; tests pass a virtual one.
     public init(
         calibration: MountCalibration?,
         measureStar: @escaping @MainActor () async -> StarFix?,
@@ -136,10 +154,16 @@ public final class MountCoordinator {
 
     private var isStopOwed: Bool { stopsOwed.contains(state.isSimulated) }
 
+    /// Tells the user when a mount may still be moving because its stop could not be sent.
     private func warnIfLeftMoving() {
         if isStopOwed { state.message = Self.leftMoving }
     }
 
+    /// Connects to a mount, closing any earlier connection. The result shows in `state.connection`.
+    /// - Parameters:
+    ///   - controller: The mount.
+    ///   - simulated: Whether it is the simulated mount.
+    ///   - stopTracking: Whether to turn tracking off once connected (day mode).
     public func connect(_ controller: any MountController, simulated: Bool, stopTracking: Bool) async {
         await disconnect()
         self.controller = controller
@@ -177,6 +201,7 @@ public final class MountCoordinator {
         }
     }
 
+    /// Stops the motors and closes the connection.
     public func disconnect() async {
         jogEpoch += 1
         cancelActivity()
@@ -194,6 +219,7 @@ public final class MountCoordinator {
         warnIfLeftMoving()
     }
 
+    /// Ends the tasks that belong to a connection: log, drop detection, heartbeat and reconnecting.
     private func stopConnectionTasks() {
         logTask?.cancel()
         logTask = nil
@@ -208,6 +234,7 @@ public final class MountCoordinator {
     // MARK: Reconnection
 
     /// Pings the mount while idle; repeated failures count as a lost connection.
+    /// - Parameter controller: The connected mount. Pinging ends when another one takes its place.
     private func startHeartbeat(_ controller: any MountController) {
         heartbeatTask?.cancel()
         guard let interval = tuning.heartbeat else { return }
@@ -233,6 +260,10 @@ public final class MountCoordinator {
         }
     }
 
+    /// Handles a connection that dropped by itself: ends every movement and tries to connect again.
+    /// - Parameters:
+    ///   - controller: The mount that dropped; ignored when it is no longer the current one.
+    ///   - reason: Why, for the user.
     private func connectionLost(_ controller: any MountController, reason: String) {
         guard self.controller === controller, state.connection.isConnected else { return }
         let keepCentered = state.keepCentered
@@ -345,6 +376,7 @@ public final class MountCoordinator {
         Task { await controller?.stopAll() }
     }
 
+    /// Cancels the running automation, if any. A jog is left alone.
     private func cancelActivity() {
         activity?.cancel()
         activity = nil
@@ -354,12 +386,15 @@ public final class MountCoordinator {
 
     // MARK: Jog
 
+    /// Sets the speed of the arrows; a jog that is under way changes speed at once.
+    /// - Parameter rate: Hand-control rate; clamped to `SlewRate.range`.
     public func setJogRate(_ rate: Int) {
         state.jogRate = rate.clamped(to: SlewRate.range)
         if let move = jogMove { send(move.axis, move.direction, rate: state.jogRate) }
     }
 
     /// Starts (or keeps alive) a jog; nil stops. Callers repeat the call every ~0.25 s while held.
+    /// - Parameter direction: Where the star should go on the screen, or nil to stop.
     public func jog(_ direction: JogDirection?) {
         guard controller != nil, state.connection.isConnected else { return }
         guard let direction else {
@@ -389,11 +424,14 @@ public final class MountCoordinator {
     }
 
     /// Screen direction → axis move: learned mapping when calibrated, else AZ = left/right.
+    /// - Parameter direction: Where the star should go on the screen.
+    /// - Returns: The axis to move and which way.
     public func axisMove(for direction: JogDirection) -> (axis: MountAxis, direction: MoveDirection) {
         if let c = calibration, c.isUsable { return c.axisMove(toward: direction.vector) }
         return direction.rawAxisMove
     }
 
+    /// Stops the jog that is under way, if any.
     private func endJog() {
         jogWatchdog?.cancel()
         jogWatchdog = nil
@@ -404,6 +442,10 @@ public final class MountCoordinator {
     }
 
     /// Sends move/stop commands in order without blocking the caller.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - direction: Which way to move, or nil to stop the axis.
+    ///   - rate: Hand-control rate. Valid range: 0 to 9; ignored for a stop.
     private func send(_ axis: MountAxis, _ direction: MoveDirection?, rate: Int) {
         guard let controller else { return }
         let previous = jogCommands
@@ -428,14 +470,18 @@ public final class MountCoordinator {
 
     // MARK: Calibration and recentering
 
+    /// Learns how far and which way each axis moves the star. Replaces any running automation.
     public func calibrate() {
         run { [weak self] in try await self?.runCalibration() }
     }
 
+    /// Moves the star to the middle of the frame. Replaces any running automation.
     public func recenter() {
         run { [weak self] in try await self?.runRecenter() }
     }
 
+    /// Turns keeping the star centered on or off. It needs a calibrated mount.
+    /// - Parameter enabled: Whether to follow the star.
     public func setKeepCentered(_ enabled: Bool) {
         state.keepCentered = enabled
         driftSince = nil
@@ -445,6 +491,7 @@ public final class MountCoordinator {
     }
 
     /// The camera image was turned or mirrored: keep the calibration, transformed the same way.
+    /// - Parameter t: How the image was turned or mirrored.
     public func transformCalibration(by t: VectorTransform) {
         guard t != .identity, let c = calibration else { return }
         calibration = c.transformed(by: t)
@@ -453,6 +500,7 @@ public final class MountCoordinator {
     }
 
     /// Another telescope profile was chosen: stop what is running and use its calibration.
+    /// - Parameter calibration: The calibration of the new profile, or nil when it has none.
     public func setCalibration(_ calibration: MountCalibration?) {
         stop()
         setKeepCentered(false)
@@ -461,6 +509,7 @@ public final class MountCoordinator {
         onChange?()
     }
 
+    /// Forgets the mount calibration.
     public func clearCalibration() {
         calibration = nil
         refreshCalibrationState()
@@ -484,6 +533,10 @@ public final class MountCoordinator {
     /// Feed every analyzed frame; recenters when the star has drifted past the keep-centered
     /// threshold (when on) or `recenterBeyond` (a fraction of the frame, e.g. while collimating).
     /// When the star has left by an edge and stays gone, recentering searches for it.
+    /// - Parameters:
+    ///   - fix: Where the star is, or nil when it was not found in this frame.
+    ///   - recenterBeyond: How far from the middle the star may get before it is recentered, as a fraction
+    ///     of the frame's smaller side; nil for no such limit. Valid range: 0 to 0.5.
     public func observe(_ fix: StarFix?, recenterBeyond: Double? = nil) {
         if let fix {
             lastFix = fix
@@ -527,6 +580,9 @@ public final class MountCoordinator {
         }
     }
 
+    /// Runs an automation, after ending the jog and the automation before it. An error is shown as a
+    /// message.
+    /// - Parameter body: What to do.
     private func run(_ body: @escaping @MainActor () async throws -> Void) {
         guard controller != nil, state.connection.isConnected else {
             state.message = MountError.notConnected.localizedDescription
@@ -560,6 +616,9 @@ public final class MountCoordinator {
         }
     }
 
+    /// Moves each axis a little, measures how the star moves and saves the result.
+    /// - Throws: `AutomationError` when the star is lost or the movement can't be measured; a `MountError`
+    ///   when the mount fails; `CancellationError` when stopped.
     private func runCalibration() async throws {
         var responses: [MountAxis: Point2] = [:]
         for axis in MountAxis.allCases {
@@ -579,6 +638,10 @@ public final class MountCoordinator {
     }
 
     /// Pixels per second (at the calibration rate) that `axis` moves the star.
+    /// - Parameter axis: The axis to calibrate.
+    /// - Returns: The star's speed in image pixels per second.
+    /// - Throws: `AutomationError` when the star is lost or barely moves; a `MountError` when the mount
+    ///   fails; `CancellationError` when stopped.
     private func calibrateAxis(_ axis: MountAxis) async throws -> Point2 {
         let rate = tuning.calibrationRate
         guard var last = await measureStar() else { throw AutomationError.starLost }
@@ -609,6 +672,9 @@ public final class MountCoordinator {
         return response
     }
 
+    /// Moves the star to the middle in a few corrections, searching for it first when it is not in view.
+    /// - Throws: `AutomationError` when the mount is not calibrated, the lens changed or the star is not
+    ///   found; a `MountError` when the mount fails; `CancellationError` when stopped.
     private func runRecenter() async throws {
         guard let cal = calibration else {
             throw AutomationError("Calibrate the mount first, so it knows which way to move.")
@@ -650,6 +716,7 @@ public final class MountCoordinator {
     // MARK: Slewing to a star
 
     /// The axis positions now (fractions of a turn), or nil when they cannot be read.
+    /// - Returns: A position for both axes, or nil.
     public func axisPositions() async -> [MountAxis: Double]? {
         guard let controller, state.connection.isConnected else { return nil }
         do {
@@ -664,10 +731,19 @@ public final class MountCoordinator {
     /// Turns both axes to the positions (fractions of a turn), then puts the star in the
     /// middle with the camera: recentering when it is in view, searching when it is not
     /// (both need the mount calibration).
+    /// - Parameters:
+    ///   - positions: The target of each axis.
+    ///   - name: The star's name, for display.
     public func slew(to positions: [MountAxis: Double], name: String) {
         run { [weak self] in try await self?.runSlew(positions, name: name) }
     }
 
+    /// Turns the axes one after the other, waits until both arrive and centers the star.
+    /// - Parameters:
+    ///   - positions: The target of each axis, as fractions of a turn.
+    ///   - name: The star's name, for display.
+    /// - Throws: `AutomationError` when the slew takes too long or the star is not found; a `MountError`
+    ///   when the mount fails; `CancellationError` when stopped.
     private func runSlew(_ positions: [MountAxis: Double], name: String) async throws {
         guard let controller else { throw MountError.notConnected }
         state.activity = .slewing(name)
@@ -708,6 +784,12 @@ public final class MountCoordinator {
     /// Points the view at a series of nearby places until the star shows up: first just past
     /// where it was last seen (it usually left by that edge), then square rings around that.
     /// Gives up after the last ring and returns to where it started.
+    /// - Parameters:
+    ///   - responses: How each axis moves the star, in pixels per second at `rate`.
+    ///   - rate: The hand-control rate `responses` was measured at. Valid range: 1 to 9.
+    /// - Returns: Where the star was found.
+    /// - Throws: `AutomationError.starLost` when it is not found or was never seen; a `MountError` when the
+    ///   mount fails; `CancellationError` when stopped.
     private func search(responses: [MountAxis: Point2], rate: Int) async throws -> StarFix {
         guard let last = lastFix else { throw AutomationError.starLost } // nothing to go on (or tried already)
         lastFix = nil // one search per sighting: a failed search is not repeated automatically
@@ -728,6 +810,12 @@ public final class MountCoordinator {
     }
 
     /// Where to look, as view positions relative to the starting view, in image pixels.
+    /// - Parameters:
+    ///   - lastSeen: The star's last sighting.
+    ///   - step: The distance between places, in pixels. Valid range: above 0.
+    ///   - rings: How many square rings to search. Valid range: 0 or more.
+    ///   - nearEdge: Whether the star was last seen close to an edge.
+    /// - Returns: The places in the order to visit them.
     static func searchPlaces(lastSeen: StarFix, step: Double, rings: Int, nearEdge: Bool) -> [Point2] {
         // Just past the last sighting puts a star that went out by that edge near the middle.
         let first = nearEdge && lastSeen.offset.length > 0
@@ -754,6 +842,12 @@ public final class MountCoordinator {
     }
 
     /// Moves the view by `delta` image pixels (the star moves by −delta); returns how far it went.
+    /// - Parameters:
+    ///   - delta: How far to move the view, in image pixels.
+    ///   - responses: How each axis moves the star, in pixels per second at `rate`.
+    ///   - rate: The hand-control rate `responses` was measured at. Valid range: 1 to 9.
+    /// - Returns: The movement expected from the pulses that were sent, in image pixels.
+    /// - Throws: A `MountError` when the mount fails; `CancellationError` when stopped.
     private func moveView(by delta: Point2, responses: [MountAxis: Point2], rate: Int) async throws -> Point2 {
         let pulses = RecenterPlanner.plan(offset: delta, responses: responses, referenceRate: rate,
                                           maxRate: min(rate + 2, 9), minPulse: 0.3, maxPulse: 30)
@@ -767,6 +861,12 @@ public final class MountCoordinator {
     }
 
     /// Moves an axis for a time, always ending with a stop, then waits for the mount to settle.
+    /// - Parameters:
+    ///   - axis: The axis to move.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 1 to 9.
+    ///   - seconds: How long. Valid range: above 0.
+    /// - Throws: A `MountError` when the mount fails; `CancellationError` when stopped.
     private func pulse(_ axis: MountAxis, _ direction: MoveDirection, rate: Int, seconds: Double) async throws {
         guard let controller else { throw MountError.notConnected }
         try Task.checkCancellation()
@@ -795,6 +895,8 @@ public final class MountCoordinator {
 
     /// Runs a movement that ends with its own stop, and keeps it as `automationMotion` so that
     /// whatever moves the mount next can wait for that stop.
+    /// - Parameter move: The movement, including its stop.
+    /// - Throws: Whatever `move` throws.
     private func inMotion(_ move: @MainActor () async throws -> Void) async throws {
         let (ended, end) = AsyncStream.makeStream(of: Void.self)
         automationMotion = Task { for await _ in ended {} }
@@ -804,6 +906,8 @@ public final class MountCoordinator {
 
     // MARK: Log
 
+    /// Adds a line to the log, which keeps the newest 200.
+    /// - Parameter entry: The line; its ID is replaced.
     private func append(_ entry: MountLogEntry) {
         var e = entry
         e.id = nextLogID()
@@ -813,6 +917,8 @@ public final class MountCoordinator {
     }
 
     private var logCounter = 0
+    /// Counts the log's lines.
+    /// - Returns: A number not used before.
     private func nextLogID() -> Int {
         logCounter += 1
         return logCounter
@@ -821,7 +927,10 @@ public final class MountCoordinator {
 
 struct AutomationError: LocalizedError {
     let errorDescription: String?
+    /// An error with a message for the user.
+    /// - Parameter message: The message.
     init(_ message: String) { errorDescription = message }
 
+    /// The star was not found where it was expected.
     static let starLost = AutomationError("Lost the star. Move it back into view and try again.")
 }

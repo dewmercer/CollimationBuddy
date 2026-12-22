@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/StarGuideView.swift
+//
+// Purpose:
+//   Lists stars to collimate on, and turns the telescope to one.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -124,6 +132,9 @@ struct StarGuideView<S: ControlSurface>: View {
         }
     }
 
+    /// A star in the list.
+    /// - Parameter star: The star.
+    /// - Returns: The view.
     private func row(_ star: StarSuggestion) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {

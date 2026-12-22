@@ -246,12 +246,14 @@ public sealed partial class ScopeSession
         coordinator.OnChange -= MountChanged;
         done.SetResult(problems);
 
+        // Runs a step and ignores its failure.
         static void Attempt(Action step)
         {
             try { step(); }
             catch (Exception e) when (e is not OutOfMemoryException) { } // a failing screen, for example
         }
 
+        // Waits for some work. Returns whether it ended without an error.
         static async Task<bool> Succeeds(Task work)
         {
             try
@@ -262,6 +264,7 @@ public sealed partial class ScopeSession
             catch (Exception e) when (e is not OutOfMemoryException) { return false; }
         }
 
+        // No problem when the work ended well; otherwise the given problem.
         static ShutdownProblems Unless(Task<bool> ended, ShutdownProblems problem) =>
             ended is { IsCompletedSuccessfully: true, Result: true } ? ShutdownProblems.None : problem;
     }
@@ -291,6 +294,7 @@ public sealed partial class ScopeSession
         lastLogUpdate = Elapsed;
         MountLog = coordinator.Log;
 
+        // Shows the log after a delay, unless the session is closing.
         async Task UpdateLaterAsync(TimeSpan delay)
         {
             await Task.Delay(delay, services.Time);

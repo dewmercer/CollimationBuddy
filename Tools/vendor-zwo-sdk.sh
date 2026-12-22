@@ -1,23 +1,33 @@
 #!/bin/bash
-# Rebuilds Vendor/ZWO and Vendor/libusb from the two downloaded archives:
+# Tools/vendor-zwo-sdk.sh
 #
-#   Tools/vendor-zwo-sdk.sh <ASI_linux_mac_SDK_V*.tar.bz2> <libusb-1.0.*.tar.bz2>
+# Purpose:
+#   Rebuilds Vendor/ZWO and Vendor/libusb from the two downloaded archives:
 #
-# The ZWO archive is inside ASI_Camera_SDK.zip from ZWO's developer downloads; libusb is the
-# release tarball from github.com/libusb/libusb/releases (it ships a ready `configure`).
-# libusb is built universal (arm64 + x86_64) for the app's deployment target. ZWO's arm64
-# and x86_64 dylibs are pointed at @rpath/libusb-1.0.0.dylib and merged into one universal
-# dylib. See Vendor/ZWO/README.md and Vendor/libusb/README.md.
+#     Tools/vendor-zwo-sdk.sh <ASI_linux_mac_SDK_V*.tar.bz2> <libusb-1.0.*.tar.bz2>
+#
+#   The ZWO archive is inside ASI_Camera_SDK.zip from ZWO's developer downloads; libusb is the
+#   release tarball from github.com/libusb/libusb/releases (it ships a ready `configure`).
+#   libusb is built universal (arm64 + x86_64) for the app's deployment target. ZWO's arm64
+#   and x86_64 dylibs are pointed at @rpath/libusb-1.0.0.dylib and merged into one universal
+#   dylib. See Vendor/ZWO/README.md and Vendor/libusb/README.md.
+#   Exits 64 on wrong usage and non-zero if a step fails.
+#
+# Copyright (c) 2026 David Mercer
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
     echo "usage: $0 <ASI_linux_mac_SDK_V*.tar.bz2> <libusb-1.0.*.tar.bz2>" >&2
     exit 64
 fi
+# Absolute paths of the two archives and the repository.
 zwo_archive=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 libusb_archive=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 repo=$(cd "$(dirname "$0")/.." && pwd)
+# Oldest macOS the libraries must run on; keep it equal to the deployment target in project.yml.
 min_macos=15.0
+# Temporary folder, removed on exit.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 

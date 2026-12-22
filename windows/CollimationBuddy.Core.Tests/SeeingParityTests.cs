@@ -53,6 +53,7 @@ public class SeeingParityTests
 
     /// <summary>Replays one sequence and compares each reading.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the case file is empty.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)

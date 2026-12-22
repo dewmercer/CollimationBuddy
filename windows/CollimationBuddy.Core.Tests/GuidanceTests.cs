@@ -61,6 +61,7 @@ public class GuidanceTests
         using (var w = new Utf8JsonWriter(ms)) Write(w, doc.RootElement);
         return System.Text.Encoding.UTF8.GetString(ms.ToArray());
 
+        // Writes a value, with the keys of every object sorted.
         static void Write(Utf8JsonWriter w, JsonElement e)
         {
             switch (e.ValueKind)
@@ -379,6 +380,7 @@ public class GuidanceTests
     [Fact]
     public void CalibrationReadsSwiftJson()
     {
+        // A screw calibration as Swift writes it.
         const string swift = """{"date":1000.5,"mode":"coarse","responses":["b",{"x":0,"y":2},"c",{"x":-1,"y":-1},"a",{"x":1,"y":0}]}""";
         var cal = Parse<ScrewCalibration>(swift)!;
         Assert.Equal(AnalysisMode.Coarse, cal.Mode);
@@ -396,6 +398,7 @@ public class GuidanceTests
     [Fact]
     public void CalibrationEmptyAndCorruptResponses()
     {
+        // A calibration without responses.
         const string empty = """{"date":0,"mode":"fine","responses":[]}""";
         var cal = Parse<ScrewCalibration>(empty)!;
         Assert.Empty(cal.Responses);
@@ -419,6 +422,7 @@ public class GuidanceTests
     [Fact]
     public void PhasesMatchSwiftJson()
     {
+        // The calibration phases as Swift writes them.
         const string swift =
             """[{"measuringBaseline":{"_0":"a"}},{"awaitingTurn":{"_0":"b"}},{"measuringResponse":{"_0":"c"}},{"failed":{"_0":"oops"}}]""";
         var phases = new[]
@@ -438,7 +442,9 @@ public class GuidanceTests
     [Fact]
     public void GuidanceStateMatchesSwiftJson()
     {
+        // A default state as Swift writes it.
         const string def = """{"calibrationStep":0.125,"instructions":[],"isCalibrated":false,"isCollimated":false,"measurementProgress":0,"mode":"coarse"}""";
+        // A state with every field set, as Swift writes it.
         const string full = """{"calibrationPhase":{"awaitingTurn":{"_0":"b"}},"calibrationStep":0.0625,"instructions":[{"screw":"a","turns":-0.25}],"isCalibrated":true,"isCollimated":true,"measurementProgress":0.5,"mode":"fine"}""";
         Assert.Equal(def, Canonical(Json(new GuidanceState())));
         var g = new GuidanceState

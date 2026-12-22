@@ -1,3 +1,12 @@
+// CollimationBuddy/Session/LocalSession+Stars.swift
+//
+// Purpose:
+//   The star guide of the scope camera's session: suggesting stars, syncing on one and turning the
+//   telescope to one, and finding the device's location.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CelestronAUX
 import CollimationCore
 import CoreLocation
@@ -7,15 +16,20 @@ import Foundation
 /// and the time, and slews to them once the motors have been synced on a star.
 extension LocalSession {
     private enum StarKeys {
+        /// The lowest altitude to suggest.
         static let minAltitude = "starMinAltitude"
+        /// The highest altitude to suggest.
         static let maxAltitude = "starMaxAltitude"
+        /// Latitude of the last location.
         static let latitude = "skyLatitude"
+        /// Longitude of the last location.
         static let longitude = "skyLongitude"
     }
 
     /// Suggestions move with the sky; this often is plenty for choosing a star.
     private static let starRefresh: Duration = .seconds(30)
 
+    /// Loads the saved altitudes and location, and lists the stars.
     func setUpStarGuide() {
         let d = UserDefaults.standard
         if let lo = d.object(forKey: StarKeys.minAltitude) as? Double,
@@ -34,6 +48,7 @@ extension LocalSession {
         }
     }
 
+    /// Lists the stars for the present time and place.
     func refreshStars() {
         guard let location = starGuide.location else {
             starGuide.suggestions = []
@@ -48,6 +63,11 @@ extension LocalSession {
 
     // MARK: ControlSurface
 
+    /// Sets between which altitudes stars are suggested. Does nothing when the lowest isn't below the
+    /// highest.
+    /// - Parameters:
+    ///   - min: The lowest altitude in degrees; limited to 0 to 85.
+    ///   - max: The highest altitude in degrees; limited to 5 to 90.
     func setStarAltitudes(min: Double, max: Double) {
         let lo = min.clamped(to: 0...85), hi = max.clamped(to: 5...90)
         guard lo < hi else { return }
@@ -58,6 +78,7 @@ extension LocalSession {
         refreshStars()
     }
 
+    /// Asks the system for the device's location.
     func updateLocation() {
         if locator == nil {
             let l = Locator()
@@ -67,6 +88,10 @@ extension LocalSession {
         locator?.request()
     }
 
+    /// Takes over a new location, or shows why there is none.
+    /// - Parameters:
+    ///   - location: The location, or nil.
+    ///   - problem: Why it couldn't be found, or nil.
     private func locationUpdated(_ location: GeoLocation?, problem: String?) {
         starGuide.locationProblem = problem
         guard let location else { return }
@@ -77,6 +102,7 @@ extension LocalSession {
     }
 
     /// The named star is in the camera's view: ties the motor positions to where it is now.
+    /// - Parameter name: The star's name, as in the catalogue.
     func syncOnStar(_ name: String) {
         guard mount.connection.isConnected else { return tell("Connect to the mount first.") }
         guard let location = starGuide.location else { return tell("The star positions need this iPhone's location.") }
@@ -98,6 +124,8 @@ extension LocalSession {
         }
     }
 
+    /// Turns the telescope to a star and centers it. It needs a connected, synced mount and a location.
+    /// - Parameter name: The star's name, as in the catalogue.
     func slewToStar(_ name: String) {
         guard mount.connection.isConnected else { return tell("Connect to the mount first.") }
         guard let location = starGuide.location else { return tell("The star positions need this iPhone's location.") }
@@ -117,23 +145,28 @@ extension LocalSession {
         coordinator.slew(to: [.azimuth: axes.azimuth, .altitude: axes.altitude], name: name)
     }
 
+    /// Forgets the synced stars and clears the message.
     func clearStarSyncs() {
         forgetStarSyncs()
         tell(nil)
     }
 
+    /// Forgets the synced stars; a sync still under way no longer counts.
     func forgetStarSyncs() {
         syncEpoch += 1
         pointing.clear()
         showSyncs()
     }
 
+    /// Shows the synced stars and what the model found out.
     private func showSyncs() {
         starGuide.syncedStars = pointing.syncs.map(\.name)
         starGuide.directionsConfirmed = pointing.directionsConfirmed
         starGuide.modelProblem = pointing.problem
     }
 
+    /// Shows a message in the star guide.
+    /// - Parameter message: The message, or nil for none.
     private func tell(_ message: String?) {
         starGuide.message = message
     }
@@ -145,12 +178,14 @@ final class Locator: NSObject, CLLocationManagerDelegate {
     var onUpdate: ((GeoLocation?, String?) -> Void)?
     private let manager = CLLocationManager()
 
+    /// A locator that hasn't asked yet.
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
     }
 
+    /// Asks for the location once, asking for permission first when needed.
     func request() {
         switch manager.authorizationStatus {
         case .notDetermined: manager.requestWhenInUseAuthorization() // then `didChangeAuthorization`
@@ -159,8 +194,11 @@ final class Locator: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// Shown when the user has refused access to the location.
     static let deniedMessage = "Location access is off for Collimation Buddy. Turn it on in Settings › Privacy & Security › Location Services, so the app knows which stars are up."
 
+    /// The user allowed or refused access to the location.
+    /// - Parameter manager: The system's location manager.
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
         Task { @MainActor in
@@ -172,12 +210,20 @@ final class Locator: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// The location was found.
+    /// - Parameters:
+    ///   - manager: The system's location manager.
+    ///   - locations: The locations, newest last.
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let c = locations.last?.coordinate else { return }
         let location = GeoLocation(latitude: c.latitude, longitude: c.longitude)
         Task { @MainActor in self.onUpdate?(location, nil) }
     }
 
+    /// The location couldn't be found.
+    /// - Parameters:
+    ///   - manager: The system's location manager.
+    ///   - error: Why.
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         let message = "Could not find this iPhone's location: \(error.localizedDescription)"
         Task { @MainActor in self.onUpdate?(nil, message) }

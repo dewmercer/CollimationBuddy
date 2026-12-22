@@ -242,6 +242,7 @@ public class PngTests
     public void Png_BadHeader_ReturnsNull()
     {
         var z = Zlib(new byte[] { 0, 1, 2, 3, 0, 4, 5, 6 });
+        // A PNG file with the given header.
         byte[] Make(byte[] header) => File(Chunk("IHDR", header), Chunk("IDAT", z), Chunk("IEND", Array.Empty<byte>()));
         Assert.Null(Png.DecodeGray8(Make(Header(0, 2))));
         Assert.Null(Png.DecodeGray8(Make(Header(3, 0))));

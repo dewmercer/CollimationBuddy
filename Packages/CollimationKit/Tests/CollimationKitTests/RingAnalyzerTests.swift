@@ -1,11 +1,26 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/RingAnalyzerTests.swift
+//
+// Purpose:
+//   Tests for the image analysis with artificial stars, and for smoothing its results.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Testing
 @testable import CollimationCore
 
 struct RingAnalyzerCoarseTests {
+    /// Shadow offsets to try, as fractions of the ring's radius.
     static let offsets = [0.0, 0.01, 0.03, 0.06, 0.1]
+    /// Directions to try, in degrees.
     static let anglesDeg = [0.0, 45, 135, 250, 330]
 
+    /// The shadow's offset is measured right, in size and direction.
+    /// - Parameters:
+    ///   - fraction: The offset as a fraction of the ring's radius.
+    ///   - angleDeg: The direction in degrees.
+    /// - Throws: When no ring is found.
     @Test(arguments: offsets, anglesDeg)
     func recoversShadowOffset(fraction: Double, angleDeg: Double) throws {
         var s = StarRenderer.Defocused()
@@ -29,6 +44,7 @@ struct RingAnalyzerCoarseTests {
         }
     }
 
+    /// Blur, noise and an uneven ring don't disturb the measurement.
     @Test func toleratesBlurNoiseAndBrightnessGradient() throws {
         var s = StarRenderer.Defocused()
         s.shadowOffset = Point2(4, -3)
@@ -40,6 +56,7 @@ struct RingAnalyzerCoarseTests {
         #expect((c.offset - s.shadowOffset).length < 0.6)
     }
 
+    /// A picture made smaller gives the same result.
     @Test func worksOnDownscaledImage() throws {
         var s = StarRenderer.Defocused()
         s.width = 1280; s.height = 960
@@ -51,6 +68,7 @@ struct RingAnalyzerCoarseTests {
         #expect((c.offset - s.shadowOffset / 2).length < 0.4)
     }
 
+    /// An empty picture has no star.
     @Test func blankImageHasNoStar() {
         var s = StarRenderer.Defocused()
         s.brightness = 0
@@ -59,6 +77,7 @@ struct RingAnalyzerCoarseTests {
         #expect(!r.isUsable)
     }
 
+    /// A star at the picture's edge is flagged.
     @Test func starNearEdgeIsFlagged() {
         var s = StarRenderer.Defocused()
         s.center = Point2(100, 240)
@@ -66,6 +85,7 @@ struct RingAnalyzerCoarseTests {
         #expect(r.quality.contains(.nearEdge))
     }
 
+    /// An overexposed star is flagged.
     @Test func overexposedStarIsFlagged() {
         var s = StarRenderer.Defocused()
         s.brightness = 300
@@ -74,6 +94,7 @@ struct RingAnalyzerCoarseTests {
         #expect(r.coarse != nil) // still measurable, just a warning
     }
 
+    /// A disk without a shadow is flagged.
     @Test func filledDiskHasNoShadow() {
         var s = StarRenderer.Defocused()
         s.innerRadius = 0
@@ -82,6 +103,7 @@ struct RingAnalyzerCoarseTests {
         #expect(!r.isUsable)
     }
 
+    /// A shadow of an unlikely size is flagged.
     @Test func implausibleShadowRatioIsFlagged() {
         var s = StarRenderer.Defocused()
         s.innerRadius = 90 // ratio 0.75
@@ -89,6 +111,7 @@ struct RingAnalyzerCoarseTests {
         #expect(r.quality.contains(.ratioImplausible))
     }
 
+    /// The star's offset from the middle is measured right.
     @Test func starOffsetFromFrameCenter() throws {
         var s = StarRenderer.Defocused()
         s.center = Point2(359.5, 219.5)
@@ -99,6 +122,9 @@ struct RingAnalyzerCoarseTests {
 }
 
 struct RingAnalyzerFineTests {
+    /// The direction of uneven rings near focus is measured right.
+    /// - Parameter angleDeg: The direction in degrees.
+    /// - Throws: When the star isn't found.
     @Test(arguments: [0.0, 90, 200, 300])
     func recoversRingAsymmetryDirection(angleDeg: Double) throws {
         var s = StarRenderer.NearFocus()
@@ -111,6 +137,7 @@ struct RingAnalyzerFineTests {
         #expect(f.coreCenter.distance(to: s.center) < 0.3)
     }
 
+    /// Even rings show hardly any asymmetry.
     @Test func symmetricRingsHaveLowAsymmetry() throws {
         let r = RingAnalyzer.analyze(StarRenderer.render(StarRenderer.NearFocus()), mode: .fine)
         let f = try #require(r.fine)
@@ -120,6 +147,7 @@ struct RingAnalyzerFineTests {
 }
 
 struct RollingEstimatorTests {
+    /// The estimate goes away once the star has been gone for a full window of frames.
     @Test func aLostStarClearsTheEstimateAfterAFullWindowOfFrames() throws {
         let good = RingAnalyzer.analyze(StarRenderer.render(StarRenderer.Defocused()))
         let blank = RingAnalyzer.analyze(LumaImage(width: 640, height: 480, pixels: [UInt8](repeating: 12, count: 640 * 480)))
@@ -135,6 +163,7 @@ struct RollingEstimatorTests {
         #expect(est.estimate == nil, "The star is gone, so its last reading no longer holds")
     }
 
+    /// Single jumps from the seeing don't disturb the estimate.
     @Test func medianRejectsSeeingSpikes() throws {
         var est = RollingEstimator(capacity: 9)
         for k in 0..<9 {
@@ -150,6 +179,7 @@ struct RollingEstimatorTests {
         #expect(e.confidence > 0.5)
     }
 
+    /// Unusable frames are ignored, and another mode starts afresh.
     @Test func ignoresUnusableAndResetsOnModeChange() throws {
         var est = RollingEstimator(capacity: 5)
         var blank = StarRenderer.Defocused()

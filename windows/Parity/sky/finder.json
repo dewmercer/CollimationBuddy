@@ -276,11 +276,11 @@
         },
         {
           "constellation" : "Gemini",
-          "magnitude" : 1.1,
+          "magnitude" : 1.2,
           "name" : "Pollux",
           "position" : {
-            "altitude" : 33.023713341787904,
-            "azimuth" : 85.31674814954856
+            "altitude" : 33.02345454780087,
+            "azimuth" : 85.31643682685662
           }
         },
         {
@@ -288,8 +288,8 @@
           "magnitude" : 1.8,
           "name" : "Dubhe",
           "position" : {
-            "altitude" : 32.51402960536403,
-            "azimuth" : 28.98180104143449
+            "altitude" : 32.51424390709727,
+            "azimuth" : 28.981591827839864
           }
         },
         {
@@ -312,7 +312,7 @@
         },
         {
           "constellation" : "Ursa Major",
-          "magnitude" : 2.4,
+          "magnitude" : 2.3,
           "name" : "Merak",
           "position" : {
             "altitude" : 28.472736200026237,
@@ -339,7 +339,7 @@
         },
         {
           "constellation" : "Orion",
-          "magnitude" : 0.1,
+          "magnitude" : 0.2,
           "name" : "Rigel",
           "position" : {
             "altitude" : 23.82972932881643,
@@ -523,8 +523,8 @@
           "magnitude" : 2.4,
           "name" : "Sabik",
           "position" : {
-            "altitude" : 66.53971080295169,
-            "azimuth" : 43.53394871429848
+            "altitude" : 66.53993374221699,
+            "azimuth" : 43.53436455772186
           }
         },
         {
@@ -559,8 +559,8 @@
           "magnitude" : 1.3,
           "name" : "Mimosa",
           "position" : {
-            "altitude" : 49.04789911974099,
-            "azimuth" : 215.4145915485265
+            "altitude" : 49.04781898388634,
+            "azimuth" : 215.4141858952095
           }
         },
         {
@@ -693,11 +693,11 @@
         },
         {
           "constellation" : "Scorpius",
-          "magnitude" : 1,
+          "magnitude" : 1.1,
           "name" : "Antares",
           "position" : {
-            "altitude" : 55.44168303402854,
-            "azimuth" : 141.8056593261937
+            "altitude" : 55.441426047251696,
+            "azimuth" : 141.80518279382542
           }
         },
         {
@@ -705,8 +705,8 @@
           "magnitude" : 2.4,
           "name" : "Sabik",
           "position" : {
-            "altitude" : 53.56983043648993,
-            "azimuth" : 117.19689104289263
+            "altitude" : 53.56972375367515,
+            "azimuth" : 117.19732277100381
           }
         },
         {
@@ -852,13 +852,13 @@
           "magnitude" : 1.8,
           "name" : "Dubhe",
           "position" : {
-            "altitude" : 47.26857200818626,
-            "azimuth" : 324.1218299708143
+            "altitude" : 47.26882297181682,
+            "azimuth" : 324.1220049685683
           }
         },
         {
           "constellation" : "Ursa Major",
-          "magnitude" : 2.4,
+          "magnitude" : 2.3,
           "name" : "Merak",
           "position" : {
             "altitude" : 42.27210510824318,
@@ -890,8 +890,8 @@
           "magnitude" : 1.8,
           "name" : "Dubhe",
           "position" : {
-            "altitude" : 61.61440231639951,
-            "azimuth" : 59.35502125313267
+            "altitude" : 61.6146799879866,
+            "azimuth" : 59.3550204812268
           }
         },
         {
@@ -914,7 +914,7 @@
         },
         {
           "constellation" : "Ursa Major",
-          "magnitude" : 2.4,
+          "magnitude" : 2.3,
           "name" : "Merak",
           "position" : {
             "altitude" : 56.24853500982029,
@@ -1009,8 +1009,8 @@
           "magnitude" : 1.3,
           "name" : "Mimosa",
           "position" : {
-            "altitude" : 59.84500950038724,
-            "azimuth" : 146.63070876195977
+            "altitude" : 59.84528716836332,
+            "azimuth" : 146.6307093655503
           }
         },
         {
@@ -1033,11 +1033,11 @@
         },
         {
           "constellation" : "Carina",
-          "magnitude" : -0.7,
+          "magnitude" : -0.6,
           "name" : "Canopus",
           "position" : {
-            "altitude" : 52.7245297426445,
-            "azimuth" : 50.438426250011204
+            "altitude" : 52.724252096622955,
+            "azimuth" : 50.438428219002326
           }
         },
         {
@@ -1069,11 +1069,11 @@
         },
         {
           "constellation" : "Scorpius",
-          "magnitude" : 1,
+          "magnitude" : 1.1,
           "name" : "Antares",
           "position" : {
-            "altitude" : 26.522809880402484,
-            "azimuth" : 202.06688302480882
+            "altitude" : 26.52280887386472,
+            "azimuth" : 202.06729989716183
           }
         },
         {
@@ -1119,8 +1119,8 @@
           "magnitude" : 2.4,
           "name" : "Sabik",
           "position" : {
-            "altitude" : 63.10232368061952,
-            "azimuth" : 233.12703643451198
+            "altitude" : 63.10216990118663,
+            "azimuth" : 233.12652533503655
           }
         },
         {
@@ -1152,11 +1152,11 @@
         },
         {
           "constellation" : "Scorpius",
-          "magnitude" : 1,
+          "magnitude" : 1.1,
           "name" : "Antares",
           "position" : {
-            "altitude" : 49.16614031222113,
-            "azimuth" : 227.00676530232562
+            "altitude" : 49.16644563612211,
+            "azimuth" : 227.00643777021432
           }
         },
         {
@@ -1391,11 +1391,11 @@
         },
         {
           "constellation" : "Carina",
-          "magnitude" : -0.7,
+          "magnitude" : -0.6,
           "name" : "Canopus",
           "position" : {
-            "altitude" : 26.975428441645914,
-            "azimuth" : 138.86265127531698
+            "altitude" : 26.975252166855196,
+            "azimuth" : 138.86241068501448
           }
         },
         {

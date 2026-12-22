@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/GuidancePanel.swift
+//
+// Purpose:
+//   Shows which screw to turn and how far, and leads the user through the screw calibration.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -6,6 +14,8 @@ public struct GuidancePanel<S: ControlSurface>: View {
     let surface: S
     @AppStorage(VoiceCommandSettings.key) private var listenForDone = false
 
+    /// The guidance of a session.
+    /// - Parameter surface: The session.
     public init(surface: S) {
         self.surface = surface
     }
@@ -32,6 +42,9 @@ public struct GuidancePanel<S: ControlSurface>: View {
 
     // MARK: Calibration wizard
 
+    /// What to do in the present step of the calibration.
+    /// - Parameter phase: The step.
+    /// - Returns: The view.
     @ViewBuilder private func calibrationView(_ phase: CalibrationPhase) -> some View {
         HStack(alignment: .top, spacing: 14) {
             ScrewDiagram(highlighted: phase.screw, tighten: true)
@@ -147,6 +160,10 @@ public struct ScrewDiagram: View {
     var highlighted: ScrewID?
     var tighten: Bool
 
+    /// A drawing of the three screws seen from the front of the telescope.
+    /// - Parameters:
+    ///   - highlighted: The screw to point out, or nil.
+    ///   - tighten: The direction of the arrow: true for tightening.
     public init(highlighted: ScrewID?, tighten: Bool) {
         self.highlighted = highlighted
         self.tighten = tighten

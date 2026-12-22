@@ -47,6 +47,7 @@ public static class ZwoFrameConverter
     /// <param name="height">The frame's height.</param>
     /// <param name="downscale">The side of a block.</param>
     /// <returns>The image; pixels that do not fill a block are left out.</returns>
+    /// <exception cref="ArgumentException">When there are fewer pixels than the frame needs, or the frame is smaller than a block.</exception>
     public static LumaImage Luma(ReadOnlySpan<ushort> raw, int width, int height, int downscale)
     {
         int f = Math.Max(1, downscale), w = width / f, h = height / f;

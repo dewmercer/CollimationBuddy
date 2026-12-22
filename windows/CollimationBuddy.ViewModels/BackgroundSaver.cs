@@ -124,6 +124,7 @@ public sealed class BackgroundSaver
         }
         if (!saved) SaveFailed?.Invoke();
 
+        // Runs the job. Returns whether it saved; a failure is not thrown.
         bool Succeeds()
         {
             try { return write(); }

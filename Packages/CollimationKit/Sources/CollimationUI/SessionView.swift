@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationUI/SessionView.swift
+//
+// Purpose:
+//   The main screen of a session: the live image with its controls, and a sidebar when there is
+//   room.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import SwiftUI
 
@@ -27,9 +36,15 @@ public struct SessionView<S: ControlSurface>: View {
 
     /// Wide enough for the image beside a sidebar of controls (iPad in landscape, a wide Mac window).
     static var sidebarThreshold: CGFloat { 900 }
+    /// Width of the sidebar in points.
     static var sidebarWidth: CGFloat { 380 }
     private var usesSidebar: Bool { layoutWidth >= Self.sidebarThreshold }
 
+    /// The screen of a session.
+    /// - Parameters:
+    ///   - surface: The session.
+    ///   - connectedTo: The scope camera's name on a remote, or nil on the scope camera itself.
+    ///   - onDisconnect: What the Disconnect button does, or nil for no button.
     public init(surface: S, connectedTo: String? = nil, onDisconnect: (() -> Void)? = nil) {
         self.surface = surface
         self.connectedTo = connectedTo
@@ -151,6 +166,8 @@ public struct SessionView<S: ControlSurface>: View {
     }
 
     /// The live image with its overlays. Without the sidebar it also carries the guidance and controls.
+    /// - Parameter withSidebar: Whether the sidebar is shown.
+    /// - Returns: The view.
     private func imageArea(withSidebar: Bool) -> some View {
         ZStack {
             LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
@@ -235,6 +252,9 @@ public struct SessionView<S: ControlSurface>: View {
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    /// The mode picker and the buttons below the image.
+    /// - Parameter compact: Whether to show the buttons as icons only.
+    /// - Returns: The view.
     private func controlBarContent(compact: Bool) -> some View {
         HStack(spacing: 12) {
             Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
@@ -274,6 +294,9 @@ public struct SessionView<S: ControlSurface>: View {
         return surface.mount.connection.isConnected ? .green : .accentColor
     }
 
+    /// The direction of an arrow key.
+    /// - Parameter key: The key.
+    /// - Returns: The direction, or nil for any other key.
     private static func jogDirection(_ key: KeyEquivalent) -> JogDirection? {
         switch key {
         case .upArrow: .up
@@ -285,6 +308,8 @@ public struct SessionView<S: ControlSurface>: View {
     }
 
     /// Remote only: who we are connected to, and a way out.
+    /// - Parameter action: What the button does.
+    /// - Returns: The view.
     private func disconnectButton(_ action: @escaping () -> Void) -> some View {
         VStack(alignment: .trailing, spacing: 4) {
             Button(role: .destructive, action: action) {
@@ -401,6 +426,9 @@ extension ObservingMode {
 struct CompactLabelStyle: LabelStyle {
     let compact: Bool
 
+    /// Shows only the icon when space is short.
+    /// - Parameter configuration: The label.
+    /// - Returns: The view.
     func makeBody(configuration: Configuration) -> some View {
         if compact {
             configuration.icon

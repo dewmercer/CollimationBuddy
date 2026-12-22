@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/FocusTracker.swift
+//
+// Purpose:
+//   Follows the size of the star while focusing, and remembers the smallest size reached.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// The focus helper's reading: star size now, the best seen, and recent history.
@@ -9,6 +17,11 @@ public struct FocusReading: Codable, Sendable, Equatable {
     /// Recent `current` values, oldest first (for a sparkline).
     public var history: [Double]
 
+    /// A focus reading.
+    /// - Parameters:
+    ///   - current: The star's size now (half-flux radius), in pixels.
+    ///   - best: The smallest size so far, in pixels.
+    ///   - history: Recent sizes, oldest first.
     public init(current: Double, best: Double, history: [Double]) {
         self.current = current
         self.best = best
@@ -27,8 +40,11 @@ public struct FocusTracker: Sendable {
     private var history: [Double] = []
     private var best: Double?
 
+    /// A tracker without measurements.
     public init() {}
 
+    /// Adds the star's size in a frame.
+    /// - Parameter halfFluxRadius: The half-flux radius in pixels. Valid range: above 0.
     public mutating func add(_ halfFluxRadius: Double) {
         recent.append(halfFluxRadius)
         if recent.count > window { recent.removeFirst(recent.count - window) }
@@ -38,6 +54,7 @@ public struct FocusTracker: Sendable {
         if history.count > historyLength { history.removeFirst(history.count - historyLength) }
     }
 
+    /// Forgets all measurements, including the best one.
     public mutating func reset() {
         recent.removeAll()
         history.removeAll()
@@ -49,6 +66,9 @@ public struct FocusTracker: Sendable {
         return FocusReading(current: current, best: best, history: history)
     }
 
+    /// The middle value.
+    /// - Parameter v: The values, in any order.
+    /// - Returns: The median, or nil when there are no values.
     static func median(_ v: [Double]) -> Double? {
         guard !v.isEmpty else { return nil }
         let s = v.sorted()

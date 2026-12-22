@@ -1,12 +1,23 @@
+// CollimationBuddyUITests/AssistsUITests.swift
+//
+// Purpose:
+//   Tests the focus display and automatic recentering with the simulated star and mount.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Zoomed star inset, the Fine-mode focus meter, and recentering at the start of a screw
 /// calibration once the mount is calibrated.
 final class AssistsUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// The focus display shows in fine mode, and automatic recentering can be used with the simulated
+    /// mount.
     @MainActor
     func testInsetFocusMeterAndAutoRecenter() throws {
         let app = XCUIApplication()
@@ -55,6 +66,9 @@ final class AssistsUITests: XCTestCase {
     }
 
     /// Scrolls the mount sheet until the element is on screen (without touching the jog pad).
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The running app.
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         let title = app.navigationBars["Scope Connection"]
@@ -71,6 +85,10 @@ final class AssistsUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) should be reachable")
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

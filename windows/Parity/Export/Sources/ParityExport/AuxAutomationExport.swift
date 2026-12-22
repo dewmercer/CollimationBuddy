@@ -149,21 +149,51 @@ final class AuxCommandRecorder: MountController, @unchecked Sendable {
 
     var log: AsyncStream<MountLogEntry> { inner.log }
     var connectionLost: AsyncStream<String> { inner.connectionLost }
+    /// Notes the call and passes it on.
+    /// - Returns: The simulated mount's description.
+    /// - Throws: Whatever the simulated mount throws.
     func connect() async throws -> String { note("connect"); return try await inner.connect() }
+    /// Notes the call and passes it on.
     func disconnect() async { note("disconnect"); await inner.disconnect() }
+    /// Notes the call and passes it on.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 0 (stop) to 9.
+    /// - Throws: Whatever the simulated mount throws.
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         note("move \(axis.rawValue) \(direction.rawValue) \(rate)")
         try await inner.move(axis, direction, rate: rate)
     }
+    /// Notes the call and passes it on.
+    /// - Parameter axis: The axis.
+    /// - Throws: Whatever the simulated mount throws.
     func stop(_ axis: MountAxis) async throws { note("stop \(axis.rawValue)"); try await inner.stop(axis) }
+    /// Notes the call and passes it on.
     func stopAll() async { note("stopAll"); await inner.stopAll() }
+    /// Notes the call and passes it on.
+    /// - Throws: Whatever the simulated mount throws.
     func stopTracking() async throws { note("stopTracking"); try await inner.stopTracking() }
+    /// Notes the call and passes it on.
+    /// - Returns: The positions as fractions of a turn.
+    /// - Throws: Whatever the simulated mount throws.
     func positions() async throws -> [MountAxis: Double] { note("positions"); return try await inner.positions() }
+    /// Notes the call and passes it on.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - position: The target as a fraction of a turn.
+    /// - Throws: Whatever the simulated mount throws.
     func goto(_ axis: MountAxis, position: Double) async throws {
         note("goto \(axis.rawValue) \(String(format: "%.6f", position))")
         try await inner.goto(axis, position: position)
     }
+    /// Notes the call and passes it on.
+    /// - Parameter axis: The axis.
+    /// - Returns: Whether the axis has stopped slewing.
+    /// - Throws: Whatever the simulated mount throws.
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { note("isSlewDone \(axis.rawValue)"); return try await inner.isSlewDone(axis) }
+    /// Notes the call and passes it on.
+    /// - Throws: Whatever the simulated mount throws.
     func ping() async throws { note("ping"); try await inner.ping() }
 }
 

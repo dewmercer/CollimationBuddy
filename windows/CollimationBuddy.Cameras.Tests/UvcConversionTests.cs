@@ -165,6 +165,7 @@ public class UvcConversionTests
     [Fact]
     public void GainRange()
     {
+        // A driver's answer with the given kind of range, number of ranges, lowest and highest value.
         byte[] Answer(int kind, int count, int min, int max)
         {
             var bytes = new byte[72];

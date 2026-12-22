@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationUI/LiveStarView.swift
+//
+// Purpose:
+//   The camera's image with the measured circles, centers and error drawn over it.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import CoreGraphics
 import Foundation
@@ -5,6 +13,7 @@ import SwiftUI
 
 extension LumaImage {
     /// An 8-bit grayscale CGImage of this image.
+    /// - Returns: The image, or nil when it can't be made.
     public func makeCGImage() -> CGImage? {
         guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
         return CGImage(
@@ -27,6 +36,13 @@ public struct LiveStarView: View {
     /// Arrow length = offset × this, so small offsets are visible.
     static let arrowMagnification = 8.0
 
+    /// The live image.
+    /// - Parameters:
+    ///   - image: The latest frame, or nil when there is none.
+    ///   - result: Its analysis, or nil.
+    ///   - estimate: The smoothed error, or nil.
+    ///   - showOverlay: Whether to draw the measurements.
+    ///   - tolerance: How strict "collimated" is; decides the colors.
     public init(image: LumaImage?, result: AnalysisResult?, estimate: RollingEstimator.Estimate?, showOverlay: Bool = true,
                 tolerance: CollimationTolerance = .standard) {
         self.tolerance = tolerance
@@ -61,6 +77,12 @@ public struct LiveStarView: View {
         .background(.black)
     }
 
+    /// Where an image goes when it is fitted into a space and centered.
+    /// - Parameters:
+    ///   - width: The image's width in pixels.
+    ///   - height: The image's height in pixels.
+    ///   - size: The space.
+    /// - Returns: The rectangle; empty when either has no size.
     static func fitRect(width: Int, height: Int, in size: CGSize) -> CGRect {
         guard width > 0, height > 0, size.width > 0, size.height > 0 else { return .zero }
         let s = min(size.width / CGFloat(width), size.height / CGFloat(height))
@@ -68,15 +90,23 @@ public struct LiveStarView: View {
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
+    /// Draws the measurements.
+    /// - Parameters:
+    ///   - ctx: Where to draw.
+    ///   - rect: Where the image is.
+    ///   - imageWidth: The image's width in pixels. Valid range: above 0.
     private func draw(in ctx: inout GraphicsContext, rect: CGRect, imageWidth: Int) {
         let scale = rect.width / CGFloat(imageWidth)
+        /// A place in the image as a place in the view.
         func map(_ p: Point2) -> CGPoint {
             CGPoint(x: rect.minX + (p.x + 0.5) * scale, y: rect.minY + (p.y + 0.5) * scale)
         }
+        /// A circle in the image as a path in the view.
         func circle(_ c: CollimationCore.Circle) -> Path {
             let center = map(c.center), r = c.radius * scale
             return Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
         }
+        /// A cross at a place in the image.
         func cross(at p: Point2, size: CGFloat) -> Path {
             let c = map(p)
             var path = Path()
@@ -114,6 +144,12 @@ public struct LiveStarView: View {
         }
     }
 
+    /// Draws an arrow; one too short to see is left out.
+    /// - Parameters:
+    ///   - ctx: Where to draw.
+    ///   - start: Where it starts.
+    ///   - v: How far and which way it goes.
+    ///   - color: Its color.
     private func drawArrow(in ctx: inout GraphicsContext, from start: CGPoint, vector v: Point2, color: Color) {
         let len = v.length
         guard len > 3 else { return }

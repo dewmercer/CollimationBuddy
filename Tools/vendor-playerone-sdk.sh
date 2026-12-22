@@ -20,13 +20,16 @@ if [ $# -ne 1 ]; then
     echo "usage: $0 <PlayerOne_Camera_SDK_MacOS_V*.tar.gz>" >&2
     exit 64
 fi
+# Absolute paths of the archive, the repository and the folder to fill.
 archive=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 repo=$(cd "$(dirname "$0")/.." && pwd)
 dest="$repo/Vendor/PlayerOne"
+# Temporary folder, removed on exit.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 tar xzf "$archive" -C "$work"
+# The folder inside the archive.
 sdk=$(find "$work" -maxdepth 1 -type d -name 'PlayerOne_Camera_SDK_MacOS_*' | head -1)
 [ -n "$sdk" ] || { echo "no PlayerOne_Camera_SDK_MacOS_* folder in $archive" >&2; exit 1; }
 

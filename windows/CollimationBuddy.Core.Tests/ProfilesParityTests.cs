@@ -124,6 +124,7 @@ public class ProfilesParityTests
 
     /// <summary>Replays one case.</summary>
     /// <param name="id">The case id.</param>
+    /// <exception cref="InvalidDataException">When the case file is empty or of an unknown kind.</exception>
     [Theory]
     [MemberData(nameof(CaseIds))]
     public void MatchesSwift(string id)

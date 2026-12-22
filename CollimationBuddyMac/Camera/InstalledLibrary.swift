@@ -27,8 +27,13 @@ final class InstalledLibrary: @unchecked Sendable {
     /// Whether the user turned it on.
     static var isAllowed: Bool { UserDefaults.standard.bool(forKey: allowedKey) }
 
+    /// Where problems with libraries are logged.
     private static let log = Logger(subsystem: "org.davemercer.CollimationBuddy", category: "InstalledLibrary")
 
+    /// A library that is loaded.
+    /// - Parameters:
+    ///   - path: Where it was found.
+    ///   - handle: What the system gave for it.
     private init(path: String, handle: UnsafeMutableRawPointer) {
         self.path = path
         self.handle = handle
@@ -84,6 +89,10 @@ final class InstalledLibrary: @unchecked Sendable {
 
     /// Like `function(_:as:)` for a symbol that `load` already checked is present.
     /// - Precondition: `name` was in `requiredSymbols`.
+    /// - Parameters:
+    ///   - name: The function's name.
+    ///   - type: The function's type.
+    /// - Returns: The function.
     func required<T>(_ name: String, as type: T.Type) -> T {
         guard let f = function(name, as: type) else { preconditionFailure("\(name) was checked at load") }
         return f

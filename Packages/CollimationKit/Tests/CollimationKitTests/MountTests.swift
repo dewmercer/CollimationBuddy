@@ -1,9 +1,19 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/MountTests.swift
+//
+// Purpose:
+//   Tests for the mount protocol, connecting, and the automation (calibrating, recentering,
+//   searching, slewing), run in virtual time with simulated mounts.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 @testable import CelestronAUX
 import CollimationCore
 import Foundation
 import Network
 import Testing
 
+    /// A move command has the right bytes.
 @Suite struct AUXPacketTests {
     @Test func encodesMoveCommand() {
         let p = AUXPacket(to: .azimuthMotor, .movePositive, [3])
@@ -12,6 +22,7 @@ import Testing
         #expect(p.summary == "APP→AZM MOVE_POS [03]")
     }
 
+    /// Fractions of a turn become the right 24-bit positions.
     @Test func encodesGotoPositions() {
         #expect(AUXMount.positionBytes(0.5) == [0x80, 0x00, 0x00])
         #expect(AUXMount.positionBytes(0.25) == [0x40, 0x00, 0x00])
@@ -21,6 +32,7 @@ import Testing
         #expect(p.summary.hasPrefix("APP→ALT GOTO_FAST"))
     }
 
+    /// Packets are found when they arrive in pieces and among other bytes.
     @Test func parsesAcrossChunksSkippingGarbage() {
         let a = AUXPacket(source: 0x10, destination: 0x20, command: 0xFE, data: [7, 11, 0x13, 0x88])
         let b = AUXPacket(to: .altitudeMotor, .moveNegative, [9])
@@ -39,6 +51,7 @@ import Testing
 @Suite struct MountMathTests {
     let responses: [MountAxis: Point2] = [.azimuth: Point2(-28, -10), .altitude: Point2(-12, 27)]
 
+    /// The planned pulses cancel the offset.
     @Test func plannerCancelsOffset() throws {
         let offset = Point2(120, -45)
         let pulses = RecenterPlanner.plan(offset: offset, responses: responses, referenceRate: 3, maxRate: 3, minPulse: 0.3, maxPulse: 10)
@@ -51,12 +64,14 @@ import Testing
         #expect((moved + offset).length < 0.5)
     }
 
+    /// A small move uses a slower rate.
     @Test func plannerUsesSlowerRateForSmallMoves() {
         let pulses = RecenterPlanner.plan(offset: Point2(4, 0), responses: responses, referenceRate: 3, maxRate: 3, minPulse: 0.3)
         #expect(!pulses.isEmpty)
         #expect(pulses.allSatisfy { $0.rate < 3 })
     }
 
+    /// A jog picks the axis that moves the star the right way.
     @Test func jogPicksAxisThatMovesStarThatWay() {
         let cal = MountCalibration(responses: responses, rate: 3, zoom: 1, lens: .wide)
         #expect(cal.isUsable)
@@ -66,6 +81,7 @@ import Testing
         #expect(down.0 == .altitude && down.1 == .positive)
     }
 
+    /// A calibration follows the zoom, and isn't used with another lens.
     @Test func calibrationScalesWithZoomAndRejectsLensChange() throws {
         let cal = MountCalibration(responses: responses, rate: 3, zoom: 1, lens: .wide)
         let az = try #require(cal.responses(zoom: 2, lens: .wide)?[.azimuth])
@@ -126,10 +142,15 @@ final class FakeSkyPortal: @unchecked Sendable {
         return received
     }
 
+    /// A SkyPortal imitation that isn't listening yet.
+    /// - Throws: When it can't open a port.
     init() throws {
         listener = try NWListener(using: .tcp, on: .any)
     }
 
+    /// Starts listening.
+    /// - Returns: The port.
+    /// - Throws: When it can't listen.
     func start() async throws -> UInt16 {
         listener.newConnectionHandler = { [weak self] conn in
             guard let self else { return }
@@ -151,6 +172,10 @@ final class FakeSkyPortal: @unchecked Sendable {
 
     final class ParserBox: @unchecked Sendable { var parser = AUXParser() } // used on `queue` only
 
+    /// Answers the requests on a connection.
+    /// - Parameters:
+    ///   - conn: The connection.
+    ///   - parser: Finds the packets.
     private func receive(_ conn: NWConnection, parser: ParserBox) {
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1024) { [weak self] data, _, done, error in
             guard let self else { return }
@@ -185,6 +210,7 @@ final class FakeSkyPortal: @unchecked Sendable {
     }
 }
 
+    /// The driver connects, moves and reads positions with an imitation of SkyPortal.
 @Suite struct AUXMountTests {
     @Test func talksToFakeSkyPortal() async throws {
         let fake = try FakeSkyPortal()
@@ -255,6 +281,7 @@ final class FakeSkyPortal: @unchecked Sendable {
         await mount.disconnect()
     }
 
+    /// Connecting fails when there is nothing to connect to.
     @Test func connectFailsWhenNothingListens() async {
         let mount = AUXMount(host: "127.0.0.1", port: 1, requireWiFi: false)
         await #expect(throws: MountError.self) { _ = try await mount.connect() }
@@ -266,15 +293,23 @@ actor StarField {
     var position: Point2
     private var step = 0
 
+    /// A star at a place.
+    /// - Parameter start: Its offset from the middle, in pixels.
     init(_ start: Point2) { position = start }
 
+    /// Moves the star.
+    /// - Parameter delta: How far, in pixels.
     func move(by delta: Point2) { position = position + delta }
 
     /// Something in front of the star (a cloud, a hand): not seen, though it has not moved.
     var hidden = false
 
+    /// Hides the star, as a cloud would, or shows it again.
+    /// - Parameter h: Whether it is hidden.
     func setHidden(_ h: Bool) { hidden = h }
 
+    /// Where the star is, with a little movement as from seeing.
+    /// - Returns: The star's place.
     func fix() -> StarFix {
         step += 1
         let wobble = Point2(sin(Double(step) * 2.1), cos(Double(step) * 1.3)) * 0.5
@@ -282,6 +317,7 @@ actor StarField {
     }
 
     /// What the camera sees: nothing when the star is outside the 960 × 540 frame or hidden.
+    /// - Returns: The star's place, or nil.
     func visibleFix() -> StarFix? {
         guard !hidden, abs(position.x) < 480, abs(position.y) < 270 else { return nil }
         return fix()
@@ -298,6 +334,10 @@ actor StarField {
         let mount: SimulatedMount
         let coordinator: MountCoordinator
 
+        /// A simulated mount with a star and a coordinator.
+        /// - Parameters:
+        ///   - star: The star's offset from the middle, in pixels.
+        ///   - heartbeat: Seconds between the coordinator's pings, or nil for none.
         init(star: Point2 = Point2(150, -80), heartbeat: Double? = nil) {
             let field = StarField(star)
             let clock = self.clock
@@ -318,18 +358,24 @@ actor StarField {
         }
 
         /// Where the star is, seen or not (for checking results).
+        /// - Returns: The star's place.
         func measure() async -> StarFix {
             await mount.sync()
             return await field.fix()
         }
 
         /// What the camera sees (for feeding `observe`).
+        /// - Returns: The star's place, or nil when it can't be seen.
         func seen() async -> StarFix? {
             await mount.sync()
             return await field.visibleFix()
         }
 
         /// Waits (in real time) until the condition holds.
+        /// - Parameters:
+        ///   - what: What is waited for, for the message.
+        ///   - condition: The condition.
+        /// - Throws: When it takes too long.
         func wait(_ what: String, _ condition: @MainActor () -> Bool) async throws {
             for _ in 0..<2000 where !condition() {
                 try await Task.sleep(for: .milliseconds(2))
@@ -337,6 +383,8 @@ actor StarField {
             #expect(condition(), "Timed out waiting for \(what)")
         }
 
+        /// Calibrates the mount.
+        /// - Throws: When it doesn't finish.
         func calibrate() async throws {
             coordinator.calibrate()
             try await wait("calibration to finish") { !coordinator.isAutomating }
@@ -344,6 +392,7 @@ actor StarField {
         }
     }
 
+    /// Another profile's calibration takes effect at once.
     @Test func setCalibrationReplacesAndRefreshes() {
         let rig = Rig()
         let c = rig.coordinator
@@ -364,6 +413,7 @@ actor StarField {
         #expect(changes > before)
     }
 
+    /// The mount can be calibrated, recentered and moved by hand.
     @Test func calibratesRecentersAndJogs() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -413,6 +463,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// The star is recentered when it is farther off than the caller allows.
     @Test func recentersBeyondACallerThreshold() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -433,6 +484,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A dropped connection is made again.
     @Test func reconnectsAfterADrop() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -458,6 +510,7 @@ actor StarField {
         #expect(c.state.connection == .disconnected)
     }
 
+    /// After a reconnection, tracking follows the present mode.
     @Test func aReconnectFollowsTheCurrentObservingMode() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -478,6 +531,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// Reconnecting stops after enough failures.
     @Test func givesUpReconnectingEventually() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -499,6 +553,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A mount that silently stops answering counts as lost.
     @Test func heartbeatNoticesASilentDrop() async throws {
         let rig = Rig(heartbeat: 3)
         let c = rig.coordinator
@@ -519,8 +574,12 @@ actor StarField {
 @MainActor
 @Suite struct StarSearchTests {
     typealias Rig = MountAutomationTests.Rig
+    /// How far from the middle a star still counts as centered, in pixels.
     static let centered = 0.04 * 540 + 1
 
+    /// A connected, calibrated mount.
+    /// - Returns: The mount with its star.
+    /// - Throws: When calibrating doesn't finish.
     static func calibratedRig() async throws -> Rig {
         let rig = Rig()
         await rig.coordinator.connect(rig.mount, simulated: true, stopTracking: false)
@@ -528,6 +587,7 @@ actor StarField {
         return rig
     }
 
+    /// The places to search spiral out from the first guess.
     @Test func placesSpiralOutFromTheFirstGuess() {
         let last = StarFix(offset: Point2(400, 0), frameWidth: 960, frameHeight: 540)
         let edge = MountCoordinator.searchPlaces(lastSeen: last, step: 100, rings: 2, nearEdge: true)
@@ -541,6 +601,7 @@ actor StarField {
         #expect(middle.allSatisfy { max(abs($0.x), abs($0.y)) <= 200 })
     }
 
+    /// A star that drifted out past an edge is found again.
     @Test func keepCenteredFindsAStarThatDriftedOutByAnEdge() async throws {
         let rig = try await Self.calibratedRig()
         let c = rig.coordinator
@@ -563,6 +624,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// Without a clue to where the star is, the search spirals out.
     @Test func recenterSpiralsWhenThereIsNoClue() async throws {
         let rig = try await Self.calibratedRig()
         let c = rig.coordinator
@@ -579,6 +641,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A star that vanished in the middle (a cloud) isn't searched for.
     @Test func aStarHiddenInTheMiddleIsNotSearchedFor() async throws {
         let rig = try await Self.calibratedRig()
         let c = rig.coordinator
@@ -593,6 +656,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A failed search goes back to where it began, and isn't repeated by itself.
     @Test func givesUpReturnsAndDoesNotRetryByItself() async throws {
         let rig = try await Self.calibratedRig()
         let c = rig.coordinator
@@ -622,6 +686,7 @@ actor StarField {
 @Suite struct StarSlewTests {
     typealias Rig = MountAutomationTests.Rig
 
+    /// A slew turns both axes to their targets and reports it.
     @Test func slewsBothAxesToThePositionsAndReports() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -639,6 +704,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// Stopping a slew stops the motors.
     @Test func stoppingASlewStopsTheMotors() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -659,6 +725,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A slew stopped during the first axis doesn't move the second.
     @Test func aStoppedSlewDoesNotMoveTheSecondAxis() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -717,6 +784,7 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A slew that never arrives is given up, and the motors are stopped.
     @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -745,6 +813,8 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     private var opened = 0
     private var closed = 0
 
+    /// A mount that passes calls on and can hold a goto back.
+    /// - Parameter inner: The simulated mount.
     init(_ inner: SimulatedMount) { self.inner = inner }
 
     /// Number of gotos currently held (0 or 1).
@@ -768,6 +838,11 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
         c?.resume()
     }
 
+    /// Turns an axis; for azimuth it first waits until the test lets it.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - position: The target as a fraction of a turn.
+    /// - Throws: Whatever the simulated mount throws.
     func goto(_ axis: MountAxis, position: Double) async throws {
         if axis == .azimuth {
             await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
@@ -786,29 +861,54 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
 
     var log: AsyncStream<MountLogEntry> { inner.log }
     var connectionLost: AsyncStream<String> { inner.connectionLost }
+    /// Counts the call and passes it on.
+    /// - Returns: The simulated mount's description.
+    /// - Throws: Whatever the simulated mount throws.
     func connect() async throws -> String {
         lock.withLock { opened += 1 }
         return try await inner.connect()
     }
+    /// Counts the call and passes it on.
     func disconnect() async {
         lock.withLock { closed += 1 }
         await inner.disconnect()
     }
+    /// Notes the call and passes it on.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 0 (stop) to 9.
+    /// - Throws: Whatever the simulated mount throws.
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         lock.withLock { sent.append("move") }
         try await inner.move(axis, direction, rate: rate)
     }
+    /// Notes the call and passes it on.
+    /// - Parameter axis: The axis.
+    /// - Throws: Whatever the simulated mount throws.
     func stop(_ axis: MountAxis) async throws {
         lock.withLock { sent.append("stop") }
         try await inner.stop(axis)
     }
+    /// Notes the call and passes it on.
     func stopAll() async {
         lock.withLock { sent.append("stopAll") }
         await inner.stopAll()
     }
+    /// Passes the call on.
+    /// - Throws: Whatever the simulated mount throws.
     func stopTracking() async throws { try await inner.stopTracking() }
+    /// Passes the call on.
+    /// - Returns: The positions as fractions of a turn.
+    /// - Throws: Whatever the simulated mount throws.
     func positions() async throws -> [MountAxis: Double] { try await inner.positions() }
+    /// Passes the call on.
+    /// - Parameter axis: The axis.
+    /// - Returns: Whether the axis has stopped slewing.
+    /// - Throws: Whatever the simulated mount throws.
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { try await inner.isSlewDone(axis) }
+    /// Passes the call on.
+    /// - Throws: Whatever the simulated mount throws.
     func ping() async throws { try await inner.ping() }
 }
 
@@ -822,21 +922,52 @@ final class LostReplyMount: MountController, @unchecked Sendable {
     /// The axes whose motors are running.
     var movingAxes: Set<MountAxis> { lock.withLock { moving } }
 
+    /// Connects at once.
+    /// - Returns: A description.
+    /// - Throws: Nothing; the protocol allows it.
     func connect() async throws -> String { "Lost reply" }
+    /// Does nothing.
     func disconnect() async {}
+    /// Starts the axis, but reports that no answer came.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - direction: Which way.
+    ///   - rate: Hand-control rate. Valid range: 0 (stop) to 9.
+    /// - Throws: `MountError.timeout`, always.
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         lock.withLock { _ = moving.insert(axis) }
         throw MountError.timeout("move")
     }
+    /// Stops an axis.
+    /// - Parameter axis: The axis.
+    /// - Throws: Nothing; the protocol allows it.
     func stop(_ axis: MountAxis) async throws { lock.withLock { _ = moving.remove(axis) } }
+    /// Stops both axes.
     func stopAll() async { lock.withLock { moving = [] } }
+    /// Does nothing.
+    /// - Throws: Nothing; the protocol allows it.
     func stopTracking() async throws {}
+    /// Knows no positions.
+    /// - Returns: Nothing.
+    /// - Throws: Nothing; the protocol allows it.
     func positions() async throws -> [MountAxis: Double] { [:] }
+    /// Does nothing.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - position: The target as a fraction of a turn.
+    /// - Throws: Nothing; the protocol allows it.
     func goto(_ axis: MountAxis, position: Double) async throws {}
+    /// Never slews.
+    /// - Parameter axis: The axis.
+    /// - Returns: Always true.
+    /// - Throws: Nothing; the protocol allows it.
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { true }
+    /// Always answers.
+    /// - Throws: Nothing; the protocol allows it.
     func ping() async throws {}
 }
 
+    /// A timed move whose answer is lost is stopped all the same.
 @MainActor
 @Suite struct LostReplyTests {
     @Test func aTimedMoveWhoseReplyIsLostIsStopped() async throws {

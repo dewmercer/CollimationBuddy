@@ -149,6 +149,7 @@ public sealed class AsiDriver : IZwoDriver
     /// <typeparam name="T">The type of its result.</typeparam>
     /// <param name="action">What to run.</param>
     /// <returns>Its result.</returns>
+    /// <exception cref="ZwoException">When the library is missing or damaged.</exception>
     internal static T Guarded<T>(Func<T> action)
     {
         try { return action(); }
@@ -160,6 +161,8 @@ public sealed class AsiDriver : IZwoDriver
 
     /// <summary>Throws unless a call succeeded.</summary>
     /// <param name="code">What it returned.</param>
+    /// <exception cref="CameraMissingException">When the camera was unplugged.</exception>
+    /// <exception cref="ZwoException">When the call failed for another reason.</exception>
     private static void Check(int code)
     {
         if (code != 0) throw ErrorFor(code);
@@ -168,6 +171,8 @@ public sealed class AsiDriver : IZwoDriver
     /// <summary>The camera's controls by type.</summary>
     /// <param name="id">The camera.</param>
     /// <returns>The controls.</returns>
+    /// <exception cref="CameraMissingException">When the camera was unplugged.</exception>
+    /// <exception cref="ZwoException">When the camera does not answer.</exception>
     private static Dictionary<int, AsiNative.ControlCaps> Controls(int id)
     {
         Check(AsiNative.ASIGetNumOfControls(id, out int count));
@@ -182,5 +187,6 @@ public sealed class AsiDriver : IZwoDriver
 
     /// <summary>The open camera.</summary>
     /// <returns>Its number.</returns>
+    /// <exception cref="ZwoException">When no camera is open.</exception>
     private int OpenCamera() => camera ?? throw new ZwoException("The camera is not open.");
 }

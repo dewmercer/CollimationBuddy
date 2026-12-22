@@ -1,3 +1,13 @@
+// Packages/CollimationKit/Sources/RemoteLink/Bluetooth.swift
+//
+// Purpose:
+//   The remote link over Bluetooth LE: the service the scope camera advertises, the packets messages
+//   are cut into, and the two sides' connections. An L2CAP channel is used when it can be opened,
+//   GATT otherwise.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 @preconcurrency import CoreBluetooth
 import Foundation
 
@@ -7,6 +17,7 @@ import Foundation
 /// `toHost`, with the byte stream cut into packets (see `BLEFraming`). Either way the bytes
 /// are the same as over TCP.
 enum BLE {
+    /// The Bluetooth service that scope cameras advertise.
     static let service = CBUUID(string: "D457472F-CAE8-4A7B-9C45-D1B3F2CAF924")
     /// Scope camera → remote (notify).
     static let toRemote = CBUUID(string: "AF77F52A-A39A-4DC1-8789-BA4A7D1E146E")
@@ -15,8 +26,14 @@ enum BLE {
     /// The L2CAP channel's PSM, UInt16 little-endian (Apple's standard characteristic for it).
     static let psm = CBUUID(string: CBUUIDL2CAPPSMCharacteristicString)
 
+    /// A channel number as the bytes that remotes read.
+    /// - Parameter psm: The channel number.
+    /// - Returns: Two bytes, lowest first.
     static func encodePSM(_ psm: CBL2CAPPSM) -> Data { Data([UInt8(psm & 0xFF), UInt8(psm >> 8)]) }
 
+    /// The channel number from the bytes read.
+    /// - Parameter data: The bytes, or nil when nothing was read.
+    /// - Returns: The number, or nil when the bytes aren't one.
     static func decodePSM(_ data: Data?) -> CBL2CAPPSM? {
         guard let data, data.count == 2 else { return nil }
         let v = CBL2CAPPSM(data[data.startIndex]) | CBL2CAPPSM(data[data.startIndex + 1]) << 8
@@ -24,6 +41,8 @@ enum BLE {
     }
 
     /// Shown when Bluetooth cannot be used; nil when it can (or is still starting).
+    /// - Parameter state: The Bluetooth state.
+    /// - Returns: A text for the user, or nil.
     static func problem(_ state: CBManagerState) -> String? {
         switch state {
         case .poweredOff: "Bluetooth is off."
@@ -42,10 +61,16 @@ enum BLEFraming {
         case close(String?)
     }
 
+    /// First byte of a packet that carries part of a message.
     private static let dataType: UInt8 = 0
+    /// First byte of a packet that ends the link.
     private static let closeType: UInt8 = 1
 
     /// Splits `data` into packets of at most `maxLength` bytes.
+    /// - Parameters:
+    ///   - data: The bytes to send.
+    ///   - maxLength: The packet size, including the type byte. Valid range: 2 or more.
+    /// - Returns: The packets, in order.
     static func packets(for data: Data, maxLength: Int) -> [Data] {
         let chunk = max(1, maxLength - 1)
         var out: [Data] = []
@@ -61,12 +86,20 @@ enum BLEFraming {
         return out
     }
 
+    /// The packet that asks the remote to hang up.
+    /// - Parameters:
+    ///   - reason: Why, for the user, or nil when there is nothing to tell.
+    ///   - maxLength: The packet size. Valid range: 1 or more; a longer reason is cut off.
+    /// - Returns: The packet.
     static func closePacket(_ reason: String?, maxLength: Int) -> Data {
         var p = Data([closeType])
         if let reason { p.append(Data(reason.utf8).prefix(max(0, maxLength - 1))) }
         return p
     }
 
+    /// Reads a packet.
+    /// - Parameter packet: The packet.
+    /// - Returns: What it holds, or nil when it isn't a known kind.
     static func parse(_ packet: Data) -> Packet? {
         guard let type = packet.first else { return nil }
         let body = packet.dropFirst()
@@ -85,12 +118,17 @@ private struct Outbox {
 
     var isEmpty: Bool { head == packets.count }
 
+    /// Adds packets to the end of the queue.
+    /// - Parameters:
+    ///   - list: The packets.
+    ///   - completion: Called once the last of them is handed over; at once when there are none.
     mutating func append(_ list: [Data], completion: (@Sendable () -> Void)?) {
         for (k, p) in list.enumerated() { packets.append((p, k == list.count - 1 ? completion : nil)) }
         if list.isEmpty { completion?() }
     }
 
     /// Hands packets to `write` until it refuses one.
+    /// - Parameter write: Hands over a packet; returns false when it can't take it now.
     mutating func drain(_ write: (Data) -> Bool) {
         while head < packets.count {
             guard write(packets[head].0) else { break }
@@ -104,6 +142,7 @@ private struct Outbox {
         }
     }
 
+    /// Drops all packets; their completions are not called.
     mutating func removeAll() {
         packets.removeAll()
         head = 0
@@ -130,16 +169,22 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     /// Published L2CAP channel, nil until published (remotes use GATT meanwhile).
     private var psm: CBL2CAPPSM?
 
+    /// An advertiser that isn't started.
+    /// - Parameters:
+    ///   - name: The name shown to remotes.
+    ///   - queue: The queue everything runs on.
     init(name: String, queue: DispatchQueue) {
         self.name = name
         self.queue = queue
     }
 
+    /// Turns Bluetooth on for remotes. It advertises once the radio is ready.
     func start() {
         guard manager == nil else { return }
         manager = CBPeripheralManager(delegate: self, queue: queue)
     }
 
+    /// Hangs up on every remote and stops advertising.
     func stop() {
         for link in links.values { link.peerGone(nil) }
         links.removeAll()
@@ -154,15 +199,23 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
     }
 
     /// Queues a packet for one remote; false when the radio's queue is full (retried on ready).
+    /// - Parameters:
+    ///   - packet: The packet.
+    ///   - central: The remote.
+    /// - Returns: Whether the radio took it.
     func update(_ packet: Data, for central: CBCentral) -> Bool {
         guard let manager, let toRemote else { return false }
         return manager.updateValue(packet, for: toRemote, onSubscribedCentrals: [central])
     }
 
+    /// Forgets a link that has ended.
+    /// - Parameter link: The link.
     func finished(_ link: BLEServerLink) {
         if links[link.central.identifier] === link { links[link.central.identifier] = nil }
     }
 
+    /// Bluetooth was turned on or off: offers the service, or ends every link.
+    /// - Parameter peripheral: The Bluetooth manager or device that reports.
     func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
         onProblem?(BLE.problem(peripheral.state))
         guard peripheral.state == .poweredOn else {
@@ -186,6 +239,11 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         peripheral.add(service)
     }
 
+    /// The service was added, or couldn't be: starts advertising.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - service: The service it is about.
+    ///   - error: What went wrong, or nil.
     func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
         if let error {
             onProblem?("Bluetooth: \(error.localizedDescription)")
@@ -197,6 +255,11 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         ])
     }
 
+    /// A remote is ready to receive: makes a link for it.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - characteristic: The characteristic it is about.
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
         guard characteristic.uuid == BLE.toRemote else { return }
         links[central.identifier]?.peerGone(nil) // a stale link from the same remote
@@ -206,11 +269,20 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         onLink?(link)
     }
 
+    /// A remote stopped receiving: ends its link.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - characteristic: The characteristic it is about.
     func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
         guard characteristic.uuid == BLE.toRemote, let link = links.removeValue(forKey: central.identifier) else { return }
         link.peerGone(nil)
     }
 
+    /// Remotes sent packets: passes them to their links.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - requests: The packets, each with its sender.
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         for r in requests where r.characteristic.uuid == BLE.toHost {
             if let value = r.value { links[r.central.identifier]?.receive(value) }
@@ -218,16 +290,27 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         if let first = requests.first { peripheral.respond(to: first, withResult: .success) }
     }
 
+    /// The radio can take packets again: sends what is waiting.
+    /// - Parameter peripheral: The Bluetooth manager or device that reports.
     func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) {
         for link in Array(links.values) { link.flush() }
     }
 
     // MARK: L2CAP
 
+    /// The L2CAP channel was offered, or couldn't be.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - PSM: The channel's number.
+    ///   - error: What went wrong, or nil.
     func peripheralManager(_ peripheral: CBPeripheralManager, didPublishL2CAPChannel PSM: CBL2CAPPSM, error: Error?) {
         psm = error == nil ? PSM : nil // on failure remotes use GATT
     }
 
+    /// A remote asks for the channel's number.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - request: The question to answer.
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
         guard request.characteristic.uuid == BLE.psm, let psm else {
             peripheral.respond(to: request, withResult: .attributeNotFound)
@@ -242,6 +325,11 @@ final class BLEAdvertiser: NSObject, CBPeripheralManagerDelegate, @unchecked Sen
         peripheral.respond(to: request, withResult: .success)
     }
 
+    /// A remote opened the L2CAP channel: makes a link that uses it.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - channel: The opened channel, or nil when it failed.
+    ///   - error: What went wrong, or nil.
     func peripheralManager(_ peripheral: CBPeripheralManager, didOpen channel: CBL2CAPChannel?, error: Error?) {
         guard let channel, error == nil, let input = channel.inputStream, let output = channel.outputStream else { return }
         if let central = channel.peer as? CBCentral {
@@ -284,6 +372,11 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
     private var closed = false    // no more callbacks
     private var finished = false  // nothing more to send
 
+    /// The scope camera's side of a link over GATT.
+    /// - Parameters:
+    ///   - central: The remote.
+    ///   - advertiser: Sends the packets.
+    ///   - queue: The queue everything runs on.
     init(central: CBCentral, advertiser: BLEAdvertiser, queue: DispatchQueue) {
         self.central = central
         self.advertiser = advertiser
@@ -292,10 +385,15 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
 
     private var maxLength: Int { central.maximumUpdateValueLength }
 
+    /// Reports that the link is ready.
     func start() {
         queue.async { [self] in onReady?() } // already subscribed
     }
 
+    /// Sends a message; does nothing once closed.
+    /// - Parameters:
+    ///   - data: The encoded message.
+    ///   - completion: Called once the last packet is handed to the radio.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !closed else { return }
         outbox.append(BLEFraming.packets(for: data, maxLength: maxLength), completion: completion)
@@ -303,6 +401,7 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
     }
 
     /// Tells the remote to hang up (it owns the connection), then stops.
+    /// - Parameter reason: Why, for the user, or nil when there is nothing to tell.
     func close(_ reason: String?) {
         guard !closed else { return }
         closed = true
@@ -312,6 +411,7 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
     }
 
     /// The remote went away: drop everything.
+    /// - Parameter reason: Why, for the user, or nil when there is nothing to tell.
     func peerGone(_ reason: String?) {
         finished = true
         outbox.removeAll()
@@ -320,6 +420,8 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
         finishCallbacks(reason)
     }
 
+    /// Handles a packet from the remote. A message that can't be read ends the link.
+    /// - Parameter packet: The packet.
     func receive(_ packet: Data) {
         guard !closed else { return }
         switch BLEFraming.parse(packet) {
@@ -340,6 +442,7 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
         }
     }
 
+    /// Sends as many waiting packets as the radio takes, and ends the link once a closing one has gone.
     func flush() {
         guard !finished, let advertiser else { return }
         outbox.drain { advertiser.update($0, for: central) }
@@ -349,6 +452,8 @@ final class BLEServerLink: WireTransport, @unchecked Sendable {
         }
     }
 
+    /// Reports that the link has ended, once, and drops the callbacks.
+    /// - Parameter reason: Why, for the user, or nil when there is nothing to tell.
     private func finishCallbacks(_ reason: String?) {
         let cb = onClose
         onReady = nil
@@ -369,6 +474,8 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
     }
 
     /// True for a disconnect reason that retrying will not fix (Bluetooth off, not allowed, unsupported).
+    /// - Parameter reason: Why, for the user, or nil when there is nothing to tell.
+    /// - Returns: True when retrying is pointless.
     public static func isPermanentProblem(_ reason: String?) -> Bool {
         guard let reason else { return false }
         return [CBManagerState.poweredOff, .unauthorized, .unsupported].contains { BLE.problem($0) == reason }
@@ -385,11 +492,13 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
     /// A scope camera that stops advertising disappears from the list after this long.
     static let staleAfter: TimeInterval = 8
 
+    /// A browser that isn't started.
     public override init() {
         (snapshots, continuation) = AsyncStream.makeStream(of: Snapshot.self, bufferingPolicy: .bufferingNewest(1))
         super.init()
     }
 
+    /// Starts looking for scope cameras.
     public func start() {
         queue.async { [self] in
             guard central == nil else { return }
@@ -402,6 +511,7 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
         }
     }
 
+    /// Stops looking.
     public func stop() {
         queue.async { [self] in
             pruneTimer?.cancel()
@@ -413,6 +523,8 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
         }
     }
 
+    /// Bluetooth was turned on or off: starts scanning, or reports the problem.
+    /// - Parameter central: The Bluetooth manager or remote that reports.
     public func centralManagerDidUpdateState(_ central: CBCentralManager) {
         problem = BLE.problem(central.state)
         if central.state == .poweredOn {
@@ -423,6 +535,12 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
         publish()
     }
 
+    /// A scope camera was seen.
+    /// - Parameters:
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - advertisementData: What it advertises, such as its name.
+    ///   - RSSI: How strong its signal is, in dBm.
     public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name ?? "Scope Camera"
@@ -430,12 +548,14 @@ public final class BluetoothBrowser: NSObject, CBCentralManagerDelegate, @unchec
         publish()
     }
 
+    /// Drops the scope cameras that were not seen lately.
     private func prune() {
         let cutoff = Date().addingTimeInterval(-Self.staleAfter)
         seen = seen.filter { $0.value.lastSeen > cutoff }
         publish()
     }
 
+    /// Reports the list when it has changed.
     private func publish() {
         let hosts = seen.map { DiscoveredHost(name: $0.value.name, bluetoothID: $0.key) }.sorted { $0.name < $1.name }
         let snap = Snapshot(hosts: hosts, problem: problem)
@@ -452,6 +572,7 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
     var onMessage: ((WireMessage) -> Void)?
     var onClose: ((String?) -> Void)?
 
+    /// Seconds to wait for a connection.
     static let connectTimeout: TimeInterval = 15
 
     private let peripheralID: UUID
@@ -469,11 +590,16 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
 
     var linkKind: LinkKind { stream != nil ? .l2cap : .gatt }
 
+    /// The remote's side of a link; it isn't connected yet.
+    /// - Parameters:
+    ///   - peripheralID: The scope camera, as found by the browser.
+    ///   - queue: The queue everything runs on.
     init(peripheralID: UUID, queue: DispatchQueue) {
         self.peripheralID = peripheralID
         self.queue = queue
     }
 
+    /// Connects, and gives up after `connectTimeout`.
     func start() {
         central = CBCentralManager(delegate: self, queue: queue)
         let t = DispatchWorkItem { [weak self] in self?.close("Could not connect over Bluetooth. Move closer to the scope camera.") }
@@ -481,6 +607,10 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         queue.asyncAfter(deadline: .now() + Self.connectTimeout, execute: t)
     }
 
+    /// Sends a message; does nothing once closed.
+    /// - Parameters:
+    ///   - data: The encoded message.
+    ///   - completion: Called once the last packet is handed to the radio.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         guard !closed else { return }
         if let stream {
@@ -492,6 +622,8 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         flush()
     }
 
+    /// Hangs up and reports why.
+    /// - Parameter reason: Why, for the user, or nil when there is nothing to tell.
     func close(_ reason: String?) {
         guard !closed else { return }
         closed = true
@@ -520,6 +652,7 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         cb?(reason)
     }
 
+    /// Sends as many waiting packets as the radio takes.
     private func flush() {
         guard let peripheral, let toHost else { return }
         outbox.drain { packet in
@@ -531,6 +664,8 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
 
     // MARK: CBCentralManagerDelegate
 
+    /// Bluetooth was turned on or off: connects, or gives up.
+    /// - Parameter central: The Bluetooth manager or remote that reports.
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         if let problem = BLE.problem(central.state) {
             close(problem)
@@ -546,20 +681,38 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         central.connect(p)
     }
 
+    /// Connected: looks for the app's service.
+    /// - Parameters:
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - peripheral: The Bluetooth manager or device that reports.
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         peripheral.discoverServices([BLE.service])
     }
 
+    /// The connection couldn't be made.
+    /// - Parameters:
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - error: What went wrong, or nil.
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         close(error?.localizedDescription ?? "Could not connect over Bluetooth.")
     }
 
+    /// The connection was lost.
+    /// - Parameters:
+    ///   - central: The Bluetooth manager or remote that reports.
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - error: What went wrong, or nil.
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         close(error?.localizedDescription ?? "The Bluetooth connection was lost.")
     }
 
     // MARK: CBPeripheralDelegate
 
+    /// The scope camera's services are known: looks for the characteristics.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - error: What went wrong, or nil.
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let service = peripheral.services?.first(where: { $0.uuid == BLE.service }) else {
             close(error?.localizedDescription ?? "The scope camera is not accepting Bluetooth remotes.")
@@ -568,6 +721,11 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         peripheral.discoverCharacteristics([BLE.toRemote, BLE.toHost, BLE.psm], for: service)
     }
 
+    /// The characteristics are known: asks for the L2CAP channel, or uses GATT.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - service: The service it is about.
+    ///   - error: What went wrong, or nil.
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         let chars = service.characteristics ?? []
         guard let out = chars.first(where: { $0.uuid == BLE.toRemote }),
@@ -590,12 +748,18 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         peripheral.setNotifyValue(true, for: toRemote)
     }
 
+    /// Reports that the link is ready.
     private func ready() {
         guard !closed else { return }
         timeout?.cancel()
         onReady?()
     }
 
+    /// The L2CAP channel was opened; falls back to GATT when it wasn't.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - channel: The opened channel, or nil when it failed.
+    ///   - error: What went wrong, or nil.
     func peripheral(_ peripheral: CBPeripheral, didOpen channel: CBL2CAPChannel?, error: Error?) {
         guard !closed else { return }
         guard let channel, error == nil, let input = channel.inputStream, let output = channel.outputStream else {
@@ -609,6 +773,11 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         ready()
     }
 
+    /// The scope camera will send packets from now on, or can't.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - characteristic: The characteristic it is about.
+    ///   - error: What went wrong, or nil.
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         guard characteristic.uuid == BLE.toRemote else { return }
         if let error {
@@ -618,6 +787,8 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         }
     }
 
+    /// Handles bytes from the scope camera. A message that can't be read ends the link.
+    /// - Parameter bytes: The next bytes of the stream.
     private func receive(_ bytes: Data) {
         guard !closed else { return }
         do {
@@ -630,6 +801,11 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         }
     }
 
+    /// A packet, or the channel number, arrived.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - characteristic: The characteristic it is about.
+    ///   - error: What went wrong, or nil.
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard !closed else { return }
         if characteristic.uuid == BLE.psm {
@@ -651,10 +827,16 @@ final class BLEClientLink: NSObject, WireTransport, CBCentralManagerDelegate, CB
         }
     }
 
+    /// The radio can take packets again: sends what is waiting.
+    /// - Parameter peripheral: The Bluetooth manager or device that reports.
     func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
         flush()
     }
 
+    /// The scope camera changed its services: the link ends when the app's one is gone.
+    /// - Parameters:
+    ///   - peripheral: The Bluetooth manager or device that reports.
+    ///   - invalidatedServices: The services that are gone.
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {
         if invalidatedServices.contains(where: { $0.uuid == BLE.service }) {
             close("The scope camera stopped accepting Bluetooth remotes.")

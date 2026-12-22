@@ -1,10 +1,16 @@
-// Renders the Collimation Buddy app icons: an Airy diffraction pattern (bright core and rings,
-// I = (2·J1(x)/x)²) on a deep-sky background, with a faint centering reticle, because centered,
-// concentric rings are what a collimated telescope shows.
+// Tools/RenderAppIcon.swift
 //
-// Usage: swift Tools/RenderAppIcon.swift <output-dir>   (or Tools/render-app-icon.sh to update the asset catalogs)
-// Writes icon-ios.png, icon-ios-dark.png, icon-ios-tinted.png (1024², opaque) and
-// icon-mac-1024.png / icon-mac-512.png (macOS rounded-rect artwork with margins and shadow).
+// Purpose:
+//   Renders the Collimation Buddy app icons: an Airy diffraction pattern (bright core and rings,
+//   I = (2·J1(x)/x)²) on a deep-sky background, with a faint centering reticle, because centered,
+//   concentric rings are what a collimated telescope shows.
+//
+//   Usage: swift Tools/RenderAppIcon.swift <output-dir>   (or Tools/render-app-icon.sh to update the asset catalogs)
+//   Writes icon-ios.png, icon-ios-dark.png, icon-ios-tinted.png (1024², opaque) and
+//   icon-mac-1024.png / icon-mac-512.png (macOS rounded-rect artwork with margins and shadow).
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
 
 import CoreGraphics
 import Darwin
@@ -12,11 +18,17 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+/// The icon's width and height in pixels.
 let size = 1024
 
+/// The appearances an iOS icon has.
 enum Variant { case light, dark, tinted }
 
 /// Airy intensity at radius `r` pixels for a pattern whose first dark ring is at `firstZero`.
+/// - Parameters:
+///   - r: The distance from the center in pixels. Valid range: 0 or more.
+///   - firstZero: Radius of the first dark ring in pixels. Valid range: above 0.
+/// - Returns: The brightness, 0 to 1.
 func airy(_ r: Double, firstZero: Double) -> Double {
     let x = r * 3.8317 / firstZero
     if x < 1e-6 { return 1 }
@@ -28,6 +40,10 @@ func airy(_ r: Double, firstZero: Double) -> Double {
 /// The core falls off like the real pattern; each ring keeps its true shape and position
 /// (the Airy intensity divided by its x⁻³ envelope is ≈ cos², 0…1), sharpened, with brightness
 /// stepping down gently ring by ring instead of the real (invisible) 1.7%, 0.4%, ….
+/// - Parameters:
+///   - r: The distance from the center in pixels. Valid range: 0 or more.
+///   - firstZero: Radius of the first dark ring in pixels. Valid range: above 0.
+/// - Returns: The brightness, 0 to 1.
 func iconIntensity(_ r: Double, firstZero: Double) -> Double {
     let x = r * 3.8317 / firstZero
     let i = airy(r, firstZero: firstZero)
@@ -38,11 +54,19 @@ func iconIntensity(_ r: Double, firstZero: Double) -> Double {
 }
 
 /// Brings out the faint rings: asinh stretch, core normalized to 1.
+/// - Parameter i: The brightness. Valid range: 0 to 1.
+/// - Returns: The new brightness, 0 to 1.
 func stretch(_ i: Double) -> Double {
     let soft = 0.0025
     return asinh(i / soft) / asinh(1 / soft)
 }
 
+/// A smooth step from 0 to 1.
+/// - Parameters:
+///   - a: Where the step begins.
+///   - b: Where it ends; not equal to `a`.
+///   - x: The value.
+/// - Returns: 0 before the step, 1 after it.
 func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
     let t = min(max((x - a) / (b - a), 0), 1)
     return t * t * (3 - 2 * t)
@@ -51,12 +75,20 @@ func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
 /// Deterministic star specks.
 struct Rand {
     var s: UInt64
+    /// The next random number.
+    /// - Returns: A number from 0 up to 1.
     mutating func next() -> Double {
         s = s &* 6364136223846793005 &+ 1442695040888963407
         return Double(s >> 11) / Double(1 << 53)
     }
 }
 
+/// Draws the icon's picture.
+/// - Parameters:
+///   - variant: The appearance to draw.
+///   - side: The picture's width and height in pixels. Valid range: above 1.
+///   - scale: The pattern's size; 1 is the design size. Valid range: above 0.
+/// - Returns: The picture.
 func render(_ variant: Variant, side: Int, scale: Double) -> CGImage {
     let n = side
     var pixels = [UInt8](repeating: 0, count: n * n * 4)
@@ -151,6 +183,8 @@ func render(_ variant: Variant, side: Int, scale: Double) -> CGImage {
 
 /// macOS icons are not masked by the system: draw the art in Apple's rounded rectangle
 /// (824 of 1024 with a soft shadow), on a transparent canvas.
+/// - Parameter side: The picture's width and height in pixels. Valid range: above 1.
+/// - Returns: The icon.
 func macIcon(side: Int) -> CGImage {
     let art = render(.light, side: side, scale: 0.97) // slightly smaller pattern inside the rounded rect
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -172,6 +206,8 @@ func macIcon(side: Int) -> CGImage {
 }
 
 /// iOS icons must not have an alpha channel.
+/// - Parameter image: The picture.
+/// - Returns: The picture without transparency.
 func opaque(_ image: CGImage) -> CGImage {
     let ctx = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -180,6 +216,10 @@ func opaque(_ image: CGImage) -> CGImage {
     return ctx.makeImage()!
 }
 
+/// Saves a picture as a PNG file.
+/// - Parameters:
+///   - image: The picture.
+///   - path: The file to write.
 func write(_ image: CGImage, _ path: String) {
     let url = URL(fileURLWithPath: path)
     let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
@@ -188,6 +228,7 @@ func write(_ image: CGImage, _ path: String) {
     print("wrote", path)
 }
 
+/// The folder to write to: the first argument, or the current folder.
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
 write(opaque(render(.light, side: 1024, scale: 1)), "\(out)/icon-ios.png")
 write(opaque(render(.dark, side: 1024, scale: 1)), "\(out)/icon-ios-dark.png")

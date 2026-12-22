@@ -1,8 +1,18 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/FocusTests.swift
+//
+// Purpose:
+//   Tests for measuring and following the star's size.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CollimationCore
 import Testing
 
 @Suite struct FocusTests {
     /// A star blurred by `scale`: core and faint rings spread out together, total light kept.
+    /// - Parameter scale: How much wider the star is; 1 is in focus.
+    /// - Returns: The picture.
     private func star(scale: Double) -> LumaImage {
         var s = StarRenderer.NearFocus()
         s.coreSigma = 2 * scale
@@ -12,6 +22,7 @@ import Testing
         return StarRenderer.render(s)
     }
 
+    /// The star's size grows as it goes out of focus.
     @Test func halfFluxRadiusGrowsWithDefocus() throws {
         let radii = try [1.0, 1.5, 2.2].map {
             try #require(RingAnalyzer.analyze(star(scale: $0), mode: .fine).halfFluxRadius)
@@ -20,12 +31,14 @@ import Testing
         #expect(radii[0] > 1 && radii[0] < 12, "\(radii[0])")
     }
 
+    /// A star far out of focus measures larger than one near focus.
     @Test func wellDefocusedStarIsLarger() throws {
         let near = try #require(RingAnalyzer.analyze(star(scale: 1), mode: .fine).halfFluxRadius)
         let donut = try #require(RingAnalyzer.analyze(StarRenderer.render(StarRenderer.Defocused()), mode: .fine).halfFluxRadius)
         #expect(donut > 2 * near, "\(donut) vs \(near)")
     }
 
+    /// The tracker evens out single readings and keeps the best size.
     @Test func trackerSmoothsAndRemembersBest() throws {
         var t = FocusTracker()
         #expect(t.reading == nil)

@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/SyntheticFrameSource.swift
+//
+// Purpose:
+//   A simulated camera that shows an artificial star, which reacts to the camera settings, the
+//   screws and the mount.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// A simulated defocused star for the iOS Simulator, the Mac, demos and tests.
@@ -22,6 +31,7 @@ public actor SyntheticFrameSource: FrameSource {
         /// Three directions 120° apart, rotated arbitrarily like a phone in an adapter.
         public var screwResponses: [ScrewID: Point2] = SyntheticFrameSource.Scene.defaultScrewResponses
 
+        /// How far each screw moves the shadow per full turn, in pixels.
         public static let defaultScrewResponses: [ScrewID: Point2] = {
             let magnitude = 16.0 // 1/8 turn ≈ 2 px
             let base = 100.0 * .pi / 180
@@ -33,6 +43,7 @@ public actor SyntheticFrameSource: FrameSource {
             return r
         }()
 
+        /// The star shown in demo mode: out of collimation.
         public init() {}
     }
 
@@ -51,24 +62,37 @@ public actor SyntheticFrameSource: FrameSource {
     private var rng = SplitMix64(seed: 42)
     private var frameIndex: UInt64 = 0
 
+    /// A simulated camera that is stopped.
+    /// - Parameter scene: The star to show.
     public init(scene: Scene = Scene()) {
         self.scene = scene
     }
 
+    /// Shows another star from the next frame on.
+    /// - Parameter scene: The star.
     public func setScene(_ scene: Scene) { self.scene = scene }
 
     /// Moves the star in the field (used by the simulated mount).
+    /// - Parameter delta: How far, in pixels at 1× zoom.
     public func moveStar(by delta: Point2) { scene.starOffset = scene.starOffset + delta }
 
     /// Moves the shadow directly.
+    /// - Parameter delta: How far, in pixels at 1× zoom.
     public func moveShadow(by delta: Point2) { scene.shadowOffset = scene.shadowOffset + delta }
 
     /// Simulates turning a secondary screw (positive = tighten).
+    /// - Parameters:
+    ///   - screw: The screw.
+    ///   - turns: Full turns.
     public func turnScrew(_ screw: ScrewID, turns: Double) {
         guard let r = scene.screwResponses[screw] else { return }
         scene.shadowOffset = scene.shadowOffset + r * turns
     }
 
+    /// Starts producing frames; an earlier stream finishes.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: Nothing; the protocol allows it for real cameras.
     public func start(settings: CameraSettings) async throws -> FrameStreamStart {
         stopLoop()
         let (stream, cont) = AsyncStream.makeStream(of: CapturedFrame.self, bufferingPolicy: .bufferingNewest(1))
@@ -83,13 +107,19 @@ public actor SyntheticFrameSource: FrameSource {
         return FrameStreamStart(frames: stream, capabilities: capabilities, settings: self.settings)
     }
 
+    /// Uses new settings from the next frame on.
+    /// - Parameter settings: The settings.
+    /// - Returns: The settings within what the camera can do, and those capabilities.
+    /// - Throws: Nothing; the protocol allows it for real cameras.
     public func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
         self.settings = capabilities.clamped(settings)
         return (self.settings, capabilities)
     }
 
+    /// Stops producing frames and finishes the stream.
     public func stop() async { stopLoop() }
 
+    /// Ends the task that produces frames and its stream.
     private func stopLoop() {
         task?.cancel()
         task = nil
@@ -98,6 +128,7 @@ public actor SyntheticFrameSource: FrameSource {
     }
 
     /// Renders and publishes one frame; returns the delay until the next one.
+    /// - Returns: Seconds.
     private func emitFrame() -> Double {
         let s = settings
         let lensScale = s.lens == .telephoto ? 2.0 : 1.0

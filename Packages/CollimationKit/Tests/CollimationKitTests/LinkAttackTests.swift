@@ -49,6 +49,7 @@ struct LinkAttackTests {
         return try? JSONDecoder().decode(HostMessage.self, from: data)
     }
 
+    /// PIN guesses after the last allowed one are not checked, even when they arrive together.
     @Test func pinGuessesBeyondTheLimitAreNotCheckedEvenInOneRead() async throws {
         let pair = TappedLink.Pair()
         let attacker = RawPeer(pair)
@@ -93,6 +94,7 @@ struct LinkAttackTests {
     ///   - host: The scope camera.
     ///   - guesses: How many wrong PINs to send, one after the other.
     /// - Returns: How many times the scope camera asked for a PIN (the first time included).
+    /// - Throws: When the connection doesn't get as far as asking for a PIN.
     static func guess(_ host: RemoteHost, wrongPINs guesses: Int) async throws -> Int {
         let pair = TappedLink.Pair()
         let attacker = RawPeer(pair)
@@ -118,6 +120,7 @@ struct LinkAttackTests {
         return asked
     }
 
+    /// Wrong PINs on one connection stop pairing on the next.
     @Test func wrongPINsOnOneConnectionStopPairingOnTheNext() async throws {
         let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         #expect(try await Self.guess(host, wrongPINs: 3) == 4)
@@ -125,6 +128,7 @@ struct LinkAttackTests {
         host.stop()
     }
 
+    /// Wrong PINs are counted over all connections.
     @Test func wrongPINsSpreadOverConnectionsAreCountedTogether() async throws {
         let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         for _ in 0..<3 { _ = try await Self.guess(host, wrongPINs: 1) }
@@ -132,8 +136,10 @@ struct LinkAttackTests {
         host.stop()
     }
 
+    /// Pairing works again after the pause, and the next pause is twice as long.
     @Test func pairingResumesAfterThePauseWhichDoubles() {
         var l = PairingLockout()
+        /// Three wrong guesses at a time.
         func threeWrong(at t: TimeInterval) -> [Bool] { (0..<3).map { _ in l.wrongGuess(at: t) } }
         #expect(threeWrong(at: 100) == [false, false, true])
         #expect(l.isPaused(at: 129) && !l.isPaused(at: 130))
@@ -146,6 +152,7 @@ struct LinkAttackTests {
         #expect(!l.isPaused(at: 20_030), "a paired remote starts it afresh")
     }
 
+    /// A PIN is offered again once the pause is over.
     @Test func aPINIsOfferedAgainOnceThePauseIsOver() async throws {
         let time = Mutex(0.0)
         let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory(), uptime: { time.withLock { $0 } })
@@ -177,6 +184,7 @@ struct LinkAttackTests {
         return (events, client, fake)
     }
 
+    /// A remote ignores state and frames until the scope camera has proven itself.
     @Test func aRemoteIgnoresStateAndFramesFromAnUnprovenScopeCamera() async throws {
         let jpeg = try #require(ImageCodec.encodeJPEG(LumaImage(width: 8, height: 8,
                                                                 pixels: [UInt8](repeating: 9, count: 64))))
@@ -197,6 +205,7 @@ struct LinkAttackTests {
         _ = fake
     }
 
+    /// A PIN request that isn't proven doesn't cost the saved token.
     @Test func anUnprovenPINRequestKeepsTheSavedToken() async throws {
         let remoteStore = PairingStore.inMemory()
         let token = Pairing.randomBytes(32)
@@ -215,6 +224,7 @@ struct LinkAttackTests {
         _ = fake
     }
 
+    /// Many small messages in one read are taken apart quickly.
     @Test func manyTinyMessagesInOneReadParseInLinearTime() throws {
         // A million five-byte messages (5 MB): copying the rest of the buffer after each one
         // took about 33 s; reading by offset takes well under a second.
@@ -228,6 +238,7 @@ struct LinkAttackTests {
         #expect(ContinuousClock.now - start < .seconds(5))
     }
 
+    /// A message cut in two arrives whole.
     @Test func aMessageSplitAcrossReadsStillArrivesWhole() throws {
         let one = WireCodec.encode(.json(Data("first".utf8)))
         let two = WireCodec.encode(.json(Data("second".utf8)))

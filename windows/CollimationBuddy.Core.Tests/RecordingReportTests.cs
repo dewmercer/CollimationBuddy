@@ -15,6 +15,7 @@ public class RecordingReportTests
 {
     /// <summary>The recording cases listed in the fixture index.</summary>
     /// <returns>Ids of the cases whose kind is "recording".</returns>
+    /// <exception cref="InvalidDataException">When the index lists no recordings.</exception>
     public static IEnumerable<object[]> RecordingCases()
     {
         var ids = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(Path.Combine(FrameRecordingTests.FixtureDir, "index.json")))!;

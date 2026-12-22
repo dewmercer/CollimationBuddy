@@ -23,6 +23,7 @@ public class MountCoordinatorTests
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     /// <summary>A usable calibration matching the simulated mount at rate 3, zoom 1, wide lens (Swift's test values).</summary>
+    /// <returns>The calibration.</returns>
     private static MountCalibration TestCalibration() =>
         new(new Dictionary<MountAxis, Point2> { [MountAxis.Azimuth] = new(-28, -10), [MountAxis.Altitude] = new(-12, 27) }, 3, 1, CameraLens.Wide);
 
@@ -760,7 +761,9 @@ public class MountCoordinatorTests
     {
         await using var rig = new Rig();
         MountCoordinator c = rig.Coordinator;
+        // How often tracking was turned off.
         int TrackingOff() => rig.Controller.Calls("StopTrackingAsync");
+        // How often the log says that a connection was made again.
         int Reconnects() => rig.LogPrefixCount("Reconnected after");
         // Connected in day mode, then switched to night: a reconnect must leave tracking alone.
         await rig.Connect(stopTracking: true);
@@ -814,6 +817,7 @@ public class MountCoordinatorTests
         // The virtual clock's sleeps return at once, so the reconnect loop can retry hundreds of times before the
         // test looks and push the drop line out of the 200-line log: catch it as it is appended (OnChange runs
         // synchronously inside the append) instead of searching the log afterwards.
+        // The log line that reports the lost connection.
         const string dropLine = "Connection lost: SkyPortal stopped answering. Reconnecting\u2026";
         var dropIds = new HashSet<int>(); // ids, since later changes also see the line as the newest
         c.OnChange += () =>
@@ -824,6 +828,7 @@ public class MountCoordinatorTests
                 lock (dropIds) dropIds.Add(log[^1].Id);
             }
         };
+        // How many of those lines were logged.
         int DropLines()
         {
             lock (dropIds) return dropIds.Count;
@@ -1865,6 +1870,7 @@ public class MountCoordinatorTests
     public async Task AnInvalidStarFixCountsAsNoStar(string kind)
     {
         Rig? self = null;
+        // A star position that makes no sense.
         StarFix Bad() => kind switch
         {
             "nan" => new StarFix(new Point2(double.NaN, 3), 960, 540),

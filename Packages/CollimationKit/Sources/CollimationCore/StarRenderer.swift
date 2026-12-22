@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/StarRenderer.swift
+//
+// Purpose:
+//   Draws artificial stars, defocused or near focus, for the simulated camera and the tests. The
+//   same seed always gives the same picture.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Renders synthetic star images for tests, the Simulator, and previews.
@@ -23,6 +32,7 @@ public enum StarRenderer {
         public var noise = 3.0
         public var seed: UInt64 = 1
 
+        /// A centered, perfectly collimated star.
         public init() {}
     }
 
@@ -45,9 +55,13 @@ public enum StarRenderer {
         public var noise = 2.0
         public var seed: UInt64 = 1
 
+        /// A centered star without coma.
         public init() {}
     }
 
+    /// Draws a defocused star: a bright ring around the shadow of the secondary mirror.
+    /// - Parameter s: What to draw.
+    /// - Returns: The picture.
     public static func render(_ s: Defocused) -> LumaImage {
         var rng = SplitMix64(seed: s.seed)
         var px = [UInt8](repeating: 0, count: s.width * s.height)
@@ -89,6 +103,9 @@ public enum StarRenderer {
         return first...max(0, min(size - 1, last))
     }
 
+    /// Draws a star near focus.
+    /// - Parameter s: What to draw.
+    /// - Returns: The picture.
     public static func render(_ s: NearFocus) -> LumaImage {
         var rng = SplitMix64(seed: s.seed)
         var px = [UInt8](repeating: 0, count: s.width * s.height)
@@ -109,6 +126,12 @@ public enum StarRenderer {
         return LumaImage(width: s.width, height: s.height, pixels: px)
     }
 
+    /// A smooth step from 0 to 1.
+    /// - Parameter t: How far past the middle of the step.
+    /// - Returns: The value, 0 to 1.
+    /// Rounds a brightness to a pixel value.
+    /// - Parameter v: The brightness.
+    /// - Returns: The value, limited to 0 to 255.
     @inline(__always) static func logistic(_ t: Double) -> Double { 1 / (1 + exp(-t)) }
     @inline(__always) static func clamp8(_ v: Double) -> UInt8 { UInt8(max(0, min(255, v.rounded()))) }
 }
@@ -116,8 +139,12 @@ public enum StarRenderer {
 /// Small deterministic PRNG so synthetic images are reproducible.
 public struct SplitMix64: RandomNumberGenerator, Sendable {
     private var state: UInt64
+    /// A generator with a fixed start.
+    /// - Parameter seed: The start; the same seed gives the same numbers.
     public init(seed: UInt64) { state = seed }
 
+    /// The next random number.
+    /// - Returns: Any 64-bit number.
     public mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state
@@ -127,6 +154,7 @@ public struct SplitMix64: RandomNumberGenerator, Sendable {
     }
 
     /// Standard normal sample (Box–Muller).
+    /// - Returns: The sample; mean 0, standard deviation 1.
     public mutating func nextGaussian() -> Double {
         let u1 = max(Double.random(in: 0..<1, using: &self), .leastNonzeroMagnitude)
         let u2 = Double.random(in: 0..<1, using: &self)

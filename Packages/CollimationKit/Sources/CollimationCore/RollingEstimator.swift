@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Sources/CollimationCore/RollingEstimator.swift
+//
+// Purpose:
+//   Smooths the measured error over the latest frames, because the air makes single frames jump
+//   around.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 
 /// Smooths frame-to-frame jitter from atmospheric seeing by taking the median of the
@@ -24,12 +33,17 @@ public struct RollingEstimator: Sendable {
     /// Unusable results since the last usable one.
     private var misses = 0
 
+    /// An estimator without frames.
+    /// - Parameters:
+    ///   - capacity: How many frames to smooth over. Valid range: above 0.
+    ///   - spreadScale: The scatter at which the confidence has clearly dropped. Valid range: above 0.
     public init(capacity: Int = 15, spreadScale: Double = 0.01) {
         precondition(capacity > 0)
         self.capacity = capacity
         self.spreadScale = spreadScale
     }
 
+    /// Forgets all frames.
     public mutating func reset() {
         samples.removeAll()
         mode = nil
@@ -38,6 +52,7 @@ public struct RollingEstimator: Sendable {
 
     /// Adds a frame's result. A few unusable results are ignored (seeing); `capacity` of them in a
     /// row mean the star is gone and reset history, and so does a mode change.
+    /// - Parameter result: The frame's analysis.
     public mutating func add(_ result: AnalysisResult) {
         guard result.isUsable else {
             misses += 1

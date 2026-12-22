@@ -17,6 +17,11 @@ import Testing
 extension RemoteHost {
     /// A host for tests that are not about its time limits: with every test running at once, a
     /// connection can wait longer than those for its turn.
+    /// - Parameters:
+    ///   - deviceName: The scope camera's name.
+    ///   - pairing: Its tokens.
+    ///   - uptime: The clock for the pause after wrong PINs.
+    /// - Returns: The host.
     static func patient(deviceName: String, pairing: PairingStore = .inMemory(),
                         uptime: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) -> RemoteHost {
         let host = RemoteHost(deviceName: deviceName, advertise: false, pairing: pairing, uptime: uptime)
@@ -28,6 +33,8 @@ extension RemoteHost {
 
 struct RemoteHostLimitTests {
     /// A host with some limits changed; there are no time limits unless `change` sets them.
+    /// - Parameter change: Changes the limits.
+    /// - Returns: The host.
     static func host(_ change: (inout RemoteHost.Limits) -> Void) -> RemoteHost {
         let host = RemoteHost.patient(deviceName: "Scope")
         change(&host.limits)
@@ -35,6 +42,11 @@ struct RemoteHostLimitTests {
     }
 
     /// Connects a remote that asks to pair and then says nothing. Returns once it was asked for the PIN.
+    /// - Parameters:
+    ///   - host: The host.
+    ///   - name: The remote's name.
+    /// - Returns: The remote.
+    /// - Throws: When it isn't asked for a PIN.
     static func askToPair(_ host: RemoteHost, name: String) async throws -> RawPeer {
         let pair = TappedLink.Pair()
         let peer = RawPeer(pair)
@@ -49,6 +61,10 @@ struct RemoteHostLimitTests {
     }
 
     /// Whether the host hangs up within `seconds`.
+    /// - Parameters:
+    ///   - peer: The remote.
+    ///   - seconds: How long to wait. Valid range: above 0.
+    /// - Returns: Whether it did.
     static func isDropped(_ peer: RawPeer, within seconds: Double = 60) async -> Bool {
         await withTaskGroup(of: Bool.self) { group in
             group.addTask { for await _ in peer.messages {}; return !Task.isCancelled }
@@ -58,6 +74,7 @@ struct RemoteHostLimitTests {
         }
     }
 
+    /// A connection that says nothing is dropped.
     @Test func aSilentConnectionIsDropped() async {
         let host = Self.host { $0.helloTime = 0.05 }
         let pair = TappedLink.Pair()
@@ -67,6 +84,7 @@ struct RemoteHostLimitTests {
         host.stop()
     }
 
+    /// A PIN that nobody enters is withdrawn.
     @Test func aPINThatIsNeverEnteredIsWithdrawn() async throws {
         let host = Self.host { $0.pairingTime = 0.05 }
         let peer = try await Self.askToPair(host, name: "iPad")
@@ -74,6 +92,7 @@ struct RemoteHostLimitTests {
         host.stop()
     }
 
+    /// Too many connections push out the oldest.
     @Test func aFloodOfConnectionsDropsTheOldest() async {
         let host = Self.host { $0.maxUnadmitted = 2 }
         let peers = (0..<3).map { _ in
@@ -87,6 +106,7 @@ struct RemoteHostLimitTests {
         host.stop()
     }
 
+    /// Only a few remotes can be pairing at a time.
     @Test func onlyAFewRemotesPairAtATime() async throws {
         let host = Self.host { $0.maxPairing = 1 }
         let first = try await Self.askToPair(host, name: "First")
@@ -96,6 +116,7 @@ struct RemoteHostLimitTests {
         host.stop()
     }
 
+    /// Long device names are cut off.
     @Test func longDeviceNamesAreShortened() {
         #expect(Pairing.displayName("Dave's iPad") == "Dave's iPad")
         #expect(Pairing.displayName(String(repeating: "x", count: 5000)).count == 40)
@@ -103,6 +124,7 @@ struct RemoteHostLimitTests {
         #expect(Pairing.displayName(" \n ") == "Unknown device")
     }
 
+    /// The host listens again after its listener failed.
     @Test func listeningStartsAgainAfterAFailure() async {
         let host = Self.host { $0.listenerRetry = 0.05 }
         let tries = Mutex(0)

@@ -1,3 +1,12 @@
+// CollimationBuddy/Camera/CameraService.swift
+//
+// Purpose:
+//   The iPhone's camera as a source of frames: choosing the lens, setting exposure, zoom and focus,
+//   and carrying on after interruptions.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 @preconcurrency import AVFoundation
 import CollimationCore
 import Synchronization
@@ -47,6 +56,11 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
 
     // MARK: FrameSource
 
+    /// Starts the camera, asking for permission first. An earlier stream finishes.
+    /// - Parameter settings: The settings to start with.
+    /// - Returns: The frames, and the capabilities and settings in use.
+    /// - Throws: `CameraError` when access isn't allowed or there is no camera; an AVFoundation error when
+    ///   it can't be set up.
     func start(settings: CameraSettings) async throws -> FrameStreamStart {
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw CameraError.notAuthorized }
         let (stream, cont) = AsyncStream.makeStream(of: CapturedFrame.self, bufferingPolicy: .bufferingNewest(1))
@@ -64,10 +78,15 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
         return FrameStreamStart(frames: stream, capabilities: caps, settings: applied)
     }
 
+    /// Changes the camera's settings.
+    /// - Parameter settings: The settings.
+    /// - Returns: The settings in use and what the camera can do now.
+    /// - Throws: `CameraError.noCamera` without a camera; an AVFoundation error when it can't be set up.
     func apply(_ settings: CameraSettings) async throws -> (CameraSettings, CameraCapabilities) {
         try await onSessionQueue { try self.configure(settings) }
     }
 
+    /// Stops the camera and finishes the stream.
     func stop() async {
         continuation.withLock { c in
             c?.finish()
@@ -98,6 +117,7 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
 
     /// The session stopped by itself (sessionQueue): starts it again, or ends the stream when that
     /// was tried a moment ago.
+    /// - Parameter failure: Why it stopped, or nil when unknown.
     private func sessionFailed(_ failure: AVError?) {
         guard continuation.withLock({ $0 != nil }) else { return } // stopped in the meantime
         let now = ProcessInfo.processInfo.systemUptime
@@ -115,6 +135,8 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
 
     /// What to tell the user about an interruption; nil when the app went to the background, where
     /// the camera is off anyway.
+    /// - Parameter reason: The reason the system gives, or nil.
+    /// - Returns: The message, or nil.
     private static func message(for reason: AVCaptureSession.InterruptionReason?) -> String? {
         switch reason {
         case .videoDeviceNotAvailableInBackground: nil
@@ -127,6 +149,11 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
 
     // MARK: Frames
 
+    /// Turns a frame from the camera into a grayscale image and passes it on. Runs on the video queue.
+    /// - Parameters:
+    ///   - output: The camera's output.
+    ///   - sampleBuffer: The frame.
+    ///   - connection: Where it comes from.
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         CVPixelBufferLockBaseAddress(pb, .readOnly)
@@ -146,12 +173,20 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
 
     // MARK: Configuration (sessionQueue)
 
+    /// Runs something on the session's queue and waits for it.
+    /// - Parameter body: What to run.
+    /// - Returns: What `body` returns.
+    /// - Throws: Whatever `body` throws.
     private func onSessionQueue<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { cont in
             sessionQueue.async { cont.resume(with: Result { try body() }) }
         }
     }
 
+    /// Sets the camera up for the settings, changing the lens when needed. Runs on the session's queue.
+    /// - Parameter requested: The settings asked for.
+    /// - Returns: The settings in use and what the camera can do.
+    /// - Throws: `CameraError.noCamera` without a camera; an AVFoundation error when it can't be set up.
     private func configure(_ requested: CameraSettings) throws -> (CameraSettings, CameraCapabilities) {
         if device == nil || lens != requested.lens {
             try selectDevice(requested.lens)
@@ -192,6 +227,9 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
         return (s, caps)
     }
 
+    /// Switches the session to a lens. Runs on the session's queue.
+    /// - Parameter lens: The lens; the wide one is used when the iPhone doesn't have it.
+    /// - Throws: `CameraError.noCamera` without a camera; an AVFoundation error when it can't be opened.
     private func selectDevice(_ lens: CameraLens) throws {
         let type: AVCaptureDevice.DeviceType = lens == .telephoto ? .builtInTelephotoCamera : .builtInWideAngleCamera
         guard let dev = AVCaptureDevice.default(type, for: .video, position: .back)
@@ -228,6 +266,9 @@ final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptur
         self.lens = dev.deviceType == .builtInTelephotoCamera ? .telephoto : .wide
     }
 
+    /// What the camera can do.
+    /// - Parameter dev: The camera.
+    /// - Returns: Its capabilities.
     private func capabilities(of dev: AVCaptureDevice) -> CameraCapabilities {
         let fmt = dev.activeFormat
         let longestFrame = fmt.videoSupportedFrameRateRanges.map(\.maxFrameDuration).max()?.seconds ?? 0.5

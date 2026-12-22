@@ -125,6 +125,7 @@ public class FoundationTests
         var log = new List<string>();
         using var gate = new ManualResetEventSlim();
         Task<int> first = saver.RunAsync(() => { gate.Wait(); log.Add("first"); return Environment.CurrentManagedThreadId; });
+        // Notes that a job ran. Always succeeds.
         bool Note(string what)
         {
             log.Add(what);
@@ -170,6 +171,7 @@ public class FoundationTests
         int reports = 0;
         var saved = new List<string>();
         var saver = new BackgroundSaver { SaveFailed = () => reports++ };
+        // Saves, unless saving is broken. Returns whether it did.
         bool Save(string what)
         {
             if (broken) return false;

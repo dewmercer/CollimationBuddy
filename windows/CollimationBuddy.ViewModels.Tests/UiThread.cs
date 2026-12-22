@@ -63,6 +63,7 @@ internal sealed class UiThread : SynchronizationContext
     /// <param name="condition">Checked on the UI thread.</param>
     /// <param name="what">Named in the failure.</param>
     /// <returns>A task that fails after 10 real seconds.</returns>
+    /// <exception cref="TimeoutException">When the condition does not hold within 10 real seconds.</exception>
     public static async Task WaitFor(Func<bool> condition, string what = "condition")
     {
         long end = Environment.TickCount64 + 10_000;

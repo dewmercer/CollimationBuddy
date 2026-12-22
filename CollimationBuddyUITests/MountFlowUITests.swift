@@ -1,12 +1,22 @@
+// CollimationBuddyUITests/MountFlowUITests.swift
+//
+// Purpose:
+//   Tests connecting, calibrating and recentering with the simulated mount.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Drives the simulated mount: connect, jog, calibrate (which ends by recentering), jog the star
 /// off center, and recenter it.
 final class MountFlowUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// The simulated mount can be connected, calibrated and used to recenter the star.
     @MainActor
     func testCalibrateMountAndRecenter() throws {
         let app = XCUIApplication()
@@ -51,6 +61,9 @@ final class MountFlowUITests: XCTestCase {
     }
 
     /// Scrolls the mount sheet until the element is on screen.
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The running app.
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         // Expand the sheet (swiping inside it could land on the jog pad and move the mount).
@@ -68,6 +81,10 @@ final class MountFlowUITests: XCTestCase {
         XCTAssertTrue(element.isHittable, "\(element) should be reachable")
     }
 
+    /// Attaches a screenshot to the test's report.
+    /// - Parameters:
+    ///   - app: The running app.
+    ///   - name: The screenshot's name.
     @MainActor
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

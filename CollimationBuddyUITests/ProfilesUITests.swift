@@ -1,11 +1,21 @@
+// CollimationBuddyUITests/ProfilesUITests.swift
+//
+// Purpose:
+//   Tests adding, choosing and deleting telescope profiles.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import XCTest
 
 /// Telescope profiles: create one, switch back, delete it; image orientation is kept per profile.
 final class ProfilesUITests: XCTestCase {
+    /// Ends a test at its first failure.
     override func setUp() {
         continueAfterFailure = false
     }
 
+    /// Profiles can be added, switched between and deleted.
     @MainActor
     func testCreateSwitchAndDeleteProfiles() throws {
         let app = XCUIApplication()
@@ -81,6 +91,10 @@ final class ProfilesUITests: XCTestCase {
 
     /// Opens the picker's menu and picks `name`, once the menu item is on screen (a tap during the
     /// menu's opening animation can miss).
+    /// - Parameters:
+    ///   - name: The profile's name.
+    ///   - picker: The profile picker.
+    ///   - app: The running app.
     @MainActor private func choose(_ name: String, in picker: XCUIElement, app: XCUIApplication) {
         picker.tap()
         let item = app.buttons[name]
@@ -90,11 +104,17 @@ final class ProfilesUITests: XCTestCase {
         item.tap()
     }
 
+    /// Closes the settings.
+    /// - Parameter app: The running app.
     @MainActor private func closeSettings(_ app: XCUIApplication) {
         app.navigationBars["Settings"].buttons["Done"].tap()
     }
 
     /// Waits for the picker to show `name` (it updates after its menu closes).
+    /// - Parameters:
+    ///   - picker: The profile picker.
+    ///   - name: The profile's name.
+    /// - Returns: Whether it did within 5 seconds.
     @MainActor private func shows(_ picker: XCUIElement, _ name: String) -> Bool {
         let shown = NSPredicate(format: "label CONTAINS %@", name)
         let ok = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shown, object: picker)], timeout: 5) == .completed
@@ -102,10 +122,17 @@ final class ProfilesUITests: XCTestCase {
         return ok
     }
 
+    /// The button that deletes the active profile.
+    /// - Parameter app: The running app.
+    /// - Returns: The button; it needn't exist.
     @MainActor private func deleteButton(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete \u{201C}'")).firstMatch
     }
 
+    /// Scrolls until an element can be tapped.
+    /// - Parameters:
+    ///   - element: The element.
+    ///   - app: The running app.
     @MainActor private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<6 where !element.isHittable { app.swipeUp() }
         for _ in 0..<6 where !element.isHittable { app.swipeDown() }

@@ -1,3 +1,11 @@
+// Packages/CollimationKit/Sources/CollimationCore/FrameRecording.swift
+//
+// Purpose:
+//   Saves camera frames with their analysis in a folder, and reads such a recording back.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -14,6 +22,14 @@ public struct RecordedFrame: Codable, Sendable, Equatable {
     /// The analysis the app made at the time (for comparison after tuning).
     public var result: AnalysisResult
 
+    /// The description of one recorded frame.
+    /// - Parameters:
+    ///   - index: The frame's number in the recording. Valid range: 0 or more.
+    ///   - time: Seconds since the recording started.
+    ///   - file: Name of the picture's file in the recording's folder.
+    ///   - analysisMode: The mode the frame was analyzed in.
+    ///   - cameraSettings: The camera settings in use.
+    ///   - result: What the analysis found.
     public init(index: Int, time: Double, file: String, analysisMode: AnalysisMode,
                 cameraSettings: CameraSettings, result: AnalysisResult) {
         self.index = index
@@ -33,6 +49,13 @@ public struct RecordingInfo: Codable, Sendable, Equatable {
     public var usesSimulatedStar: Bool
     public var started: Date
 
+    /// The description of a recording.
+    /// - Parameters:
+    ///   - appVersion: The version of the app that made it.
+    ///   - device: The device it was made on.
+    ///   - observingMode: Night or day mode.
+    ///   - usesSimulatedStar: Whether the frames are of the simulated star.
+    ///   - started: When it started.
     public init(appVersion: String, device: String, observingMode: ObservingMode, usesSimulatedStar: Bool, started: Date = Date()) {
         self.appVersion = appVersion
         self.device = device
@@ -45,10 +68,14 @@ public struct RecordingInfo: Codable, Sendable, Equatable {
 /// A folder of camera frames for tuning the analysis on real telescopes:
 /// `recording.json`, `frames.jsonl` (one `RecordedFrame` per line) and `frame-00001.png` (8-bit gray).
 public enum FrameRecording {
+    /// Name of the file that describes the recording.
     public static let infoFile = "recording.json"
+    /// Name of the file that lists the frames, one JSON object per line.
     public static let framesFile = "frames.jsonl"
 
     /// "2026-11-30 21.15.03"
+    /// - Parameter date: When the recording started.
+    /// - Returns: The name of its folder, in the device's time zone.
     public static func folderName(for date: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -56,6 +83,9 @@ public enum FrameRecording {
         return f.string(from: date)
     }
 
+    /// Turns a frame into a grayscale PNG picture.
+    /// - Parameter image: The frame.
+    /// - Returns: The PNG data, or nil when it can't be made.
     public static func encodePNG(_ image: LumaImage) -> Data? {
         let data = Data(image.pixels)
         guard let provider = CGDataProvider(data: data as CFData),
@@ -70,6 +100,9 @@ public enum FrameRecording {
         return CGImageDestinationFinalize(dest) ? out as Data : nil
     }
 
+    /// Reads a picture as 8-bit grayscale.
+    /// - Parameter data: The picture file's contents.
+    /// - Returns: The frame, or nil when it isn't a picture that can be read.
     public static func decodePNG(_ data: Data) -> LumaImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
@@ -86,6 +119,9 @@ public enum FrameRecording {
     }
 
     /// Reads a recording folder.
+    /// - Parameter folder: The recording's folder.
+    /// - Returns: Its description (nil when missing or damaged) and its frames in order.
+    /// - Throws: An error when the list of frames can't be read.
     public static func load(_ folder: URL) throws -> (info: RecordingInfo?, frames: [(RecordedFrame, LumaImage)]) {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -105,6 +141,7 @@ public enum FrameRecording {
 /// Writes a recording in the background, one frame at a time.
 public final class FrameRecorder: @unchecked Sendable {
     public let folder: URL
+    /// The most frames a recording holds.
     public static let maxFrames = 600
     /// Recording is capped to this rate; more frames add little for tuning.
     public static let maxFramesPerSecond = 3.0
@@ -116,6 +153,10 @@ public final class FrameRecorder: @unchecked Sendable {
     public private(set) var frameCount = 0
 
     /// Creates `<parent>/<date>/` and writes `recording.json`.
+    /// - Parameters:
+    ///   - parent: The folder that holds the recordings.
+    ///   - info: The recording's description.
+    /// - Throws: An error when the folder or the file can't be written.
     public init(parent: URL, info: RecordingInfo) throws {
         folder = parent.appendingPathComponent(FrameRecording.folderName(for: info.started), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -130,6 +171,13 @@ public final class FrameRecorder: @unchecked Sendable {
 
     /// Saves the frame unless the rate or size cap says to skip it. Returns true if it was accepted;
     /// a frame that then can't be written (a full disk) is left out of the recording.
+    /// - Parameters:
+    ///   - image: The frame.
+    ///   - result: What the analysis found in it.
+    ///   - mode: The mode it was analyzed in.
+    ///   - settings: The camera settings in use.
+    ///   - now: When the frame was taken.
+    /// - Returns: Whether the frame was accepted.
     @discardableResult
     public func add(_ image: LumaImage, result: AnalysisResult, mode: AnalysisMode, settings: CameraSettings, now: Date = Date()) -> Bool {
         guard !isFull else { return false }

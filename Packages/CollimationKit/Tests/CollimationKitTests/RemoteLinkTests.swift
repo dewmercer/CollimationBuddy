@@ -1,3 +1,12 @@
+// Packages/CollimationKit/Tests/CollimationKitTests/RemoteLinkTests.swift
+//
+// Purpose:
+//   Tests for the remote link: messages, pairing, Bluetooth packets, and whole connections over the
+//   network and over streams.
+//
+// Copyright (c) 2026 David Mercer
+// SPDX-License-Identifier: MIT
+
 import Foundation
 import Synchronization
 import Testing
@@ -5,6 +14,7 @@ import Testing
 @testable import RemoteLink
 
 struct WireTests {
+    /// Messages are put together wherever the stream is cut.
     @Test func reassemblesMessagesSplitAtEveryBoundary() throws {
         let messages: [WireMessage] = [
             .json(Data("{\"a\":1}".utf8)),
@@ -25,6 +35,7 @@ struct WireTests {
         }
     }
 
+    /// A message that claims to be too long is refused.
     @Test func rejectsOversizedLength() {
         var reader = WireReader()
         var bad = Data()
@@ -34,6 +45,7 @@ struct WireTests {
 }
 
 struct MessageCodingTests {
+    /// A session state for the tests.
     static let state = SessionState(
         analysisMode: .coarse, observingMode: .day, cameraSettings: .default,
         cameraCapabilities: CameraCapabilities(lenses: [.wide], exposureRange: 0.001...1, isoRange: 50...3200,
@@ -45,6 +57,7 @@ struct MessageCodingTests {
         soundCues: true, isCapturing: true, remoteViewers: 1
     )
 
+    /// The star guide's state survives being sent.
     @Test func starGuideStateRoundTrips() throws {
         var s = Self.state
         s.starGuide.location = GeoLocation(latitude: 51.5, longitude: -0.1)
@@ -55,6 +68,7 @@ struct MessageCodingTests {
         #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
     }
 
+    /// The seeing survives being sent, and may be left out.
     @Test func seeingRoundTripsAndIsOptional() throws {
         var s = Self.state
         s.seeing = SeeingReading(mode: .coarse, rating: .fair, scatter: 0.012, ratio: 0.8)
@@ -66,6 +80,7 @@ struct MessageCodingTests {
         #expect(decoded.seeing == nil)
     }
 
+    /// Profiles and their commands survive being sent.
     @Test func profileStateAndCommandsRoundTrip() throws {
         var s = Self.state
         let a = UUID(), b = UUID()
@@ -77,6 +92,7 @@ struct MessageCodingTests {
         }
     }
 
+    /// The history's messages survive being sent.
     @Test func historyMessagesRoundTrip() throws {
         let entry = SessionLogEntry(profileID: UUID(), started: Date(timeIntervalSince1970: 1000),
                                     before: LoggedReading(mode: .coarse, error: 0.095, seeing: .fair),
@@ -97,6 +113,7 @@ struct MessageCodingTests {
         #expect(RemoteLink.protocolVersion == 9)
     }
 
+    /// The scope camera's messages survive being sent.
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [
             .hello(HelloInfo(deviceName: "iPhone", deviceID: "H", nonce: Data([1, 2, 3]))),
@@ -107,6 +124,7 @@ struct MessageCodingTests {
         }
     }
 
+    /// All commands survive being sent.
     @Test func commandsRoundTrip() throws {
         let commands: [RemoteCommand] = [
             .hello(HelloInfo(deviceName: "iPad", deviceID: "R", proof: Data([4]))), .pairingPIN(proof: Data([5, 6])),
@@ -123,6 +141,7 @@ struct MessageCodingTests {
 }
 
 struct ImageCodecTests {
+    /// A frame sent as JPEG can still be measured.
     @Test func jpegFrameStaysMeasurable() throws {
         var s = StarRenderer.Defocused()
         s.width = 960; s.height = 540
@@ -140,6 +159,7 @@ struct ImageCodecTests {
 
 /// A real host and client over loopback TCP (no Bonjour).
 struct LoopbackTests {
+    /// State, frames and commands flow both ways.
     @Test func stateFramesAndCommandsFlowBothWays() async throws {
         let host = RemoteHost.patient(deviceName: "Test Scope", pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
@@ -214,6 +234,9 @@ struct LoopbackTests {
 
 /// PIN pairing over loopback TCP.
 struct PairingTests {
+    /// Starts a scope camera on this computer.
+    /// - Parameter store: Its tokens.
+    /// - Returns: The host, its events and its port, or nil when it couldn't start.
     static func startHost(_ store: PairingStore) async -> (RemoteHost, AsyncStream<RemoteHost.Event>.Iterator, UInt16)? {
         let host = RemoteHost.patient(deviceName: "Scope", pairing: store)
         var events = host.events.makeAsyncIterator()
@@ -222,6 +245,7 @@ struct PairingTests {
         return (host, events, port)
     }
 
+    /// A paired remote reconnects without a PIN.
     @Test func pairedRemoteReconnectsWithoutPIN() async throws {
         let hostStore = PairingStore.inMemory(), remoteStore = PairingStore.inMemory()
         guard var (host, hostEvents, port) = await Self.startHost(hostStore) else {
@@ -282,6 +306,7 @@ struct PairingTests {
         host.stop()
     }
 
+    /// Too many wrong PINs end the connection.
     @Test func wrongPINsHangUp() async throws {
         let hostStore = PairingStore.inMemory()
         guard let (host, hostEvents0, port) = await Self.startHost(hostStore) else {
@@ -317,6 +342,7 @@ struct PairingTests {
         host.stop()
     }
 
+    /// A proof depends on the secret and on the random bytes.
     @Test func proofsDependOnSecretAndNonce() {
         let n1 = Pairing.randomBytes(32), n2 = Pairing.randomBytes(32)
         let p = Pairing.proof(secret: Data("123456".utf8), nonce: n1)
@@ -329,6 +355,7 @@ struct PairingTests {
 }
 
 struct BluetoothFramingTests {
+    /// Bluetooth packets are put together into the messages they came from.
     @Test func packetsReassembleIntoTheOriginalMessages() throws {
         let messages: [WireMessage] = [
             .json(Data("{\"hello\":true}".utf8)),
@@ -351,6 +378,7 @@ struct BluetoothFramingTests {
         }
     }
 
+    /// The closing packet carries its reason.
     @Test func closePacketCarriesTheReason() {
         #expect(BLEFraming.parse(BLEFraming.closePacket("Wrong PIN", maxLength: 182)) == .close("Wrong PIN"))
         #expect(BLEFraming.parse(BLEFraming.closePacket(nil, maxLength: 182)) == .close(nil))
@@ -359,6 +387,7 @@ struct BluetoothFramingTests {
         #expect(BLEFraming.parse(Data([7, 1])) == nil)
     }
 
+    /// Problems that retrying can't fix are recognized.
     @Test func permanentProblemsAreRecognized() {
         #expect(BluetoothBrowser.isPermanentProblem("Bluetooth is off."))
         #expect(!BluetoothBrowser.isPermanentProblem("The Bluetooth connection was lost."))
@@ -367,6 +396,7 @@ struct BluetoothFramingTests {
 }
 
 struct LowBandwidthFrameTests {
+    /// A frame sent smaller is scaled back and can still be measured.
     @Test func smallFrameScalesBackAndStaysMeasurable() throws {
         var s = StarRenderer.Defocused()
         s.width = 1920; s.height = 1080
@@ -387,6 +417,7 @@ struct LowBandwidthFrameTests {
         #expect((center - s.center).length < 6, "center off by \((center - s.center).length) px")
     }
 
+    /// Frames with absurd sizes are refused.
     @Test func rejectsAbsurdFrameSizes() {
         let jpeg = ImageCodec.encodeJPEG(LumaImage(width: 8, height: 8, pixels: [UInt8](repeating: 0, count: 64)))!
         #expect(ImageCodec.decodeJPEG(jpeg, width: 100_000, height: 100_000) == nil)
@@ -399,6 +430,8 @@ struct LowBandwidthFrameTests {
 /// L2CAP links over in-memory stream pairs (the same code path as a Bluetooth channel).
 struct L2CAPLinkTests {
     /// Two connected stream ends, like the two sides of an L2CAP channel.
+    /// - Parameter bufferSize: How many bytes fit in the streams. Valid range: above 0.
+    /// - Returns: The streams of both ends.
     static func pipe(bufferSize: Int = 4096) -> ((InputStream, OutputStream), (InputStream, OutputStream)) {
         var aIn: InputStream?, bOut: OutputStream?, bIn: InputStream?, aOut: OutputStream?
         Stream.getBoundStreams(withBufferSize: bufferSize, inputStream: &aIn, outputStream: &bOut)
@@ -408,6 +441,7 @@ struct L2CAPLinkTests {
 
     final class Box: @unchecked Sendable { var streams: (InputStream, OutputStream) ; init(_ s: (InputStream, OutputStream)) { streams = s } }
 
+    /// Messages flow both ways, and each end notices when the other closes.
     @Test func messagesFlowBothWaysAndCloseIsNoticed() async throws {
         let (a, b) = Self.pipe()
         let qa = DispatchQueue(label: "a"), qb = DispatchQueue(label: "b")
@@ -443,6 +477,7 @@ struct L2CAPLinkTests {
         for await e in events where e == "closed" { break }
     }
 
+    /// Pairing and small frames work over an L2CAP channel's streams.
     @Test func pairingAndSmallFramesOverL2CAP() async throws {
         let (a, b) = Self.pipe(bufferSize: 2048)
         let hostSide = Box(a)
@@ -508,6 +543,8 @@ final class StallingLink: WireTransport, @unchecked Sendable {
     /// Messages sent since `stall`.
     let sent = Mutex(0)
 
+    /// A link that counts what is sent and can hold it back.
+    /// - Parameter link: The link.
     init(_ link: TappedLink) { self.link = link }
 
     var isLowBandwidth: Bool { link.isLowBandwidth }
@@ -515,8 +552,15 @@ final class StallingLink: WireTransport, @unchecked Sendable {
     var onReady: (() -> Void)? { get { link.onReady } set { link.onReady = newValue } }
     var onMessage: ((WireMessage) -> Void)? { get { link.onMessage } set { link.onMessage = newValue } }
     var onClose: ((String?) -> Void)? { get { link.onClose } set { link.onClose = newValue } }
+    /// Starts the link.
     func start() { link.start() }
+    /// Closes the link.
+    /// - Parameter reason: Why, or nil.
     func close(_ reason: String?) { link.close(reason) }
+    /// Counts a message and sends it, keeping its completion until the test lets it go.
+    /// - Parameters:
+    ///   - data: The message.
+    ///   - completion: Called once the test lets it go.
     func send(_ data: Data, completion: (@Sendable () -> Void)?) {
         sent.withLock { $0 += 1 }
         link.send(data) { [self] in

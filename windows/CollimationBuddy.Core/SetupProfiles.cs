@@ -211,6 +211,7 @@ public sealed class ProfileStore : IEquatable<ProfileStore>
         }
         catch (JsonException) { return null; }
 
+        // Reads a value; the default value when it is damaged.
         static T? TryRead<T>(JsonElement element)
         {
             try { return element.Deserialize<T>(SwiftJson.Options); }

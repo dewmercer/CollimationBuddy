@@ -96,7 +96,9 @@ public sealed class SyntheticFrameSource : IFrameSource
         /// <returns>One response per screw.</returns>
         private static ReadOnlyDictionary<ScrewID, Point2> MakeDefaultScrewResponses()
         {
+            // How far a full turn moves the pattern, in pixels.
             const double magnitude = 16.0; // 1/8 turn is about 2 px
+            // Direction of the first screw's response, in radians.
             const double baseAngle = 100.0 * Math.PI / 180;
             var r = new Dictionary<ScrewID, Point2>();
             for (int k = 0; k < ScrewIDs.AllCases.Count; k++)
