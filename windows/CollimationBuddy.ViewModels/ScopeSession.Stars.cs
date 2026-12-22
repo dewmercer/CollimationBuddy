@@ -34,8 +34,14 @@ public sealed partial class ScopeSession
     /// <summary>Backs <see cref="StarGuide"/>.</summary>
     private StarGuideState starGuide = new();
 
+    /// <summary>Backs <see cref="StarTime"/>.</summary>
+    private DateTimeOffset starTime;
+
     /// <summary>The suggested stars, the limits, the location and the syncs. Replaced on every change; do not modify it.</summary>
     public StarGuideState StarGuide { get => starGuide; private set => SetProperty(ref starGuide, value); }
+
+    /// <summary>The moment the star guide was last worked out for, by the PC's clock.</summary>
+    public DateTimeOffset StarTime { get => starTime; private set => SetProperty(ref starTime, value); }
 
     /// <summary>Sets the altitudes between which stars are suggested and slewed to. Ignored when they leave no room.</summary>
     /// <param name="min">The lowest, degrees; brought within 0 to 85.</param>
@@ -160,6 +166,7 @@ public sealed partial class ScopeSession
     private void RefreshStars()
     {
         DateTimeOffset now = services.Time.GetUtcNow();
+        StarTime = now;
         ChangeStarGuide(g =>
         {
             g.MinAltitude = preferences.StarMinAltitude;

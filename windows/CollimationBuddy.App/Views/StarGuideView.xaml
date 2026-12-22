@@ -65,9 +65,10 @@
         </StackPanel>
         <TextBlock Text="{x:Bind panels:StarGuideViewModel.AltitudeText}" Style="{StaticResource SectionNote}" />
 
-        <TextBlock Text="Location" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+        <TextBlock Text="Location and Time" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
         <StackPanel Style="{StaticResource Card}">
             <TextBlock Text="{x:Bind Guide.Location, Mode=OneWay}" Style="{StaticResource BodyText}" />
+            <TextBlock Text="{x:Bind Guide.Time, Mode=OneWay}" Style="{StaticResource BodyText}" />
             <Button Content="Update Location" Command="{x:Bind Guide.UpdateLocationCommand}" />
             <TextBlock local:Show.Text="{x:Bind Guide.LocationProblem, Mode=OneWay}" Style="{StaticResource SecondaryText}" />
         </StackPanel>

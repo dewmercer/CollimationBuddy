@@ -102,7 +102,7 @@ struct StarGuideView<S: ControlSurface>: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            if guide.location == nil { surface.updateLocation() }
+            surface.updateLocation() // each time: the scope may have been moved since the last one
         }
     }
 

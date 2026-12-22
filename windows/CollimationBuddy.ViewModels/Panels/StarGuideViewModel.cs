@@ -4,6 +4,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+using System.Globalization;
 using CollimationBuddy.Core;
 using CommunityToolkit.Mvvm.Input;
 
@@ -27,8 +28,8 @@ public sealed class StarGuideViewModel : PanelViewModel
     /// <summary>Explains syncing.</summary>
     public const string SyncText = "The mount's motors don't know where they point, and the hand control's alignment can't be read over WiFi. To sync, put one of these stars in the camera's view (the hand control's GOTO is quickest) and tap Sync on it. A second sync in another part of the sky confirms which way each motor turns.";
 
-    /// <summary>Explains the location.</summary>
-    public const string LocationText = "Star positions come from this PC's location and the time.";
+    /// <summary>Explains the location and the time.</summary>
+    public const string LocationText = "Star positions, and the check that the Sun is down, come from this PC's location, clock and time zone. If one of them is wrong, correct it in Windows before you slew.";
 
     /// <summary>The least distance between the altitude limits, degrees.</summary>
     private const double LeastRange = 5;
@@ -38,7 +39,7 @@ public sealed class StarGuideViewModel : PanelViewModel
 
     /// <summary>Creates the panel.</summary>
     /// <param name="session">The session.</param>
-    public StarGuideViewModel(ScopeSession session) : base(session, nameof(ScopeSession.StarGuide), nameof(ScopeSession.Mount))
+    public StarGuideViewModel(ScopeSession session) : base(session, nameof(ScopeSession.StarGuide), nameof(ScopeSession.StarTime), nameof(ScopeSession.Mount))
     {
         SyncCommand = Add(new AsyncRelayCommand<string>(
             name => name is null ? Task.CompletedTask : session.SyncOnStarAsync(name), _ => Mount.Connection.IsConnected && IsIdle));
@@ -105,6 +106,16 @@ public sealed class StarGuideViewModel : PanelViewModel
     /// <summary>Where the PC is.</summary>
     public string Location => Guide.Location?.Text ?? "Unknown";
 
+    /// <summary>The PC's clock as used for the sky, so that a wrong one can be noticed; updated every 30 seconds.</summary>
+    public string Time
+    {
+        get
+        {
+            DateTimeOffset local = Session.StarTime.ToLocalTime();
+            return $"{local.ToString("g", CultureInfo.CurrentCulture)} (UTC{local.ToString("zzz", CultureInfo.InvariantCulture)})";
+        }
+    }
+
     /// <summary>Why a newer location could not be had, or null.</summary>
     public string? LocationProblem => Guide.Location is null ? null : Guide.LocationProblem;
 
@@ -132,9 +143,9 @@ public sealed class StarGuideViewModel : PanelViewModel
     /// <summary>True when nothing moves the mount.</summary>
     private bool IsIdle => Mount.Activity.Kind == MountActivityKind.Idle;
 
-    /// <summary>Call when the page opens: asks for the location when there is none.</summary>
+    /// <summary>Call when the page opens: asks for the location, because the PC may have been moved since the last time.</summary>
     /// <returns>A task that completes when the location is known or refused; it never faults.</returns>
-    public Task OpenAsync() => Guide.Location is null ? Session.UpdateLocationAsync() : Task.CompletedTask;
+    public Task OpenAsync() => Session.UpdateLocationAsync();
 
     /// <summary>Changes the limits, or puts the old ones back on screen.</summary>
     /// <param name="min">The lowest.</param>
