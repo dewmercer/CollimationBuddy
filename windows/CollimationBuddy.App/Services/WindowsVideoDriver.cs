@@ -122,9 +122,12 @@ internal sealed class WindowsVideoDriver : IVideoDriver
     /// <returns>The camera, or null.</returns>
     internal static async Task<DeviceInformation?> FindAsync()
     {
-        DeviceInformationCollection all = await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture).AsTask().ConfigureAwait(false);
-        return all.FirstOrDefault(d => d.IsEnabled
-            && UvcConversions.IsExternalUsb(d.Id, d.EnclosureLocation is { Panel: not Windows.Devices.Enumeration.Panel.Unknown }));
+        const string container = "System.Devices.ContainerId";
+        DeviceInformationCollection all = await DeviceInformation.FindAllAsync(MediaDevice.GetVideoCaptureSelector(), new[] { container })
+            .AsTask().ConfigureAwait(false);
+        // The rest of the location is no help: for a plugged-in camera it is the place of the USB port.
+        return all.FirstOrDefault(d => d.IsEnabled && UvcConversions.IsExternalUsb(d.Id,
+            d.Properties.TryGetValue(container, out object? value) ? value as Guid? : null, d.EnclosureLocation is { InLid: true }));
     }
 
     /// <summary>Hands a bitmap's brightness over.</summary>
