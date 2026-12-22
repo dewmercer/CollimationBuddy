@@ -143,6 +143,20 @@ public class SessionProfileTests
         Assert.Null(await s.HistoryPictureAsync(entry.Id, after: false));
     });
 
+    /// <summary>A reading that can't be written is said, with or without a picture.</summary>
+    /// <param name="throws">Whether the picture fails too.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task AReadingThatIsNotSavedIsSaid(bool throws) => Run(async f =>
+    {
+        if (throws) f.Jpeg = () => throw new InvalidOperationException("no codec");
+        File.WriteAllText(f.HistoryDirectory, ""); // a file where the folder should be
+        ScopeSession s = await f.StartAsync();
+        await f.Feed(s, 12, new Point2(8, 0));
+        await WaitFor(() => s.StatusMessage == "This session could not be saved in History.");
+    });
+
     /// <summary>The simulated star and the wizard are not history.</summary>
     /// <param name="simulated">Whether to use the simulated star (otherwise the wizard runs).</param>
     [Theory]

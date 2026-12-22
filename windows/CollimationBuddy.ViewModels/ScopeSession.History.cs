@@ -61,10 +61,16 @@ public sealed partial class ScopeSession
             LumaImage? image = LatestImage;
             _ = ChangeHistoryAsync(h =>
             {
-                h.Save(entry);
+                if (!h.Save(entry)) services.Ui.Post(ShowHistoryProblem);
                 if (image is not null && services.Jpeg.Encode(image, PictureQuality, PictureSize) is { } jpeg) h.SetPicture(jpeg, entry.Id, after);
             });
         }
+    }
+
+    /// <summary>Tells the user that a reading could not be written.</summary>
+    private void ShowHistoryProblem()
+    {
+        if (!IsClosing) StatusMessage = "This session could not be saved in History.";
     }
 
     /// <summary>Changes the history off the UI thread, then announces it. Never faults.</summary>
