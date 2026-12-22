@@ -4,7 +4,8 @@
 //   Loads a camera maker's SDK that the user installed on this Mac (ToupTek's libtoupcam,
 //   QHYCCD's libqhyccd) at run time, instead of shipping it inside the app: those SDKs come
 //   without a licence that allows redistributing them. When the library is not installed,
-//   or lacks a function the app needs, that camera family is simply not offered.
+//   lacks a function the app needs, or the user has not turned on Use Installed Camera
+//   Software in Settings, that camera family is simply not offered.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -18,6 +19,13 @@ final class InstalledLibrary: @unchecked Sendable {
     /// Where the library was found.
     let path: String
     private let handle: UnsafeMutableRawPointer
+
+    /// UserDefaults key: whether the user lets the app load such libraries. Off by default. Any program
+    /// can put a file in Homebrew's folders, and what the app loads can use the app's permissions
+    /// (camera, microphone, location), so it must be the user's choice.
+    static let allowedKey = "usesInstalledCameraSoftware"
+    /// Whether the user turned it on.
+    static var isAllowed: Bool { UserDefaults.standard.bool(forKey: allowedKey) }
 
     private static let log = Logger(subsystem: "org.davemercer.CollimationBuddy", category: "InstalledLibrary")
 

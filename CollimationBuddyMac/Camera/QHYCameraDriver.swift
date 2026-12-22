@@ -94,8 +94,9 @@ struct QHYSDK: @unchecked Sendable {
     }()
 
     /// The number of QHY cameras plugged in, 0 when the SDK is not installed.
+    /// Doesn't load the SDK unless the user allows it.
     static var connectedCount: Int {
-        guard let sdk = shared else { return 0 }
+        guard InstalledLibrary.isAllowed, let sdk = shared else { return 0 }
         return Int(sdk.scan())
     }
 }

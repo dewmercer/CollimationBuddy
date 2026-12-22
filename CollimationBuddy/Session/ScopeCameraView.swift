@@ -37,6 +37,9 @@ struct ScopeCameraView: View {
                 setAllowsBluetooth: { [session] in session.setAllowsBluetoothRemotes($0) },
                 bluetoothProblem: session.bluetoothProblem
             ))
+            #if os(macOS)
+            .environment(\.installedCameraSoftwareKey, InstalledLibrary.allowedKey)
+            #endif
             .keepsDisplayAwake()
             .onAppear { session.activate() }
             .onDisappear { session.deactivate() }
