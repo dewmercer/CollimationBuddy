@@ -204,7 +204,11 @@ final class LocalSession: ControlSurface {
         logger.endSession()
         setRecording(false)
         let coordinator = self.coordinator!
-        Task { await coordinator.disconnect() } // stops the motors
+        let time = BackgroundTime("Stop the mount") // iOS may suspend the app before the stop is sent
+        Task {
+            await coordinator.disconnect() // stops the motors
+            time.end()
+        }
         stop()
         stopRemoteHost()
     }
