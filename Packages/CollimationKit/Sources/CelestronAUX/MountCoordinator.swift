@@ -633,6 +633,7 @@ public final class MountCoordinator {
         do {
             for axis in MountAxis.allCases {
                 guard let p = positions[axis] else { continue }
+                try Task.checkCancellation() // a Stop during the first goto must not start the second axis
                 try await controller.goto(axis, position: p)
             }
             let start = clock.now

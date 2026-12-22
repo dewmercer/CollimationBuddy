@@ -586,6 +586,21 @@ actor StarField {
         await c.disconnect()
     }
 
+    @Test func aStoppedSlewDoesNotMoveTheSecondAxis() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        let gated = GatedGotoMount(rig.mount)
+        await c.connect(gated, simulated: true, stopTracking: false)
+        c.slew(to: [.azimuth: 0.4, .altitude: 0.2], name: "Deneb")
+        try await rig.wait("the first goto to be held") { gated.heldCount == 1 }
+        c.stop()
+        gated.release() // the azimuth goto is answered after the stop was asked for
+        try await rig.wait("the held goto to finish") { gated.gotoAxes.contains(.azimuth) }
+        try await rig.wait("the motors to stop") { c.log.contains { $0.text == "Stop all" } }
+        #expect(gated.gotoAxes == [.azimuth], "the altitude goto was sent after Stop: \(gated.gotoAxes)")
+        await c.disconnect()
+    }
+
     @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -600,4 +615,61 @@ actor StarField {
         #expect(try #require(await c.axisPositions()) == stoppedAt, "the motors kept going")
         await c.disconnect()
     }
+}
+
+/// Wraps a mount and holds its first goto until `release()`, to test a Stop that lands in between.
+final class GatedGotoMount: MountController, @unchecked Sendable {
+    private let inner: SimulatedMount
+    private let lock = NSLock()
+    private var held: CheckedContinuation<Void, Never>?
+    private var released = false
+    private var axes: [MountAxis] = []
+    private var holds = 0
+
+    init(_ inner: SimulatedMount) { self.inner = inner }
+
+    /// Number of gotos currently held (0 or 1).
+    var heldCount: Int { lock.withLock { holds } }
+    /// The axes a goto was completed for, in order.
+    var gotoAxes: [MountAxis] { lock.withLock { axes } }
+
+    /// Lets the held goto go ahead.
+    func release() {
+        let c: CheckedContinuation<Void, Never>? = lock.withLock {
+            released = true
+            defer { held = nil }
+            return held
+        }
+        c?.resume()
+    }
+
+    func goto(_ axis: MountAxis, position: Double) async throws {
+        if axis == .azimuth {
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                let resumeNow = lock.withLock { () -> Bool in
+                    if released { return true }
+                    held = c
+                    holds += 1
+                    return false
+                }
+                if resumeNow { c.resume() }
+            }
+        }
+        lock.withLock { axes.append(axis) }
+        try await inner.goto(axis, position: position)
+    }
+
+    var log: AsyncStream<MountLogEntry> { inner.log }
+    var connectionLost: AsyncStream<String> { inner.connectionLost }
+    func connect() async throws -> String { try await inner.connect() }
+    func disconnect() async { await inner.disconnect() }
+    func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
+        try await inner.move(axis, direction, rate: rate)
+    }
+    func stop(_ axis: MountAxis) async throws { try await inner.stop(axis) }
+    func stopAll() async { await inner.stopAll() }
+    func stopTracking() async throws { try await inner.stopTracking() }
+    func positions() async throws -> [MountAxis: Double] { try await inner.positions() }
+    func isSlewDone(_ axis: MountAxis) async throws -> Bool { try await inner.isSlewDone(axis) }
+    func ping() async throws { try await inner.ping() }
 }
