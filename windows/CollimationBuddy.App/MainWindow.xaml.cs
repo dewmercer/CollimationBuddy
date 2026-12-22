@@ -1,10 +1,12 @@
 // windows/CollimationBuddy.App/MainWindow.xaml.cs
 // Purpose:
-//   The app's window: its size, icon and title bar.
+//   The app's window: its size and icon, and ending the session before it closes.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
 using System.Runtime.InteropServices;
+using CollimationBuddy.App.Services;
+using CollimationBuddy.ViewModels;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
@@ -22,6 +24,18 @@ public sealed partial class MainWindow : Window
     /// <summary>The window's handle.</summary>
     private readonly IntPtr handle;
 
+    /// <summary>Holds a sign-out until the session has ended.</summary>
+    private readonly SessionEnd sessionEnd;
+
+    /// <summary>Keeps the display on.</summary>
+    private readonly DisplayAwake awake = new();
+
+    /// <summary>Ends the session; null until there is one.</summary>
+    private ClosingGuard? guard;
+
+    /// <summary>True when the session has ended and the window may go.</summary>
+    private bool mayClose;
+
     /// <summary>Creates the window, not shown yet.</summary>
     public MainWindow()
     {
@@ -32,6 +46,59 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(1200 * scale), (int)(800 * scale)));
         SetMinimumSize(scale);
         Root.Loaded += (_, _) => Root.XamlRoot.Changed += (root, _) => SetMinimumSize(root.RasterizationScale);
+        AppWindow.Closing += (_, e) =>
+        {
+            if (mayClose || guard is null) return;
+            e.Cancel = true;
+            CloseSafely(quietly: false);
+        };
+        VisibilityChanged += (_, e) => awake.Set(e.Visible && guard is not null);
+        sessionEnd = new SessionEnd(handle, () =>
+        {
+            if (mayClose || guard is null) return false;
+            CloseSafely(quietly: true);
+            return true;
+        });
+    }
+
+    /// <summary>Shows the session and starts it.</summary>
+    /// <param name="session">The session.</param>
+    internal void Show(ScopeSession session)
+    {
+        guard = new ClosingGuard(session.ShutdownAsync, text => Dialogs.TellAsync("Before You Go", text, Root));
+        session.Activate();
+        awake.Set(Visible);
+    }
+
+    /// <summary>Ends the session without a word.</summary>
+    /// <returns>A task that completes when it has ended; it never faults.</returns>
+    internal Task EndSessionAsync() => guard?.CloseAsync(quietly: true) ?? Task.CompletedTask;
+
+    /// <summary>Ends the session, tells the user what happened and closes.</summary>
+    /// <param name="message">What happened.</param>
+    /// <returns>A task that completes when the window has closed.</returns>
+    internal async Task CloseAfterErrorAsync(string message)
+    {
+        if (guard is not null) await guard.CloseAsync();
+        try { await Dialogs.TellAsync("Collimation Buddy", message, Root); }
+        finally { CloseNow(); }
+    }
+
+    /// <summary>Ends the session, then closes. Never throws.</summary>
+    /// <param name="quietly">Whether to show no message.</param>
+    private async void CloseSafely(bool quietly)
+    {
+        if (guard is not null) await guard.CloseAsync(quietly);
+        CloseNow();
+    }
+
+    /// <summary>Closes the window, which ends the app.</summary>
+    private void CloseNow()
+    {
+        if (mayClose) return;
+        mayClose = true;
+        awake.Set(false);
+        Close();
     }
 
     /// <summary>Shows the window in front of the others, restored if it was minimized.</summary>

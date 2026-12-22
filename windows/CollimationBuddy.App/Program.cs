@@ -25,11 +25,14 @@ public static class Program
     /// <summary>Whether <see cref="DataFolder"/> was chosen on the command line.</summary>
     public static bool HasOwnDataFolder { get; private set; }
 
-    /// <summary>The entry point; XAML's generated one is turned off.</summary>
+    /// <summary>
+    /// The entry point; XAML's generated one is turned off. It must not return a task: Windows would then ignore
+    /// <c>STAThread</c>, and parts of Windows refuse to work on such a thread.
+    /// </summary>
     /// <param name="args">The command line.</param>
     /// <returns>The exit code, always 0.</returns>
     [STAThread]
-    private static Task<int> Main(string[] args)
+    private static int Main(string[] args)
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
         int option = Array.IndexOf(args, "--data-folder");
@@ -41,14 +44,19 @@ public static class Program
 
         // Two copies would overwrite each other's settings and fight over the mount.
         AppInstance main = AppInstance.FindOrRegisterForKey(KeyFor(DataFolder));
-        if (!main.IsCurrent) return HandOverAsync(main);
+        if (!main.IsCurrent)
+        {
+            // This copy has no window, so waiting blocks nothing.
+            Task.Run(() => main.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs()).AsTask()).GetAwaiter().GetResult();
+            return 0;
+        }
 
         Application.Start(parameters =>
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
             _ = new App();
         });
-        return Task.FromResult(0);
+        return 0;
     }
 
     /// <summary>The name a running copy is found by.</summary>
@@ -56,13 +64,4 @@ public static class Program
     /// <returns>A short key, the same for every spelling of the folder that differs only in case.</returns>
     private static string KeyFor(string folder) =>
         "CollimationBuddy-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folder.ToUpperInvariant())))[..16];
-
-    /// <summary>Asks the running copy to come to the front.</summary>
-    /// <param name="running">The running copy.</param>
-    /// <returns>The exit code of this one.</returns>
-    private static async Task<int> HandOverAsync(AppInstance running)
-    {
-        await running.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs());
-        return 0;
-    }
 }
