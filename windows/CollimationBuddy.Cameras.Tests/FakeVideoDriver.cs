@@ -25,6 +25,9 @@ internal sealed class FakeVideoDriver(VideoCameraInfo info) : IVideoDriver
     /// <summary>Thrown when the exposure is set.</summary>
     public Exception? SetError { get; init; }
 
+    /// <summary>When true, the camera takes no exposure or gain.</summary>
+    public bool Refuses { get; set; }
+
     /// <summary>"open", "close", "exposure -6" and "gain 40" in order.</summary>
     public List<string> Events { get; } = new();
 
@@ -44,18 +47,22 @@ internal sealed class FakeVideoDriver(VideoCameraInfo info) : IVideoDriver
     }
 
     /// <inheritdoc/>
-    public void SetExposure(int step)
+    public bool SetExposure(int step)
     {
         if (SetError is { } error) throw error;
+        if (Refuses) return false;
         Step = step;
         Note($"exposure {step}");
+        return true;
     }
 
     /// <inheritdoc/>
-    public void SetGain(int gain)
+    public bool SetGain(int gain)
     {
+        if (Refuses) return false;
         Gain = gain;
         Note($"gain {gain}");
+        return true;
     }
 
     /// <inheritdoc/>

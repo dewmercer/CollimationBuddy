@@ -160,6 +160,38 @@ public class VideoFrameSourceTests
         await source.StopAsync();
     }
 
+    /// <summary>A refused exposure or gain is not shown as in use, and is tried again.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task ARefusedSettingKeepsTheOldOne()
+    {
+        var driver = new FakeVideoDriver(Full);
+        var source = new VideoFrameSource(driver);
+        CameraSettings old = (await source.StartAsync(CameraSettings.Default with { ExposureDuration = 1.0 / 60, Iso = 200 })).Settings;
+        CameraSettings wanted = old with { ExposureDuration = 0.25, Iso = 400, Zoom = 2 };
+        driver.Refuses = true;
+        Assert.Equal(old with { Zoom = 2 }, (await source.ApplyAsync(wanted)).Settings);
+        driver.Refuses = false;
+        Assert.Equal(wanted, (await source.ApplyAsync(wanted)).Settings);
+        Assert.Equal(-2, driver.Step);
+        await source.StopAsync();
+    }
+
+    /// <summary>A camera that refuses its first settings runs with its own, and the next change is tried.</summary>
+    /// <returns>A task.</returns>
+    [Fact]
+    public async Task ACameraThatRefusesItsFirstSettingsStillRuns()
+    {
+        var driver = new FakeVideoDriver(Full) { Refuses = true };
+        var source = new VideoFrameSource(driver);
+        CameraSettings first = (await source.StartAsync(CameraSettings.Default)).Settings;
+        driver.Refuses = false;
+        Assert.Equal(first, (await source.ApplyAsync(first)).Settings);
+        Assert.Contains(driver.Seen(), e => e.StartsWith("exposure", StringComparison.Ordinal));
+        Assert.Contains(driver.Seen(), e => e.StartsWith("gain", StringComparison.Ordinal));
+        await source.StopAsync();
+    }
+
     /// <summary>A camera that opens but then fails is let go.</summary>
     /// <returns>A task.</returns>
     [Fact]

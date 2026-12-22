@@ -93,10 +93,10 @@ internal sealed class WindowsVideoDriver : IVideoDriver
     }
 
     /// <inheritdoc/>
-    public void SetExposure(int step) => Try(() => capture?.VideoDeviceController.Exposure.TrySetValue(step) == true);
+    public bool SetExposure(int step) => Try(() => capture?.VideoDeviceController.Exposure.TrySetValue(step) == true);
 
     /// <inheritdoc/>
-    public void SetGain(int gain) => Try(() => capture is { } c && SendGain(c.VideoDeviceController, gain));
+    public bool SetGain(int gain) => Try(() => capture is { } c && SendGain(c.VideoDeviceController, gain));
 
     /// <inheritdoc/>
     public async Task CloseAsync()
@@ -207,10 +207,11 @@ internal sealed class WindowsVideoDriver : IVideoDriver
 
     /// <summary>Tries something the camera may refuse, or that fails because it was just unplugged.</summary>
     /// <param name="action">The attempt.</param>
-    private static void Try(Func<bool> action)
+    /// <returns>Whether it worked.</returns>
+    private static bool Try(Func<bool> action)
     {
-        try { action(); }
-        catch (Exception e) when (e is not OutOfMemoryException) { } // the camera keeps what it had
+        try { return action(); }
+        catch (Exception e) when (e is not OutOfMemoryException) { return false; } // the camera keeps what it had
     }
 
     /// <summary>The camera failed, was unplugged, or was taken by another program.</summary>
