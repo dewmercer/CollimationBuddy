@@ -297,6 +297,9 @@ final class LocalSession: ControlSurface {
         statusIsCameraProblem = false // the next start clears the message
         latestImage = nil
         latestResult = nil
+        pendingSettings = nil // the next start uses cameraSettings
+        let applying = applyTask
+        applyTask = nil
         estimator.reset()
         estimate = nil
         detector.reset()
@@ -313,6 +316,7 @@ final class LocalSession: ControlSurface {
             await source.stop()
         }
     }
+            await applying?.value
 
     // MARK: Remote control
 
@@ -422,21 +426,24 @@ final class LocalSession: ControlSurface {
         guard applyTask == nil else { return } // the running task picks up the newest value
         let source = self.source
         applyTask = Task { [weak self] in
-            while let next = self?.pendingSettings {
+            while gen == self?.generation, let next = self?.pendingSettings {
                 self?.pendingSettings = nil
+        guard runTask != nil else { return } // the next start uses them
                 do {
                     let (applied, caps) = try await source.apply(next)
-                    guard let self else { return }
+                    guard let self, gen == self.generation else { return }
+        let gen = generation // after a stop or a switch of source, the result belongs to the old source
                     self.cameraCapabilities = caps
                     if self.pendingSettings == nil {
                         self.cameraSettings = applied
                         self.persistSettings()
                     }
                 } catch {
-                    self?.statusMessage = error.localizedDescription
+                    guard let self, gen == self.generation else { return }
+                    self.statusMessage = error.localizedDescription
                 }
             }
-            self?.applyTask = nil
+            if gen == self?.generation { self?.applyTask = nil }
         }
     }
 
