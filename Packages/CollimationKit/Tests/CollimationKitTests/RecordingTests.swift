@@ -55,6 +55,29 @@ import Testing
         #expect(report.text(perFrame: true).contains("would show Collimated"))
     }
 
+    /// A picture that can't be saved (a full disk, say) must not leave a line behind that names
+    /// it: the whole recording could then not be read.
+    @Test func aPictureThatCannotBeSavedIsLeftOut() async throws {
+        let parent = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let recorder = try FrameRecorder(
+            parent: parent,
+            info: RecordingInfo(appVersion: "test", device: "test", observingMode: .day, usesSimulatedStar: true)
+        )
+        let image = render(shadow: Point2(0, 0), seed: 1)
+        let result = RingAnalyzer.analyze(image, mode: .coarse)
+        let start = Date()
+        recorder.add(image, result: result, mode: .coarse, settings: CameraSettings(), now: start)
+        await recorder.finish()
+        // The second picture's name is taken by a folder, so it can't be written.
+        let taken = recorder.folder.appendingPathComponent("frame-00002.png/x")
+        try FileManager.default.createDirectory(at: taken, withIntermediateDirectories: true)
+        recorder.add(image, result: result, mode: .coarse, settings: CameraSettings(), now: start + 1)
+        recorder.add(image, result: result, mode: .coarse, settings: CameraSettings(), now: start + 2)
+        await recorder.finish()
+        #expect(try FrameRecording.load(recorder.folder).frames.map(\.0.index) == [1, 3])
+    }
+
     @Test func reportShowsMiscollimation() async throws {
         let frames = (0..<20).map { i -> (RecordedFrame, LumaImage) in
             let image = render(shadow: Point2(5, 2), seed: UInt64(i))
