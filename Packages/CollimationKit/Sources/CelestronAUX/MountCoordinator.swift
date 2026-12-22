@@ -770,7 +770,12 @@ public final class MountCoordinator {
         guard let controller else { throw MountError.notConnected }
         try Task.checkCancellation()
         try await inMotion {
-            try await controller.move(axis, direction, rate: rate)
+            do {
+                try await controller.move(axis, direction, rate: rate)
+            } catch {
+                await controller.stopAll() // the motor may have started though its answer was lost
+                throw error
+            }
             do {
                 try await clock.sleep(seconds)
             } catch {

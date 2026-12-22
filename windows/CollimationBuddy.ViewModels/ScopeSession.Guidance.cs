@@ -189,7 +189,8 @@ public sealed partial class ScopeSession
     }
 
     /// <summary>Advances the wizard and the collimated state after each frame.</summary>
-    private void UpdateGuidance()
+    /// <param name="measured">Whether the frame could be measured (its star was found).</param>
+    private void UpdateGuidance(bool measured)
     {
         if (calibrator is { Phase.IsMeasuring: true } wizard
             && Estimate is { SampleCount: >= CalibrationSamples, Confidence: >= CalibrationConfidence } e)
@@ -205,7 +206,7 @@ public sealed partial class ScopeSession
             }
             else services.Feedback.Step();
         }
-        if (calibrator is null && detector.Update(Estimate, Threshold, Elapsed)) services.Feedback.Collimated(SoundCues);
+        if (calibrator is null && detector.Update(Estimate, Threshold, Elapsed, measured)) services.Feedback.Collimated(SoundCues);
         LogHistory();
         RefreshGuidance();
     }

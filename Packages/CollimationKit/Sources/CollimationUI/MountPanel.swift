@@ -327,7 +327,9 @@ struct JogButton<S: ControlSurface>: View {
     var size: CGFloat = 56
     /// Drawn over the camera image: darker backing so it reads against the star field.
     var onImage = false
-    @State private var held = false
+    /// Gesture state, because the system can cancel a press (the form starts scrolling, a sheet or
+    /// alert appears): then `onEnded` never runs, but this still goes back to false.
+    @GestureState private var held = false
 
     var body: some View {
         Image(systemName: "arrowtriangle.\(direction.rawValue).fill")
@@ -338,8 +340,7 @@ struct JogButton<S: ControlSurface>: View {
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in if !held { held = true } }
-                    .onEnded { _ in held = false }
+                    .updating($held) { _, held, _ in held = true }
             )
             .onChange(of: held) { _, isHeld in
                 if !isHeld { surface.jog(nil) }

@@ -107,6 +107,22 @@ public class SessionGuidanceTests
         Assert.True(shadow.Length < 1.5, $"left with {shadow}");
     });
 
+    /// <summary>A star that is lost before the three seconds are over does not count as collimated.</summary>
+    [Fact]
+    public Task ALostStarIsNotCollimated() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        await f.Feed(s, 25);
+        for (int i = 0; i < 40; i++)
+        {
+            f.Time.Advance(TimeSpan.FromSeconds(0.1));
+            await f.FeedOne(s, SessionFixture.Dark());
+            Assert.False(s.Guidance.IsCollimated);
+        }
+        Assert.Empty(f.Feedback);
+        Assert.Null(s.Estimate);
+    });
+
     /// <summary>Collimated is announced once, after three steady seconds, and judged again when the tolerance changes.</summary>
     /// <param name="sound">Whether sounds are wanted.</param>
     [Theory]

@@ -401,7 +401,7 @@ public sealed partial class ScopeSession
             MeasureFocusAndSeeing(result, frame.Timestamp);
             Record(image, result);
         }
-        UpdateGuidance();
+        UpdateGuidance(result.IsUsable);
         RunAutoExposure(result, now);
     }
 

@@ -32,6 +32,9 @@ public sealed class RollingEstimator
     /// <summary>Mode of the stored samples; null when empty or after reset.</summary>
     private AnalysisMode? mode;
 
+    /// <summary>Unusable results since the last usable one.</summary>
+    private int misses;
+
     /// <summary>Creates an estimator.</summary>
     /// <param name="capacity">Samples kept; must be positive. Default 15.</param>
     /// <param name="spreadScale">Error spread at which confidence drops to 0.5. Default 0.01.</param>
@@ -54,13 +57,22 @@ public sealed class RollingEstimator
     {
         samples.Clear();
         mode = null;
+        misses = 0;
     }
 
-    /// <summary>Adds a frame's result. Unusable and non-finite results are ignored; a mode change resets history.</summary>
+    /// <summary>
+    /// Adds a frame's result. A few unusable results are ignored (seeing); <see cref="Capacity"/> of them in a row mean
+    /// the star is gone and reset history, and so does a mode change. Non-finite results are ignored.
+    /// </summary>
     /// <param name="result">The analysis result.</param>
     public void Add(AnalysisResult result)
     {
-        if (!result.IsUsable) return;
+        if (!result.IsUsable)
+        {
+            if (++misses >= Capacity) Reset();
+            return;
+        }
+        misses = 0;
         Sample s;
         switch (result.Mode)
         {

@@ -9,6 +9,7 @@
   "pipeline-fine",
   "pipeline-saturated",
   "pipeline-no-star",
+  "pipeline-star-lost",
   "pipeline-uncalibrated",
   "calibrate-coarse",
   "calibrate-fine",

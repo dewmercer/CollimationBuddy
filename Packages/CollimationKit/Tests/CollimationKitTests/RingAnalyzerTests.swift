@@ -120,6 +120,21 @@ struct RingAnalyzerFineTests {
 }
 
 struct RollingEstimatorTests {
+    @Test func aLostStarClearsTheEstimateAfterAFullWindowOfFrames() throws {
+        let good = RingAnalyzer.analyze(StarRenderer.render(StarRenderer.Defocused()))
+        let blank = RingAnalyzer.analyze(LumaImage(width: 640, height: 480, pixels: [UInt8](repeating: 12, count: 640 * 480)))
+        try #require(good.isUsable && !blank.isUsable)
+        var est = RollingEstimator(capacity: 5)
+        for _ in 0..<5 { est.add(good) }
+        for _ in 0..<4 { est.add(blank) }
+        #expect(est.estimate?.sampleCount == 5, "A few bad frames are only seeing")
+        est.add(good) // the count of bad frames starts over
+        for _ in 0..<4 { est.add(blank) }
+        #expect(est.estimate != nil)
+        est.add(blank)
+        #expect(est.estimate == nil, "The star is gone, so its last reading no longer holds")
+    }
+
     @Test func medianRejectsSeeingSpikes() throws {
         var est = RollingEstimator(capacity: 9)
         for k in 0..<9 {

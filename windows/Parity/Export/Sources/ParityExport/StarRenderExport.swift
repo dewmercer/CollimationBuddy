@@ -241,6 +241,8 @@ let defocusedCases: [(String, StarRenderer.Defocused)] = [
     ("defocused-soft-offcenter", smallDefocused { $0.edgeWidth = 6; $0.center = Point2(30.25, 50.75) }),
     ("defocused-partial-left", smallDefocused { $0.center = Point2(-10, 40) }),
     ("defocused-far-left", smallDefocused { $0.center = Point2(-200, 40) }),
+    ("defocused-past-right", smallDefocused { $0.center = Point2(400, 40) }),
+    ("defocused-past-bottom", smallDefocused { $0.center = Point2(40, 400) }),
     ("defocused-bottom-right", smallDefocused { $0.center = Point2(90, 75); $0.shadowOffset = Point2(-3, -3) }),
     ("defocused-blank", smallDefocused { $0.brightness = 0 }),
     ("defocused-half-levels", smallDefocused { $0.background = 12.5; $0.brightness = 100; $0.noise = 0 }),

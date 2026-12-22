@@ -688,8 +688,10 @@ public sealed class CollimationDetector
     /// <param name="estimate">The smoothed estimate; null when there is none.</param>
     /// <param name="threshold">The collimation threshold for the mode and tolerance.</param>
     /// <param name="time">Monotonic time, seconds.</param>
+    /// <param name="measured">False when this frame could not be measured, so <paramref name="estimate"/> only repeats
+    /// earlier frames. The scope never becomes collimated on such a frame.</param>
     /// <returns>True only at the moment the scope becomes collimated.</returns>
-    public bool Update(RollingEstimator.Estimate? estimate, double threshold, double time)
+    public bool Update(RollingEstimator.Estimate? estimate, double threshold, double time, bool measured = true)
     {
         if (estimate is not { } e || e.SampleCount < 5)
         {
@@ -708,7 +710,7 @@ public sealed class CollimationDetector
         }
         double since = belowSince ?? time;
         belowSince = since;
-        if (time - since >= HoldSeconds)
+        if (measured && time - since >= HoldSeconds)
         {
             IsCollimated = true;
             return true;

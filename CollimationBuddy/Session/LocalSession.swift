@@ -535,7 +535,8 @@ final class LocalSession: ControlSurface {
     }
 
     /// Advances the calibration wizard and the collimation detector after each frame.
-    private func updateGuidance() {
+    /// - Parameter measured: Whether the frame could be measured (its star was found).
+    private func updateGuidance(measured: Bool) {
         if var cal = calibrator, cal.phase.isMeasuring, let e = estimate,
            e.sampleCount >= Self.calibrationSamples, e.confidence >= 0.35 {
             cal.record(GuidanceSolver.errorVector(e))
@@ -556,7 +557,8 @@ final class LocalSession: ControlSurface {
             became = detector.update(
                 estimate: estimate,
                 threshold: CollimationThresholds.threshold(for: analysisMode, tolerance: tolerance),
-                time: ProcessInfo.processInfo.systemUptime
+                time: ProcessInfo.processInfo.systemUptime,
+                measured: measured
             )
             if became { feedback.collimated(withSound: soundCues) }
         }
@@ -894,7 +896,7 @@ final class LocalSession: ControlSurface {
         }
         lastFrameTime = now
 
-        updateGuidance()
+        updateGuidance(measured: result.isUsable)
         runAutoExposure(result, now: now)
         publishState()
         if remoteViewers > 0 {

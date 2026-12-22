@@ -365,7 +365,7 @@ struct PipelineCase {
 }
 
 /// The pipeline cases, in a fixed order.
-/// - Returns: Collimated (then released), each screw direction, each tolerance, fine, saturated, no star and uncalibrated.
+/// - Returns: Collimated (then released), each screw direction, each tolerance, fine, saturated, no star, star lost and uncalibrated.
 func pipelineCases() -> [PipelineCase] {
     let cal = ringCalibration()
     let radius = 60.0 // outerRadius of the coarse frames
@@ -401,6 +401,10 @@ func pipelineCases() -> [PipelineCase] {
                               }))
     cases.append(PipelineCase(id: "pipeline-no-star", mode: .coarse, tolerance: .standard, calibration: cal,
                               results: coarseResults(Array(repeating: .zero, count: 8), firstSeed: 110) { $0.brightness = 0 }))
+    // Collimated for 2.5 s, then the star is gone: the old reading must not count for the rest of the hold time.
+    cases.append(PipelineCase(id: "pipeline-star-lost", mode: .coarse, tolerance: .standard, calibration: cal,
+                              results: coarseResults(Array(repeating: .zero, count: 6), firstSeed: 130)
+                                  + coarseResults(Array(repeating: .zero, count: 17), firstSeed: 140) { $0.brightness = 0 }))
     cases.append(PipelineCase(id: "pipeline-uncalibrated", mode: .coarse, tolerance: .standard, calibration: nil,
                               results: coarseResults(Array(repeating: Point2(4, -2), count: 8), firstSeed: 120)))
     return cases
@@ -420,7 +424,7 @@ func runPipeline(_ c: PipelineCase) -> GuidanceFixture {
         let time = Double(i) * c.interval
         est.add(result)
         let e = est.estimate
-        let became = det.update(estimate: e, threshold: threshold, time: time)
+        let became = det.update(estimate: e, threshold: threshold, time: time, measured: result.isUsable)
         var g = GuidanceState(mode: c.mode, isCalibrated: c.calibration != nil, calibrationStep: ScrewCalibrator.step(for: c.mode))
         g.isCollimated = det.isCollimated
         if !g.isCollimated, let cal = c.calibration, let e, e.mode == c.mode, e.sampleCount >= 5 {

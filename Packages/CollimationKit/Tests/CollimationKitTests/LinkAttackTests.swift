@@ -10,6 +10,7 @@
 
 import CryptoKit
 import Foundation
+import Synchronization
 import Testing
 @testable import CollimationCore
 @testable import RemoteLink
@@ -84,6 +85,74 @@ struct LinkAttackTests {
         while let m = await inbox.next() {
             if case .sealed = m { Issue.record("a guess after the third wrong one was accepted") }
         }
+        host.stop()
+    }
+
+    /// Connects as an unpaired remote that guesses.
+    /// - Parameters:
+    ///   - host: The scope camera.
+    ///   - guesses: How many wrong PINs to send, one after the other.
+    /// - Returns: How many times the scope camera asked for a PIN (the first time included).
+    static func guess(_ host: RemoteHost, wrongPINs guesses: Int) async throws -> Int {
+        let pair = TappedLink.Pair()
+        let attacker = RawPeer(pair)
+        host.attach { pair.make($0) }
+        var inbox = attacker.messages.makeAsyncIterator()
+        guard case .hello(let hello)? = hostMessage(await inbox.next()),
+              let hostID = hello.deviceID, let nonce = hello.nonce, let hostKey = hello.keyShare else { return 0 }
+        let myID = UUID().uuidString // a new identity each time, as an attacker would use
+        let myKey = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        attacker.send(try WireCodec.encodeJSON(RemoteCommand.hello(
+            HelloInfo(deviceName: "Mallory", deviceID: myID, keyShare: myKey))))
+        let transcript = LinkSecurity.transcript(hostID: hostID, remoteID: myID, nonce: nonce,
+                                                 hostKey: hostKey, remoteKey: myKey)
+        var asked = 0
+        while case .pinRequired(let left)? = hostMessage(await inbox.next()) {
+            asked += 1
+            if left == 0 || asked > guesses { break }
+            // Not a PIN the scope camera can show, so never right by chance.
+            let proof = LinkSecurity.proof(secret: Data("wrong".utf8), transcript: transcript)
+            attacker.send(try WireCodec.encodeJSON(RemoteCommand.pairingPIN(proof: proof)))
+        }
+        attacker.end.close(nil)
+        return asked
+    }
+
+    @Test func wrongPINsOnOneConnectionStopPairingOnTheNext() async throws {
+        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        #expect(try await Self.guess(host, wrongPINs: 3) == 4)
+        #expect(try await Self.guess(host, wrongPINs: 3) == 0, "A new connection must not bring new guesses")
+        host.stop()
+    }
+
+    @Test func wrongPINsSpreadOverConnectionsAreCountedTogether() async throws {
+        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        for _ in 0..<3 { _ = try await Self.guess(host, wrongPINs: 1) }
+        #expect(try await Self.guess(host, wrongPINs: 1) == 0)
+        host.stop()
+    }
+
+    @Test func pairingResumesAfterThePauseWhichDoubles() {
+        var l = PairingLockout()
+        func threeWrong(at t: TimeInterval) -> [Bool] { (0..<3).map { _ in l.wrongGuess(at: t) } }
+        #expect(threeWrong(at: 100) == [false, false, true])
+        #expect(l.isPaused(at: 129) && !l.isPaused(at: 130))
+        _ = threeWrong(at: 200)
+        #expect(l.isPaused(at: 259) && !l.isPaused(at: 260))
+        for k in 1...10 { _ = threeWrong(at: Double(k) * 1000) }
+        #expect(l.isPaused(at: 10_299) && !l.isPaused(at: 10_300), "never longer than five minutes")
+        l.paired()
+        _ = threeWrong(at: 20_000)
+        #expect(!l.isPaused(at: 20_030), "a paired remote starts it afresh")
+    }
+
+    @Test func aPINIsOfferedAgainOnceThePauseIsOver() async throws {
+        let time = Mutex(0.0)
+        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory(), uptime: { time.withLock { $0 } })
+        _ = try await Self.guess(host, wrongPINs: 3)
+        #expect(try await Self.guess(host, wrongPINs: 0) == 0)
+        time.withLock { $0 = 31 }
+        #expect(try await Self.guess(host, wrongPINs: 0) == 1)
         host.stop()
     }
 

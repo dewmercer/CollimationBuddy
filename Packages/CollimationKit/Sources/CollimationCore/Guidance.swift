@@ -296,8 +296,16 @@ public struct CollimationDetector: Sendable {
         belowSince = nil
     }
 
-    /// Returns true at the moment the scope becomes collimated.
-    public mutating func update(estimate: RollingEstimator.Estimate?, threshold: Double, time: Double) -> Bool {
+    /// Feeds the latest estimate.
+    /// - Parameters:
+    ///   - estimate: The smoothed estimate; nil, or fewer than 5 samples, resets.
+    ///   - threshold: The collimation threshold for the mode and tolerance.
+    ///   - time: Monotonic time, seconds.
+    ///   - measured: False when this frame could not be measured, so `estimate` only repeats
+    ///     earlier frames. The scope never becomes collimated on such a frame.
+    /// - Returns: True at the moment the scope becomes collimated.
+    public mutating func update(estimate: RollingEstimator.Estimate?, threshold: Double, time: Double,
+                                measured: Bool = true) -> Bool {
         guard let e = estimate, e.sampleCount >= 5 else {
             reset()
             return false
@@ -312,7 +320,7 @@ public struct CollimationDetector: Sendable {
         }
         let since = belowSince ?? time
         belowSince = since
-        if time - since >= holdSeconds {
+        if measured, time - since >= holdSeconds {
             isCollimated = true
             return true
         }

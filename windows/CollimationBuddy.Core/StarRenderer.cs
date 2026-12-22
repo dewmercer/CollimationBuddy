@@ -135,8 +135,8 @@ public static class StarRenderer
 
     /// <summary>
     /// Renders a defocused star. Pixels outside a box around the disk get background plus noise only (each pixel draws one
-    /// Gaussian either way). Where Swift traps building that box (a non-finite or huge center or radius, or a disk wholly
-    /// beyond the right or bottom edge), this renders background plus noise everywhere instead.
+    /// Gaussian either way). A disk wholly beyond the right or bottom edge, or with a non-finite or huge center or radius,
+    /// has no box: background plus noise everywhere, as in Swift.
     /// </summary>
     /// <param name="s">The settings.</param>
     /// <returns>A new Width x Height image.</returns>
@@ -243,7 +243,7 @@ public static class StarRenderer
     /// <param name="size">Image size on this axis; positive.</param>
     /// <param name="lower">Lowest pixel index in the box.</param>
     /// <param name="upper">Highest pixel index in the box.</param>
-    /// <returns>False where Swift traps: a bound that is NaN, infinite or outside Int's range, or a lower bound past the upper one.</returns>
+    /// <returns>False when there is no box: a bound that is NaN, infinite or outside a long's range, or a lower bound past the upper one.</returns>
     private static bool Bounds(double c, double reach, int size, out long lower, out long upper)
     {
         lower = upper = 0;
@@ -253,10 +253,10 @@ public static class StarRenderer
         return lower <= upper;
     }
 
-    /// <summary>Swift's <c>Int(v)</c> (truncation toward zero), where Swift does not trap.</summary>
+    /// <summary>Truncates toward zero, like Swift's <c>Int(v)</c>.</summary>
     /// <param name="v">The value.</param>
     /// <param name="result">The truncated value; 0 when the conversion fails.</param>
-    /// <returns>False for NaN, infinities and values outside [-2^63, 2^63) after truncation (Swift traps on these).</returns>
+    /// <returns>False for NaN, infinities and values outside [-2^63, 2^63) after truncation.</returns>
     private static bool TryTruncate(double v, out long result)
     {
         // The doubles next to Int's range: Swift requires -9223372036854777856 < v < 9223372036854775808.

@@ -288,7 +288,7 @@ public class GuidanceParityTests
             string at = $"{id}[{i}]";
             est.Add(s.Result);
             var e = est.Current;
-            bool became = det.Update(e, threshold, s.Time);
+            bool became = det.Update(e, threshold, s.Time, s.Result.IsUsable);
             var instructions = new List<ScrewInstruction>();
             if (!det.IsCollimated && c.Calibration is { } cal && e is not null && e.Mode == c.Mode && e.SampleCount >= 5)
                 instructions.AddRange(GuidanceSolver.Solve(GuidanceSolver.ErrorVector(e), cal));
