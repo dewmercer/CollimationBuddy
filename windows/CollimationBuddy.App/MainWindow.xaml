@@ -1,0 +1,12 @@
+<!-- windows/CollimationBuddy.App/MainWindow.xaml -->
+<!-- Purpose: -->
+<!--   The app's window. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<Window
+    x:Class="CollimationBuddy.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Collimation Buddy">
+    <Grid x:Name="Root" Background="Black" />
+</Window>
