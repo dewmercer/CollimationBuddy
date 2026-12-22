@@ -100,6 +100,33 @@ public class VoiceCommandGateTests
         Assert.True(g.Heard("i'm done ok done", 2.4, Quiet));
     }
 
+    /// <summary>"Not done" and the like don't confirm; a later "done" does.</summary>
+    /// <param name="phrase">What was said.</param>
+    [Theory]
+    [InlineData("I'm not done")]
+    [InlineData("not done")]
+    [InlineData("I'm not quite done")]
+    [InlineData("it isn't done")]
+    [InlineData("it isn\u2019t done")]
+    [InlineData("almost done")]
+    [InlineData("nearly done")]
+    [InlineData("never done")]
+    public void NotDoneDoesNotConfirm(string phrase)
+    {
+        var g = Armed();
+        Assert.False(g.Heard(phrase, 2, Quiet));
+        Assert.True(g.Heard(phrase + " okay done", 3, Quiet));
+    }
+
+    /// <summary>The recognizer reports a sentence word by word.</summary>
+    [Fact]
+    public void NotDoneDoesNotConfirmWhenItArrivesInPieces()
+    {
+        var g = Armed();
+        Assert.False(g.Heard("I'm not", 2, Quiet));
+        Assert.False(g.Heard("I'm not done", 2.3, Quiet));
+    }
+
     /// <summary>Whole words only.</summary>
     [Fact]
     public void MatchesWholeWordsOnly()

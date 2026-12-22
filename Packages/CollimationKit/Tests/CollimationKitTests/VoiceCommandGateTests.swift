@@ -70,6 +70,21 @@ struct VoiceCommandGateTests {
         #expect(hear(&g, "i'm done ok done", time: 2.4, speakingUntil: Self.quiet))
     }
 
+    @Test(arguments: ["I'm not done", "not done", "I'm not quite done", "it isn't done", "it isn\u{2019}t done",
+                      "almost done", "nearly done", "never done"])
+    func notDoneDoesNotConfirm(phrase: String) {
+        var g = armed()
+        #expect(!hear(&g, phrase, time: 2, speakingUntil: Self.quiet))
+        #expect(hear(&g, phrase + " okay done", time: 3, speakingUntil: Self.quiet))
+    }
+
+    /// The recognizer reports a sentence word by word.
+    @Test func notDoneDoesNotConfirmWhenItArrivesInPieces() {
+        var g = armed()
+        #expect(!hear(&g, "I'm not", time: 2, speakingUntil: Self.quiet))
+        #expect(!hear(&g, "I'm not done", time: 2.3, speakingUntil: Self.quiet))
+    }
+
     @Test func matchesWholeWordsOnly() {
         #expect(VoiceCommandGate.words("Done. I'm DONE!") == ["done", "i'm", "done"])
         var g = armed()
