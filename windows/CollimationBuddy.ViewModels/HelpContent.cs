@@ -21,7 +21,7 @@ public static class HelpContent
         {
             "Collimating an SCT means tilting the **secondary mirror** (the three screws in the center of the corrector plate) until a defocused star's rings are perfectly concentric. Only ever adjust the secondary screws.",
             "1. Let the telescope cool for at least 30 minutes. Pick a bright star high in the sky, or an artificial star at least 30 m (100 ft) away for Day mode.",
-            "2. Take the diagonal off, put the camera in its place at prime focus, and plug it into the PC by USB. Open Collimation Buddy. To try the app without a camera, turn on **Simulated Star** in Settings.",
+            "2. Take the diagonal off, put the camera in its place at prime focus, and plug it into the PC by USB. Open Collimation Buddy. ZWO cameras work once ZWO's driver is installed; use a USB 3 port and cable if the camera has USB 3. Close other programs that use the camera. To try the app without a camera, turn on **Simulated Star** in Settings.",
             "3. Center the star, then turn the focuser until the star becomes a donut about a quarter of the screen across, with the dark shadow of the secondary in the middle.",
             "4. Check **Camera**: Auto Exposure keeps the ring bright without saturating it. Tap **Calibrate** to teach the app your screws, then follow its instructions.",
             "If the Camera panel says **This camera sets its own exposure**, the camera adjusts itself and will usually make the star too bright; use a camera whose exposure can be set if you can.",
@@ -78,6 +78,7 @@ public static class HelpContent
         new("Acknowledgements", new[]
         {
             "The app uses the **.NET Community Toolkit** (CommunityToolkit.Mvvm), Copyright (c) .NET Foundation and Contributors. All rights reserved, used under the MIT licence.",
+            "ZWO cameras are driven by the **ZWO ASI Camera SDK**, Copyright (c) 2015, ZWO Company, used under the MIT licence.",
             "It includes **.NET** and the **Windows App SDK**, Copyright (c) Microsoft Corporation. All rights reserved.",
         }),
         new("Day Mode and Artificial Stars", new[]

@@ -53,7 +53,6 @@ public class HelpContentTests
     [InlineData("Speak Instructions")]
     [InlineData("speech")]
     [InlineData("Say “Done”")]
-    [InlineData("ZWO")]
     [InlineData("Swipe")]
     [InlineData("\\u{")]
     public void NothingForeignIsMentioned(string word) => Assert.All(HelpContent.Topics, t =>

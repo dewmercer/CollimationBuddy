@@ -45,7 +45,7 @@ public class AsiDriverTests
     public void Errors()
     {
         Exception gone = Assert.IsType<CameraMissingException>(AsiDriver.ErrorFor(5));
-        Assert.Contains("another program", gone.Message); // Windows gives the camera to the last program that opens it
+        Assert.Contains("another program", gone.Message); // a second program can take the camera away
         Assert.Contains("17", Assert.IsType<ZwoException>(AsiDriver.ErrorFor(17)).Message);
     }
 

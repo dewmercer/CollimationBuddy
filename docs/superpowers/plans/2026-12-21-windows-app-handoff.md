@@ -14,6 +14,7 @@ Written 2026-12-21 on the Mac. From here the Windows port continues on a Windows
 - Plan 3 (PR #5): the AUX mount: packets and parser, `IMountController`, `SimulatedMount`, `AuxMount` (TCP), `MountCoordinator`. 785 tests.
 - Fixtures live in `windows/Parity/<area>` (`analysis`, `seeing`, `guidance`, `orientation`, `profiles`, `recording`, `starrender`, `sky`, `mount`, `sim`). The C# tests replay them. The `aux` folder was renamed `mount` because `aux` is a reserved Windows name: never use `aux`, `con`, `prn`, `nul`, `com1-9` or `lpt1-9` as a path component.
 
+- Plan 6 (branch `feature/windows-zwo`): `CollimationBuddy.Cameras` with ZWO cameras, done before Plan 5 because that is the camera at hand. See `2026-12-21-windows-zwo.md`.
 - Plan 4b (branch `feature/windows-app`): `CollimationBuddy.App`, the WinUI 3 app. See `2026-12-21-windows-app.md`.
 - Plan 4a (PR #7): `CollimationBuddy.ViewModels`, everything short of drawing. See `2026-12-21-windows-viewmodels.md`.
 
@@ -60,7 +61,7 @@ What 4a leaves for 4b:
 
 ### Later
 - Voice commands and spoken guidance (`GuidanceAnnouncer` and `VoiceCommandGate` are already in Core).
-- Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (P/Invoke into `ASICamera2.dll`).
+- Plan 5: UVC camera (Media Foundation). Plan 6: ZWO camera (done).
 - Order of work from the spec: simulated session with the UI, then the mount (done), then UVC, then ZWO. Each is its own feature branch.
 
 ## Decisions already made

@@ -13,7 +13,9 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 
 A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures. The camera session and its panels (`CollimationBuddy.ViewModels`) are ported as tested view models, without voice commands and spoken guidance. The app itself (`CollimationBuddy.App`) is written in WinUI 3.
 
-**No camera works on Windows yet.** The app runs on its simulated star and mount, so you can try everything else. It can also connect to a SkyPortal WiFi module, but that has not been tried with a real one.
+**ZWO ASI cameras work on Windows; other cameras don't yet.** Install ZWO's camera driver first (from ZWO's website). Put the camera at prime focus and plug it in, on a USB 3 port with a USB 3 cable if it is a USB 3 camera: on USB 2 the picture updates only a few times a second. The app uses the first ZWO camera it finds. Close other programs that use the camera, such as ASIStudio or SharpCap, because two programs using it at once interrupt each other.
+
+Without a camera, turn on **Simulated Star** in Settings to try everything on a simulated star and mount. The app can also connect to a SkyPortal WiFi module, but that has not been tried with a real one.
 
 To get it, open the newest successful `windows` run under **Actions** on GitHub (you need to be signed in), download the `CollimationBuddy-win-x64` artifact and unzip it into a folder of its own. Then start `CollimationBuddy.exe`. It needs 64-bit Windows 10 (version 1809) or later and nothing else installed; it has only been run on Windows 11. The app is not signed, so Windows may warn you the first time: choose **More info**, then **Run anyway**.
 
@@ -27,12 +29,13 @@ The app keeps its settings and history in `%LOCALAPPDATA%\CollimationBuddy` and 
 
 ## Supported cameras
 
-The scope camera is an iPhone, or a Mac with a camera plugged in. An iPad is only ever a remote.
+The scope camera is an iPhone, or a Mac or Windows PC with a camera plugged in. An iPad is only ever a remote.
 
 | Camera | Device | How it is driven | Exposure and gain | Status |
 |---|---|---|---|---|
 | iPhone back camera (wide; telephoto where the iPhone has one) | iPhone, iOS 18 or later | AVFoundation | Manual exposure and ISO, locked focus, zoom | Tested on a Celestron 8SE |
 | ZWO ASI cameras (any model ZWO's ASI Camera SDK 1.42 supports) | Mac, macOS 15 or later | ZWO ASI SDK (`Vendor/ZWO`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
+| ZWO ASI cameras (any model ZWO's ASI Camera SDK 1.42 supports) | Windows PC with ZWO's driver | ZWO ASI SDK (`Vendor/ZWO/win-x64`) | Manual exposure and gain, zoom 1× or 2× | Works with an ASI678MC on Windows 11, indoors; not yet tried on a telescope |
 | Player One Astronomy cameras (any model Player One's Camera SDK 3.11.0 supports: Mars, Neptune, Saturn, Apollo, Uranus, Xena, Ares, Poseidon) | Mac, macOS 15 or later | Player One Camera SDK (`Vendor/PlayerOne`) | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
 | ToupTek-branded cameras | Mac, macOS 15 or later | ToupTek's SDK, **not shipped**: loaded from `libtoupcam.dylib` in `/usr/local/lib` or `/opt/homebrew/lib` if the user installed it | Manual exposure and gain (percent gain mapped to 0.1 dB steps), zoom 1× or 2× | Untested with a camera |
 | QHYCCD cameras | Mac, macOS 15 or later | QHY's SDK, **not shipped**: loaded from `libqhyccd.dylib` in `/usr/local/lib` (where QHY's macOS SDK installer puts it) or `/opt/homebrew/lib` | Manual exposure and gain, zoom 1× or 2× | Untested with a camera |
@@ -103,7 +106,7 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
-* `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
+* `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support, and ZWO's Windows library for the Windows app; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
 * `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).
 * Git hooks live in `.githooks`; enable them once per clone with `git config core.hooksPath .githooks`. `pre-commit` stops commits that contain signing material or secrets, large files outside `Vendor/`, or conflict markers. `pre-push` runs the package tests before a push to `main` (skip them with `SKIP_TESTS=1 git push`).

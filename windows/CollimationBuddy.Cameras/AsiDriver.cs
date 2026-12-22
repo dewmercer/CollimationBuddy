@@ -112,6 +112,7 @@ public sealed class AsiDriver : IZwoDriver
             int result = AsiNative.ASIGetVideoData(id, buffer, pixels * sizeof(ushort), wait);
             if (result != AsiNative.Timeout)
             {
+                if (result != 0 && AsiNative.ASIGetNumOfConnectedCameras() <= 0) result = AsiNative.CameraRemoved; // whatever it says
                 Check(result);
                 timeouts = 0;
                 return true;
