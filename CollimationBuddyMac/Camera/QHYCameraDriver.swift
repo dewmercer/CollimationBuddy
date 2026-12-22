@@ -144,10 +144,10 @@ final class QHYCameraDriver: ZWOCameraDriver {
                 try Self.check(sdk.getParamMinMaxStep(h, QHYSDK.controlExposure, &eMin, &eMax, &eStep), "exposure range")
                 try Self.check(sdk.getParamMinMaxStep(h, QHYSDK.controlGain, &gMin, &gMax, &gStep), "gain range")
 
-                s.handle = h
                 // Room for a whole 16-bit sensor frame even if the SDK reports less (or 0).
                 let wholeFrame = Int(width) * Int(height) * 2
                 guard wholeFrame > 0 else { throw ZWOCameraError.sdk("QHY camera: the sensor size is 0.") }
+                s.handle = h // last: when something above fails, `h` is closed below and must not be kept
                 s.scratch = [UInt8](repeating: 0, count: max(Int(sdk.getMemLength(h)), wholeFrame))
                 // QHY gain has no fixed unit; it is passed through like ZWO gain.
                 let gainLow = Int(gMin.rounded()), gainHigh = max(gainLow, Int(gMax.rounded()))
