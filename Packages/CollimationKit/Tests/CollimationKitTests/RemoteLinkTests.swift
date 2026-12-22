@@ -140,7 +140,7 @@ struct ImageCodecTests {
 /// A real host and client over loopback TCP (no Bonjour).
 struct LoopbackTests {
     @Test func stateFramesAndCommandsFlowBothWays() async throws {
-        let host = RemoteHost(deviceName: "Test Scope", advertise: false, pairing: .inMemory())
+        let host = RemoteHost.patient(deviceName: "Test Scope", pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
         host.publish(state: MessageCodingTests.state) // published before anyone connects
         host.start()
@@ -214,7 +214,7 @@ struct LoopbackTests {
 /// PIN pairing over loopback TCP.
 struct PairingTests {
     static func startHost(_ store: PairingStore) async -> (RemoteHost, AsyncStream<RemoteHost.Event>.Iterator, UInt16)? {
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: store)
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: store)
         var events = host.events.makeAsyncIterator()
         host.start()
         guard case .ready(let port)? = await events.next() else { return nil }
@@ -445,7 +445,7 @@ struct L2CAPLinkTests {
     @Test func pairingAndSmallFramesOverL2CAP() async throws {
         let (a, b) = Self.pipe(bufferSize: 2048)
         let hostSide = Box(a)
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
         host.attach { q in
             L2CAPLink(stream: L2CAPStream(input: hostSide.streams.0, output: hostSide.streams.1, owner: nil, queue: q), queue: q)

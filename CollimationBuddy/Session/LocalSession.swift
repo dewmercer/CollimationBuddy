@@ -297,12 +297,12 @@ final class LocalSession: ControlSurface {
         runTask = nil
         retryTask?.cancel()
         retryTask = nil
-        statusIsCameraProblem = false // the next start clears the message
-        latestImage = nil
-        latestResult = nil
         pendingSettings = nil // the next start uses cameraSettings
         let applying = applyTask
         applyTask = nil
+        statusIsCameraProblem = false // the next start clears the message
+        latestImage = nil
+        latestResult = nil
         estimator.reset()
         estimate = nil
         detector.reset()
@@ -316,12 +316,15 @@ final class LocalSession: ControlSurface {
         let previousStop = stopTask
         stopTask = Task {
             await previousStop?.value
+            await applying?.value
             await source.stop()
         }
     }
-            await applying?.value
 
     // MARK: Remote control
+
+    /// How the message starts when remotes can't connect; it goes away when they can again.
+    private static let remoteProblem = "Remote control unavailable"
 
     private func startRemoteHost() {
         guard remoteHost == nil else { return }
@@ -335,7 +338,7 @@ final class LocalSession: ControlSurface {
                 guard let self else { return }
                 switch event {
                 case .ready:
-                    break
+                    if self.statusMessage?.hasPrefix(Self.remoteProblem) == true { self.statusMessage = nil }
                 case .viewersChanged(let n):
                     self.remoteViewers = n
                 case .pairingRequested(let request):
@@ -353,7 +356,7 @@ final class LocalSession: ControlSurface {
                 case .command(let command):
                     self.perform(command)
                 case .failed(let message):
-                    self.statusMessage = "Remote control unavailable: \(message)"
+                    self.statusMessage = "\(Self.remoteProblem): \(message)"
                 }
                 self.publishState()
             }
@@ -425,17 +428,17 @@ final class LocalSession: ControlSurface {
         cameraSettings = s
         if opticsChanged { coordinator.refreshCalibrationState() }
         persistSettings()
+        guard runTask != nil else { return } // the next start uses them
         pendingSettings = s
         guard applyTask == nil else { return } // the running task picks up the newest value
         let source = self.source
+        let gen = generation // after a stop or a switch of source, the result belongs to the old source
         applyTask = Task { [weak self] in
             while gen == self?.generation, let next = self?.pendingSettings {
                 self?.pendingSettings = nil
-        guard runTask != nil else { return } // the next start uses them
                 do {
                     let (applied, caps) = try await source.apply(next)
                     guard let self, gen == self.generation else { return }
-        let gen = generation // after a stop or a switch of source, the result belongs to the old source
                     self.cameraCapabilities = caps
                     if self.pendingSettings == nil {
                         self.cameraSettings = applied
@@ -470,10 +473,10 @@ final class LocalSession: ControlSurface {
         cameraCapabilities = nil
         coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
+        watchForInterruptions()
         if wasRunning { start() }
     }
 
-        watchForInterruptions()
     // MARK: Guidance
 
     func startScrewCalibration() {

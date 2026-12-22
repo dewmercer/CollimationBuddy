@@ -31,7 +31,9 @@ public final class RemoteHost: @unchecked Sendable {
     private let uptime: @Sendable () -> TimeInterval
 
     // queue only
+    private var started = false
     private var listener: NWListener?
+    private var lastPeer = 0
     private var bluetoothEnabled = false
     private var advertiser: BLEAdvertiser?
     private var peers: [ObjectIdentifier: Peer] = [:]
@@ -39,9 +41,29 @@ public final class RemoteHost: @unchecked Sendable {
     private var frameID: UInt64 = 0
     private var lockout = PairingLockout()
 
+    /// What remotes that have not been admitted yet may use up, and other delays.
+    struct Limits: Sendable {
+        /// Seconds a new connection has to introduce itself.
+        var helloTime: TimeInterval = 10
+        /// Seconds the user has to enter a PIN.
+        var pairingTime: TimeInterval = 180
+        /// Connections that have not been admitted; when one more arrives, the oldest is dropped.
+        var maxUnadmitted = 8
+        /// PINs shown at a time; when one more remote wants to pair, the oldest is dropped.
+        var maxPairing = 3
+        /// Seconds before listening is tried again after it failed.
+        var listenerRetry: TimeInterval = 5
+    }
+
+    /// Tests: set before `start` and `attach`.
+    var limits = Limits()
+    /// Tests: makes the network listener.
+    var makeListener: () throws -> NWListener = { try NWListener(using: RemoteLink.parameters(), on: .any) }
+
     /// Only touched on `queue`.
     private final class Peer: @unchecked Sendable {
         let wire: WireTransport
+        let number: Int           // counts up, so a smaller one is older
         let id = UUID().uuidString
         let nonce = Pairing.randomBytes(32)
         var remoteID: String?
@@ -58,7 +80,10 @@ public final class RemoteHost: @unchecked Sendable {
         var remoteKey: Data?
         var sealer: LinkSealer?
         var opener: LinkOpener?
-        init(_ wire: WireTransport) { self.wire = wire }
+        init(_ wire: WireTransport, number: Int) {
+            self.wire = wire
+            self.number = number
+        }
 
         /// Sends an encoded message, sealed once the remote is admitted.
         func send(_ data: Data, completion: (@Sendable () -> Void)? = nil) {
@@ -101,35 +126,53 @@ public final class RemoteHost: @unchecked Sendable {
 
     public func start() {
         queue.async { [self] in
-            guard listener == nil else { return }
-            do {
-                let l = try NWListener(using: RemoteLink.parameters(), on: .any)
-                if advertise {
-                    l.service = NWListener.Service(name: deviceName, type: RemoteLink.bonjourServiceType)
-                }
-                l.stateUpdateHandler = { [weak self, weak l] state in
-                    guard let self else { return }
-                    switch state {
-                    case .ready: self.continuation.yield(.ready(port: l?.port?.rawValue ?? 0))
-                    case .failed(let e): self.continuation.yield(.failed(e.localizedDescription))
-                    default: break
-                    }
-                }
-                l.newConnectionHandler = { [weak self] conn in
-                    guard let self else { return }
-                    self.accept(WireConnection(conn, queue: self.queue))
-                }
-                l.start(queue: queue)
-                listener = l
-                if bluetoothEnabled { startAdvertiser() }
-            } catch {
-                continuation.yield(.failed(error.localizedDescription))
+            guard !started else { return }
+            started = true
+            listen()
+            if bluetoothEnabled { startAdvertiser() }
+        }
+    }
+
+    /// Starts the network listener. If it fails, now or later (the network can go away), it is
+    /// started again after a while, until `stop`.
+    private func listen() {
+        do {
+            let l = try makeListener()
+            if advertise {
+                l.service = NWListener.Service(name: deviceName, type: RemoteLink.bonjourServiceType)
             }
+            l.stateUpdateHandler = { [weak self, weak l] state in
+                guard let self, let l, l === self.listener else { return }
+                switch state {
+                case .ready: self.continuation.yield(.ready(port: l.port?.rawValue ?? 0))
+                case .failed(let e): self.listenerFailed(e)
+                default: break
+                }
+            }
+            l.newConnectionHandler = { [weak self] conn in
+                guard let self else { return }
+                self.accept(WireConnection(conn, queue: self.queue))
+            }
+            listener = l
+            l.start(queue: queue)
+        } catch {
+            listenerFailed(error)
+        }
+    }
+
+    private func listenerFailed(_ error: any Error) {
+        listener?.cancel()
+        listener = nil
+        continuation.yield(.failed(error.localizedDescription))
+        queue.asyncAfter(deadline: .now() + limits.listenerRetry) { [weak self] in
+            guard let self, self.started, self.listener == nil else { return }
+            self.listen()
         }
     }
 
     public func stop() {
         queue.async { [self] in
+            started = false
             listener?.cancel()
             listener = nil
             stopAdvertiser()
@@ -146,7 +189,7 @@ public final class RemoteHost: @unchecked Sendable {
     public func setBluetoothEnabled(_ enabled: Bool) {
         queue.async { [self] in
             bluetoothEnabled = enabled
-            if enabled, listener != nil {
+            if enabled, started {
                 startAdvertiser()
             } else if !enabled {
                 stopAdvertiser()
@@ -243,7 +286,8 @@ public final class RemoteHost: @unchecked Sendable {
     }
 
     private func accept(_ wire: WireTransport) {
-        let peer = Peer(wire)
+        lastPeer += 1
+        let peer = Peer(wire, number: lastPeer)
         let key = ObjectIdentifier(peer)
         wire.onReady = { [weak self, weak peer] in
             guard let self, let peer else { return }
@@ -275,7 +319,23 @@ public final class RemoteHost: @unchecked Sendable {
             self.continuation.yield(.viewersChanged(self.viewerCount))
         }
         peers[key] = peer
+        makeRoom(limits.maxUnadmitted) { !$0.greeted }
+        drop(peer, after: limits.helloTime) { !$0.greeted && $0.pin == nil }
         wire.start()
+    }
+
+    /// Hangs up on the oldest of the peers that `counts` until at most `limit` are left. The newest
+    /// stays, so connections that do nothing can't keep a real remote out.
+    private func makeRoom(_ limit: Int, counts: (Peer) -> Bool) {
+        let counted = peers.values.filter(counts).sorted { $0.number < $1.number }
+        for peer in counted.dropLast(limit) { peer.wire.close("Too many devices are trying to connect") }
+    }
+
+    /// Hangs up on a peer that has not got any further after `seconds`.
+    private func drop(_ peer: Peer, after seconds: TimeInterval, if stuck: @escaping @Sendable (Peer) -> Bool) {
+        queue.asyncAfter(deadline: .now() + seconds) { [weak peer] in
+            if let peer, stuck(peer) { peer.wire.close("Took too long") }
+        }
     }
 
     private var viewerCount: Int { peers.values.filter(\.greeted).count }
@@ -308,7 +368,9 @@ public final class RemoteHost: @unchecked Sendable {
         }
         let pin = Pairing.newPIN()
         peer.pin = pin
-        continuation.yield(.pairingRequested(PairingRequest(id: peer.id, deviceName: info.deviceName, pin: pin)))
+        continuation.yield(.pairingRequested(PairingRequest(id: peer.id, deviceName: Pairing.displayName(info.deviceName), pin: pin)))
+        makeRoom(limits.maxPairing) { $0.pin != nil }
+        drop(peer, after: limits.pairingTime) { !$0.greeted }
         send(.pinRequired(attemptsLeft: peer.pinAttemptsLeft), to: peer)
     }
 
