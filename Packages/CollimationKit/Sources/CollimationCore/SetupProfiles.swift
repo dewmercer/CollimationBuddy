@@ -56,6 +56,17 @@ public struct ProfileStore: Codable, Sendable, Equatable {
         activeID = first.id
     }
 
+    private enum CodingKeys: String, CodingKey { case profiles, activeID }
+
+    /// Profiles that repeat an earlier one's id (a damaged file) get their own: selecting and deleting go by id.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        profiles = try c.decode([SetupProfile].self, forKey: .profiles)
+        activeID = try c.decode(UUID.self, forKey: .activeID)
+        var seen: Set<UUID> = []
+        for i in profiles.indices where !seen.insert(profiles[i].id).inserted { profiles[i].id = UUID() }
+    }
+
     public var active: SetupProfile {
         get { profiles.first { $0.id == activeID } ?? profiles[0] }
         set {

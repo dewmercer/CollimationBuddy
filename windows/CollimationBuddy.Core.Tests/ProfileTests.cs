@@ -169,6 +169,23 @@ public class ProfileTests
         Assert.Equal(store, back);
     }
 
+    /// <summary>Profiles that share an id in a damaged file get their own when read, so deleting one leaves the others.</summary>
+    [Fact]
+    public void Json_GivesProfilesWithTheSameIdTheirOwn()
+    {
+        var a = new SetupProfile("A");
+        SetupProfile[] saved = { a, a with { Name = "B" }, new("C"), a with { Name = "D" } };
+        string json = JsonSerializer.Serialize(new { profiles = saved, activeID = a.Id }, SwiftJson.Options);
+        var store = JsonSerializer.Deserialize<ProfileStore>(json, SwiftJson.Options)!;
+        Assert.Equal(new[] { "A", "B", "C", "D" }, store.Profiles.Select(p => p.Name));
+        Assert.Equal(4, store.Profiles.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(a, store.Active);
+        Assert.Equal(saved[2], store.Profiles[2]);
+        store.Delete(a.Id);
+        Assert.Equal(new[] { "B", "C", "D" }, store.Profiles.Select(p => p.Name));
+        Assert.Equal("B", store.Active.Name);
+    }
+
     /// <summary>JSON that Swift's JSONEncoder wrote (checked against a real run) reads in C#.</summary>
     [Fact]
     public void Json_ReadsSwiftOutput()
