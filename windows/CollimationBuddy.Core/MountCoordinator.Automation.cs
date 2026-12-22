@@ -144,23 +144,24 @@ public sealed partial class MountCoordinator
             return;
         }
         EndJog();
-        Task? previous = activity;
+        Task? previous = activity, jogs = jogCommands;
         Cancel(ref activityCancel);
         activityId++;
         int id = activityId;
         Mutate(s => s with { Message = null });
         var cancel = new CancellationTokenSource();
         activityCancel = cancel;
-        activity = RunActivityAsync(previous, body, id, cancel.Token);
+        activity = RunActivityAsync(previous, jogs, body, id, cancel.Token);
     }
 
     /// <summary>The body of an automation task; never throws.</summary>
     /// <param name="previous">The cancelled automation, awaited first, or null.</param>
+    /// <param name="jogs">The arrow commands sent before, awaited too, or null.</param>
     /// <param name="body">The automation.</param>
     /// <param name="id">This automation's id.</param>
     /// <param name="token">Its cancellation token.</param>
     /// <returns>A task that never faults.</returns>
-    private async Task RunActivityAsync(Task? previous, Func<CancellationToken, Task> body, int id, CancellationToken token)
+    private async Task RunActivityAsync(Task? previous, Task? jogs, Func<CancellationToken, Task> body, int id, CancellationToken token)
     {
         try
         {
@@ -169,6 +170,9 @@ public sealed partial class MountCoordinator
             // Let the cancelled activity send its last stop first: otherwise that stop can reach the mount
             // after this activity's first move and cut it short.
             if (previous is not null) await previous;
+            // The same goes for an activity cancelled by Stop or an arrow, and for the arrow's own stop.
+            if (automationMotion is { } motion) await motion;
+            if (jogs is not null) await jogs;
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -433,6 +437,25 @@ public sealed partial class MountCoordinator
         // Deviation: never send a goto for a NaN or infinite target (AuxMount turns it into position 0).
         if (positions.Values.Any(p => !double.IsFinite(p))) throw new AutomationError($"Could not work out where {name} is.");
         SetActivity(MountActivity.Slewing(name), token);
+        await InMotionAsync(() => GoToAsync(c, positions, name, token));
+        token.ThrowIfCancellationRequested();
+        Append(new MountLogEntry(0, MountLogEntry.LineKind.Info, $"Arrived at {name}"));
+        await clock.SleepAsync(tuning.Settle, token);
+        // The old sighting says nothing about the new star; search around where we arrived.
+        if (lastFix is StarFix f) lastFix = new StarFix(Point2.Zero, f.FrameWidth, f.FrameHeight);
+        if (state.IsCalibrated && lastFix is not null) await RunRecenterAsync(token);
+        token.ThrowIfCancellationRequested();
+        Mutate(s => s with { Message = $"Arrived at {name}." });
+    }
+
+    /// <summary>Turns both axes to their positions and waits until they are there; stops them when that fails or is cancelled.</summary>
+    /// <param name="c">The controller.</param>
+    /// <param name="positions">Targets by axis, as fractions of a turn; an axis that is absent is not moved.</param>
+    /// <param name="name">The star's name, for the error.</param>
+    /// <param name="token">Cancels the slew.</param>
+    /// <returns>A task that completes when both axes have arrived.</returns>
+    private async Task GoToAsync(IMountController c, Dictionary<MountAxis, double> positions, string name, CancellationToken token)
+    {
         try
         {
             foreach (MountAxis axis in AllAxes)
@@ -460,14 +483,20 @@ public sealed partial class MountCoordinator
             await SafeStopAllAsync(c); // a goto keeps going on its own unless stopped
             throw;
         }
-        token.ThrowIfCancellationRequested();
-        Append(new MountLogEntry(0, MountLogEntry.LineKind.Info, $"Arrived at {name}"));
-        await clock.SleepAsync(tuning.Settle, token);
-        // The old sighting says nothing about the new star; search around where we arrived.
-        if (lastFix is StarFix f) lastFix = new StarFix(Point2.Zero, f.FrameWidth, f.FrameHeight);
-        if (state.IsCalibrated && lastFix is not null) await RunRecenterAsync(token);
-        token.ThrowIfCancellationRequested();
-        Mutate(s => s with { Message = $"Arrived at {name}." });
+    }
+
+    /// <summary>
+    /// Runs a movement that ends with its own stop, and keeps it as <see cref="automationMotion"/> so that whatever moves
+    /// the mount next can wait for that stop.
+    /// </summary>
+    /// <param name="move">The movement.</param>
+    /// <returns>A task that ends as the movement does.</returns>
+    private async Task InMotionAsync(Func<Task> move)
+    {
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        automationMotion = ended.Task;
+        try { await move(); }
+        finally { ended.SetResult(); }
     }
 
     #endregion
@@ -549,6 +578,20 @@ public sealed partial class MountCoordinator
         token.ThrowIfCancellationRequested();
         if (!double.IsFinite(seconds) || seconds < 0)
             throw new AutomationError("Could not work out how long to move the mount. Calibrate the mount again.");
+        await InMotionAsync(() => MoveForAsync(c, axis, direction, rate, seconds, token));
+        await clock.SleepAsync(tuning.Settle, token);
+    }
+
+    /// <summary>Moves an axis for a time and stops it, also when that fails or is cancelled.</summary>
+    /// <param name="c">The controller.</param>
+    /// <param name="axis">The axis.</param>
+    /// <param name="direction">The direction.</param>
+    /// <param name="rate">The slew rate, 1 to 9.</param>
+    /// <param name="seconds">How long; 0 or more.</param>
+    /// <param name="token">Cancels the wait.</param>
+    /// <returns>A task that completes when the axis has stopped.</returns>
+    private async Task MoveForAsync(IMountController c, MountAxis axis, MoveDirection direction, int rate, double seconds, CancellationToken token)
+    {
         try
         {
             await c.MoveAsync(axis, direction, rate, CancellationToken.None);
@@ -583,7 +626,6 @@ public sealed partial class MountCoordinator
             await SafeStopAllAsync(c);
             throw;
         }
-        await clock.SleepAsync(tuning.Settle, token);
     }
 
     /// <summary>The axis name used in messages.</summary>

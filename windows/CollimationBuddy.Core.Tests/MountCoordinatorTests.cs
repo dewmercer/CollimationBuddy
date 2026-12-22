@@ -2068,6 +2068,101 @@ public class MountCoordinatorTests
         await rig.AssertStill();
     }
 
+    // ---------------------------------------------------------------- A mount that may still be moving
+
+    /// <summary>The motor commands that reached the mount, in order.</summary>
+    /// <param name="rig">The rig.</param>
+    /// <returns>"MoveAsync:done", "StopAsync:done" and "StopAllAsync:done".</returns>
+    private static string[] MotorCommands(Rig rig) =>
+        rig.Controller.Order.Where(n => n is "MoveAsync:done" or "StopAsync:done" or "StopAllAsync:done").ToArray();
+
+    /// <summary>An arrow held during an automation moves the mount until it is let go: the automation's last stop comes first.</summary>
+    /// <param name="what">recenter or slew.</param>
+    [Theory]
+    [InlineData("recenter")]
+    [InlineData("slew")]
+    public async Task AnArrowDuringAnAutomationKeepsMoving(string what)
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9 };
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        TaskCompletionSource gate;
+        if (what == "recenter")
+        {
+            rig.Field.Move(new Point2(-180, 90));
+            gate = rig.Controller.ArmMoveGate();
+            await c.Recenter();
+            await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        }
+        else
+        {
+            gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            rig.Controller.OnGoto = () => gate.Task;
+            await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+            await WaitFor("the first goto", () => rig.Controller.Calls("GotoAsync") == 1);
+        }
+        string stop = what == "recenter" ? "StopAsync:done" : "StopAllAsync:done";
+        int stops = rig.Controller.Calls(stop);
+        await c.Jog(JogDirection.Left);
+        gate.SetResult();
+        await WaitFor("the automation's stop", () => rig.Controller.Calls(stop) > stops);
+        for (int i = 0; i < 5; i++) await c.Jog(JogDirection.Left); // still held
+        await Settle(null);
+        Assert.Equal(MountActivityKind.Jogging, c.State.Activity.Kind);
+        Assert.Equal("MoveAsync:done", MotorCommands(rig)[^1]);
+        Point2 before = (await rig.Measure()).Offset;
+        rig.Clock.Advance(1);
+        Assert.True(((await rig.Measure()).Offset - before).Length > 5, "the arrow should move the star");
+        await c.Jog(null);
+        await WaitFor("the arrow's stop", () => MotorCommands(rig)[^1] == "StopAsync:done");
+        await rig.AssertStill();
+    }
+
+    /// <summary>An automation started right after Stop waits for the stopped one's last command, which could cut its first move short.</summary>
+    [Fact]
+    public async Task AnAutomationAfterStopWaitsForTheStoppedOne()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        await rig.Connect();
+        await c.SetCalibration(TestCalibration());
+        rig.Field.Move(new Point2(-180, 90));
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Controller.OnGoto = () => gate.Task;
+        await c.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.4, [MountAxis.Altitude] = 0.2 }, "Deneb");
+        await WaitFor("the first goto", () => rig.Controller.Calls("GotoAsync") == 1);
+        await c.Stop();
+        await c.Recenter();
+        await Settle(null);
+        Assert.Equal(0, rig.Controller.Calls("MoveAsync"));
+        gate.SetResult();
+        await WaitFor("the recenter", () => !c.IsAutomating);
+        Assert.True(rig.Controller.Calls("MoveAsync") > 0);
+        await rig.AssertStill();
+    }
+
+    /// <summary>Stop also drops arrow moves that wait behind a slow command.</summary>
+    [Fact]
+    public async Task StopDropsQueuedJogMoves()
+    {
+        await using var rig = new Rig();
+        MountCoordinator c = rig.Coordinator;
+        c.Tuning = c.Tuning with { JogTimeout = 1e9 };
+        await rig.Connect();
+        TaskCompletionSource gate = rig.Controller.ArmMoveGate();
+        await c.Jog(JogDirection.Right);
+        await rig.Controller.MoveEntered.Task.WaitAsync(Patience);
+        await c.Jog(JogDirection.Up);
+        await c.Stop();
+        gate.SetResult();
+        await WaitFor("the queued stops", () => rig.Controller.Calls("StopAsync:done") >= 2);
+        await Settle(null, 20);
+        Assert.Equal(1, rig.Controller.Calls("MoveAsync"));
+        await rig.AssertStill();
+    }
+
     // ---------------------------------------------------------------- Review fixes
 
     /// <summary>A slew with a NaN or infinite target is refused before any goto: a clear message and nothing moves.</summary>

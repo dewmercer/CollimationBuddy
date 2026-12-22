@@ -219,6 +219,12 @@ public sealed partial class MountCoordinator
     /// <summary>Cancels <see cref="activity"/>.</summary>
     private CancellationTokenSource? activityCancel;
 
+    /// <summary>
+    /// The automation's movement in progress, or its last one: it completes once the movement's stop has been sent, also
+    /// after a cancellation. Never faults.
+    /// </summary>
+    private Task? automationMotion;
+
     /// <summary>Counts automation starts and cancellations; an automation acts only while its id is the latest.</summary>
     private int activityId;
 
@@ -740,6 +746,7 @@ public sealed partial class MountCoordinator
     /// <returns>The stop-all, already sent (callers need not await it); never faults.</returns>
     private Task StopCore()
     {
+        jogEpoch++; // arrow moves still queued behind a slow command are not sent
         CancelActivity();
         EndJog();
         IMountController? c = controller;
@@ -877,11 +884,13 @@ public sealed partial class MountCoordinator
         try
         {
             if (previous is not null) await previous;
+            // An automation that the arrow interrupted sends its last stop first, or that stop would end this move.
+            if (automationMotion is { } motion) await motion;
             try
             {
                 if (direction is MoveDirection d && rate > 0)
                 {
-                    if (jogEpoch != sentIn) return; // deviation: no move after a drop, a disconnect or a newer connect
+                    if (jogEpoch != sentIn) return; // deviation: no move after a Stop, a drop, a disconnect or a newer connect
                     await c.MoveAsync(axis, d, rate, CancellationToken.None);
                 }
                 else

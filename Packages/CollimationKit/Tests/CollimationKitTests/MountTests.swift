@@ -601,6 +601,25 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// The slew's last stop comes before the arrow's move, or it would end the move while the arrow is held.
+    @Test func anArrowDuringASlewKeepsMoving() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.jogTimeout = 1e9
+        let gated = GatedGotoMount(rig.mount)
+        await c.connect(gated, simulated: true, stopTracking: false)
+        c.slew(to: [.azimuth: 0.4, .altitude: 0.2], name: "Deneb")
+        try await rig.wait("the first goto to be held") { gated.heldCount == 1 }
+        c.jog(.left)
+        gated.release()
+        try await rig.wait("the slew's stop") { gated.commands.contains("stopAll") }
+        c.jog(.left) // still held
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(gated.commands == ["stopAll", "move"])
+        #expect(c.state.activity == .jogging)
+        await c.disconnect()
+    }
+
     @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
         let rig = Rig()
         let c = rig.coordinator
@@ -625,6 +644,7 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     private var released = false
     private var axes: [MountAxis] = []
     private var holds = 0
+    private var sent: [String] = []
 
     init(_ inner: SimulatedMount) { self.inner = inner }
 
@@ -632,6 +652,8 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     var heldCount: Int { lock.withLock { holds } }
     /// The axes a goto was completed for, in order.
     var gotoAxes: [MountAxis] { lock.withLock { axes } }
+    /// "move", "stop" and "stopAll", in the order they were sent.
+    var commands: [String] { lock.withLock { sent } }
 
     /// Lets the held goto go ahead.
     func release() {
@@ -664,10 +686,17 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     func connect() async throws -> String { try await inner.connect() }
     func disconnect() async { await inner.disconnect() }
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
+        lock.withLock { sent.append("move") }
         try await inner.move(axis, direction, rate: rate)
     }
-    func stop(_ axis: MountAxis) async throws { try await inner.stop(axis) }
-    func stopAll() async { await inner.stopAll() }
+    func stop(_ axis: MountAxis) async throws {
+        lock.withLock { sent.append("stop") }
+        try await inner.stop(axis)
+    }
+    func stopAll() async {
+        lock.withLock { sent.append("stopAll") }
+        await inner.stopAll()
+    }
     func stopTracking() async throws { try await inner.stopTracking() }
     func positions() async throws -> [MountAxis: Double] { try await inner.positions() }
     func isSlewDone(_ axis: MountAxis) async throws -> Bool { try await inner.isSlewDone(axis) }
