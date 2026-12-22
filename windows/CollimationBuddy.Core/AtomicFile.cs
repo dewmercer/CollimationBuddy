@@ -23,7 +23,11 @@ internal static class AtomicFile
         var temp = path + "." + Guid.NewGuid().ToString("N") + TempExtension;
         try
         {
-            File.WriteAllBytes(temp, bytes);
+            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                file.Write(bytes);
+                file.Flush(flushToDisk: true); // before the move, or a power cut can leave the target empty
+            }
             File.Move(temp, path, overwrite: true);
         }
         catch
