@@ -1,0 +1,29 @@
+<!-- windows/CollimationBuddy.Cameras/CollimationBuddy.Cameras.csproj -->
+<!-- Purpose: -->
+<!--   The camera drivers: frames, exposure and gain of cameras plugged into the PC. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- CI builds with the .NET 8 SDK, so nothing newer than C# 12 may be used. -->
+    <LangVersion>12.0</LangVersion>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CollimationBuddy.Cameras.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copied next to every program that uses this project, and into the published app. -->
+    <None Include="..\..\Vendor\ZWO\win-x64\ASICamera2.dll" Link="ASICamera2.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Vendor\ZWO\LICENSE.txt" Link="Licenses\ZWO.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CollimationBuddy.Core\CollimationBuddy.Core.csproj" />
+  </ItemGroup>
+
+</Project>
