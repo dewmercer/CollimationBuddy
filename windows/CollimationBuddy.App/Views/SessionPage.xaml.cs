@@ -30,6 +30,9 @@ public sealed partial class SessionPage : UserControl
         this.session = session;
         InitializeComponent();
         ShowMode();
+        StatusPlace.Child = new StatusView(session);
+        Live.Drawn += (bitmap, star) => Inset.ShowPart(bitmap, session.ShowStarInset ? star : null, isWide == true ? 200 : 130);
+        Live.Follow(session);
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ScopeSession.AnalysisMode)) ShowMode();

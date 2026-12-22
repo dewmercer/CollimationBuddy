@@ -7,6 +7,7 @@
     x:Class="CollimationBuddy.App.Views.SessionPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CollimationBuddy.App.Views"
     SizeChanged="OnSizeChanged">
     <Grid Background="{ThemeResource AppBackground}">
         <Grid.ColumnDefinitions>
@@ -19,7 +20,11 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Grid x:Name="Picture" />
+            <Grid x:Name="Picture">
+                <local:LivePicture x:Name="Live" />
+                <Border x:Name="StatusPlace" MaxWidth="460" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <local:StarInset x:Name="Inset" Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top" />
+            </Grid>
 
             <!-- Narrow window: guidance and controls below the picture. -->
             <StackPanel x:Name="Bottom" Grid.Row="1" Padding="12" Spacing="10">
