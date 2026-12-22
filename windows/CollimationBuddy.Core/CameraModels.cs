@@ -69,10 +69,16 @@ public enum Sensitivity
 /// <summary>Converts between ZWO gain (0.1 dB steps) and a linear ISO equivalent.</summary>
 public static class ZWOGain
 {
+    /// <summary>
+    /// The highest gain that is converted; from about 61,000 the ISO equivalent would be infinite, which can't be
+    /// saved. Some USB cameras report a range up to 65,535.
+    /// </summary>
+    internal const int HighestGain = 60_000;
+
     /// <summary>ISO equivalent of a gain.</summary>
     /// <param name="gain">ZWO gain, normally 0 to 600.</param>
     /// <returns><c>100 * 10^(gain/200)</c>.</returns>
-    public static double IsoEquivalent(int gain) => 100 * Math.Pow(10, gain / 200.0);
+    public static double IsoEquivalent(int gain) => 100 * Math.Pow(10, Math.Min(gain, HighestGain) / 200.0);
 
     /// <summary>Gain of an ISO equivalent.</summary>
     /// <param name="isoEquivalent">ISO equivalent; should be positive and finite.</param>

@@ -37,8 +37,15 @@ public enum Sensitivity: String, Codable, Sendable {
 
 /// Converts between ZWO gain (0.1 dB steps) and a linear ISO-equivalent.
 public enum ZWOGain {
+    /// The highest gain that is converted; from about 61,000 the ISO-equivalent would be infinite,
+    /// which can't be saved or sent. Some USB cameras report a range up to 65,535.
+    static let highestGain = 60_000
+
+    /// The ISO-equivalent of a gain: 100 at gain 0, ten times as much per 200.
+    /// - Parameter gain: The gain in 0.1 dB steps; above `highestGain` it counts as that.
+    /// - Returns: A finite number.
     public static func isoEquivalent(gain: Int) -> Double {
-        100 * pow(10, Double(gain) / 200)
+        100 * pow(10, Double(min(gain, highestGain)) / 200)
     }
 
     /// Gain 0 for an ISO-equivalent that isn't a positive finite number.
