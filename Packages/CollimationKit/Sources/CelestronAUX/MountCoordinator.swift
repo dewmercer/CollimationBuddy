@@ -97,6 +97,9 @@ public final class MountCoordinator {
     /// The automation's movement in progress, or its last one: it ends once the movement's stop has
     /// been sent, also after a cancellation.
     private var automationMotion: Task<Void, Never>?
+    /// Which mounts may still be moving (true for the simulated one), because the link dropped while
+    /// they moved. The next connect or reconnect stops them.
+    private var stopsOwed: Set<Bool> = []
     // Jogging
     private var jogMove: (axis: MountAxis, direction: MoveDirection)?
     private var jogDeadline = 0.0
@@ -128,6 +131,15 @@ public final class MountCoordinator {
 
     // MARK: Connection
 
+    /// Shown while disconnected from a mount that was left moving.
+    public static let leftMoving = "The mount may still be moving. Connect again to stop it, or use the hand control."
+
+    private var isStopOwed: Bool { stopsOwed.contains(state.isSimulated) }
+
+    private func warnIfLeftMoving() {
+        if isStopOwed { state.message = Self.leftMoving }
+    }
+
     public func connect(_ controller: any MountController, simulated: Bool, stopTracking: Bool) async {
         await disconnect()
         self.controller = controller
@@ -148,11 +160,17 @@ public final class MountCoordinator {
             let description = try await controller.connect()
             guard self.controller === controller else { return }
             state.connection = .connected(description)
+            if isStopOwed {
+                await controller.stopAll() // left moving when the link was lost
+                guard self.controller === controller, state.connection.isConnected else { return }
+                stopsOwed.remove(state.isSimulated)
+            }
             if stopTracking { await setTracking(enabled: false) }
             startHeartbeat(controller)
         } catch {
             guard self.controller === controller else { return }
             state.connection = .failed(error.localizedDescription)
+            warnIfLeftMoving()
             self.controller = nil
             stopConnectionTasks()
             await controller.disconnect()
@@ -167,10 +185,13 @@ public final class MountCoordinator {
         guard let controller else { return }
         self.controller = nil
         stopConnectionTasks()
+        let linkWasUp = state.connection.isConnected // without a link the stop doesn't arrive
         await controller.stopAll()
+        if linkWasUp { stopsOwed.remove(state.isSimulated) }
         await controller.disconnect()
         state.connection = .disconnected
         state.activity = .idle
+        warnIfLeftMoving()
     }
 
     private func stopConnectionTasks() {
@@ -215,6 +236,8 @@ public final class MountCoordinator {
     private func connectionLost(_ controller: any MountController, reason: String) {
         guard self.controller === controller, state.connection.isConnected else { return }
         let keepCentered = state.keepCentered
+        if state.activity != .idle { stopsOwed.insert(state.isSimulated) }
+        jogEpoch += 1
         cancelActivity()
         jogWatchdog?.cancel()
         jogWatchdog = nil
@@ -248,6 +271,7 @@ public final class MountCoordinator {
                     // state and its own reconnect task, so this one stops.
                     await controller.stopAll() // nothing should be moving after a drop
                     guard self.isCurrent(generation, controller) else { return }
+                    self.stopsOwed.remove(self.state.isSimulated)
                     if self.wantsTrackingOff { await self.setTracking(enabled: false) }
                     guard self.isCurrent(generation, controller) else { return }
                     self.state.keepCentered = keepCentered && self.state.isCalibrated
@@ -259,6 +283,7 @@ public final class MountCoordinator {
                     guard self.controller === controller else { return }
                     if clock.now - start >= tuning.reconnectFor {
                         self.state.connection = .failed("Lost the connection (\(reason)) and could not reconnect.")
+                        self.warnIfLeftMoving()
                         self.controller = nil
                         self.stopConnectionTasks()
                         return

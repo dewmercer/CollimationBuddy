@@ -620,6 +620,30 @@ actor StarField {
         await c.disconnect()
     }
 
+    /// A mount whose link dropped while it was moving is stopped by the next connect.
+    @Test func connectingStopsAMountThatWasLeftMoving() async throws {
+        let rig = Rig()
+        let c = rig.coordinator
+        c.tuning.jogTimeout = 1e9
+        c.tuning.reconnectFor = 30
+        let mount = GatedGotoMount(rig.mount)
+        await c.connect(mount, simulated: true, stopTracking: false)
+        c.jog(.right)
+        await rig.mount.failNextConnects(1000)
+        await rig.mount.simulateConnectionLoss()
+        try await rig.wait("giving up") {
+            if case .failed = c.state.connection { return true }
+            return false
+        }
+        #expect(c.state.message == MountCoordinator.leftMoving)
+        await rig.mount.failNextConnects(0)
+        let stops = mount.commands.filter { $0 == "stopAll" }.count
+        await c.connect(mount, simulated: true, stopTracking: false)
+        #expect(mount.commands.filter { $0 == "stopAll" }.count == stops + 1)
+        #expect(c.state.message == nil)
+        await c.disconnect()
+    }
+
     @Test func aSlewThatNeverArrivesTimesOutAndStops() async throws {
         let rig = Rig()
         let c = rig.coordinator
