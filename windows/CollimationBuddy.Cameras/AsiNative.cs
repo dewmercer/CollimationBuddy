@@ -6,6 +6,9 @@
 
 using System.Runtime.InteropServices;
 
+// ZWO's library is loaded only from the app's own folder, not from wherever Windows would look next.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
+
 namespace CollimationBuddy.Cameras;
 
 /// <summary>ZWO's ASI Camera SDK. A C <c>long</c> has 32 bits on Windows, so it is an <c>int</c> here. Functions return an error code; 0 is success.</summary>

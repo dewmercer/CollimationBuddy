@@ -161,18 +161,21 @@ public sealed partial class MainWindow : Window
     /// <param name="size">The size of the value in bytes.</param>
     /// <returns>0 when done; an error on a Windows without the setting.</returns>
     [DllImport("dwmapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int DwmSetWindowAttribute(IntPtr window, uint attribute, ref uint value, int size);
 
     /// <summary>The scaling of the monitor a window is on.</summary>
     /// <param name="window">The window.</param>
     /// <returns>Dots per inch; 96 at 100%.</returns>
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern uint GetDpiForWindow(IntPtr window);
 
     /// <summary>Gives a window the keyboard and shows it in front.</summary>
     /// <param name="window">The window.</param>
     /// <returns>False when Windows refused.</returns>
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr window);
 }

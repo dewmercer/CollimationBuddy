@@ -39,6 +39,7 @@ internal sealed class SoundFeedback : IFeedback
     /// <param name="flags">How to play it.</param>
     /// <returns>False when it could not be played, which is not worth telling anyone.</returns>
     [DllImport("winmm.dll", CharSet = CharSet.Unicode, EntryPoint = "PlaySoundW")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool PlaySound(string name, IntPtr module, uint flags);
 }

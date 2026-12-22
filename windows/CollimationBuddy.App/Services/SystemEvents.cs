@@ -91,6 +91,7 @@ internal sealed class SystemEvents
     /// <param name="data">Passed to it.</param>
     /// <returns>True when done.</returns>
     [DllImport("comctl32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowSubclass(IntPtr window, SubclassProcedure procedure, UIntPtr id, IntPtr data);
 
@@ -101,6 +102,7 @@ internal sealed class SystemEvents
     /// <param name="lParam">Its second value.</param>
     /// <returns>The answer.</returns>
     [DllImport("comctl32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern IntPtr DefSubclassProc(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     /// <summary>Asks to be told about sleep, by <see cref="PowerBroadcast"/>.</summary>
@@ -108,6 +110,7 @@ internal sealed class SystemEvents
     /// <param name="flags">0 for a window.</param>
     /// <returns>The registration, or zero when it failed.</returns>
     [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern IntPtr RegisterSuspendResumeNotification(IntPtr recipient, uint flags);
 
     /// <summary>Says why the sign-out has to wait.</summary>
@@ -115,6 +118,7 @@ internal sealed class SystemEvents
     /// <param name="reason">Shown by Windows if it takes long.</param>
     /// <returns>True when noted.</returns>
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShutdownBlockReasonCreate(IntPtr window, string reason);
 }
