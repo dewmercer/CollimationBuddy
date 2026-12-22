@@ -129,8 +129,8 @@ public interface IMountController
     Task StopAsync(MountAxis axis, CancellationToken cancellationToken);
 
     /// <summary>Best-effort stop of both axes. Never throws.</summary>
-    /// <returns>A task that completes when both stops were attempted.</returns>
-    Task StopAllAsync();
+    /// <returns>True when the mount accepted both stops; false when one was not confirmed, so that motor may still run.</returns>
+    Task<bool> StopAllAsync();
 
     /// <summary>Sets both axes' tracking (guide) rates to zero, for a fixed artificial star.</summary>
     /// <param name="cancellationToken">Cancels the request.</param>

@@ -193,7 +193,7 @@ public class AuxAutomationParityTests
         }
 
         /// <inheritdoc/>
-        public Task StopAllAsync()
+        public Task<bool> StopAllAsync()
         {
             Note("stopAll");
             return inner.StopAllAsync();
