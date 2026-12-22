@@ -277,8 +277,8 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
     /// <remarks>Tries each axis in turn; a failure is logged as "Stop &lt;axis&gt; failed: &lt;message&gt;".</remarks>
     public async Task<bool> StopAllAsync()
     {
-        // Deviation from Swift, which queues the second stop only when the first is answered: on a silent link other
-        // waiting requests then got between them, and the altitude motor ran on for seconds more.
+        // Both stops are queued at once, as in Swift: on a silent link other waiting requests could otherwise get
+        // between them, and the altitude motor would run on for seconds more.
         bool[] stopped = await Task.WhenAll(TryStopAsync(MountAxis.Azimuth), TryStopAsync(MountAxis.Altitude)).ConfigureAwait(false);
         return stopped.All(s => s);
 
