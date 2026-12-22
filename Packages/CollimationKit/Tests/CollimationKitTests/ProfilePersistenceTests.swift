@@ -70,4 +70,46 @@ struct ProfilePersistenceTests {
         ProfilePersistence.save(store, to: d)
         #expect(ProfilePersistence.load(from: d) == store)
     }
+
+    /// Saves two profiles, "A" and "B" (active), with A's or B's name damaged.
+    /// - Returns: The bytes saved.
+    static func saveDamaged(_ d: UserDefaults, profile index: Int) throws -> Data {
+        var store = ProfileStore(first: SetupProfile(name: "A"))
+        try store.create(name: "B")
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(store)) as? [String: Any])
+        var profiles = try #require(json["profiles"] as? [[String: Any]])
+        profiles[index]["name"] = nil
+        json["profiles"] = profiles
+        let data = try JSONSerialization.data(withJSONObject: json)
+        d.set(data, forKey: "setupProfiles")
+        return data
+    }
+
+    @Test(arguments: [(0, "B"), (1, "A")])
+    func oneDamagedProfileDoesNotCostTheOthers(damaged: Int, left: String) throws {
+        let d = Self.defaults()
+        let data = try Self.saveDamaged(d, profile: damaged)
+        var store = ProfilePersistence.load(from: d)
+        #expect(store.profiles.map(\.name) == [left])
+        #expect(store.activeID == store.profiles[0].id)
+        #expect(d.data(forKey: "setupProfiles.unreadable") == data, "The damaged data is kept")
+        store.active.name = "Changed"
+        #expect(store.profiles[0].name == "Changed")
+        #expect(ProfilePersistence.load(from: d).profiles.map(\.name) == [left])
+    }
+
+    @Test(arguments: ["{", "{\"profiles\":[],\"activeID\":\"6F9619FF-8B86-D011-B42D-00C04FC964FF\"}"])
+    func unreadableProfilesAreKeptAside(json: String) {
+        let d = Self.defaults()
+        d.set(Data(json.utf8), forKey: "setupProfiles")
+        #expect(ProfilePersistence.load(from: d).profiles.map(\.name) == ["My Telescope"])
+        #expect(d.data(forKey: "setupProfiles.unreadable") == Data(json.utf8))
+    }
+
+    @Test func aGoodStoreIsNotKeptAside() {
+        let d = Self.defaults()
+        ProfilePersistence.save(ProfileStore(first: SetupProfile(name: "A")), to: d)
+        _ = ProfilePersistence.load(from: d)
+        #expect(d.data(forKey: "setupProfiles.unreadable") == nil)
+    }
 }

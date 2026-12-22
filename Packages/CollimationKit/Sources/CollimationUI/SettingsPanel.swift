@@ -61,6 +61,28 @@ extension EnvironmentValues {
     @Entry public var changeRole: ChangeRoleAction?
     @Entry public var remoteHostOptions: RemoteHostOptions?
     @Entry public var imageOrientation: ImageOrientationOption?
+    /// Mac scope camera only: the UserDefaults key of the choice to load camera makers' software
+    /// installed on the Mac.
+    @Entry public var installedCameraSoftwareKey: String?
+}
+
+/// The choice to load ToupTek's or QHYCCD's software on the Mac.
+private struct InstalledCameraSoftwareSection: View {
+    @AppStorage private var isOn: Bool
+
+    /// - Parameter key: The UserDefaults key the choice is saved under.
+    init(key: String) { _isOn = AppStorage(wrappedValue: false, key) }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $isOn) {
+                Label("Use Installed Camera Software", systemImage: "externaldrive.badge.plus")
+            }
+        } footer: {
+            Text("Only for ToupTek and QHYCCD cameras: loads the maker's software from /usr/local/lib or /opt/homebrew/lib. It runs as part of Collimation Buddy, so turn this on only if you installed it yourself.")
+                .foregroundStyle(.secondaryText)
+        }
+    }
 }
 
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
@@ -83,6 +105,7 @@ struct SettingsPanel<S: ControlSurface>: View {
     @Environment(\.changeRole) private var changeRole
     @Environment(\.remoteHostOptions) private var remoteHost
     @Environment(\.imageOrientation) private var imageOrientation
+    @Environment(\.installedCameraSoftwareKey) private var installedCameraSoftwareKey
     @State private var confirmForget = false
     @State private var naming = false
     @State private var newProfileName = ""
@@ -302,6 +325,10 @@ struct SettingsPanel<S: ControlSurface>: View {
                      ? "Zoomed Star shows an enlarged view of the star in the corner of the image, on this device."
                      : "Rotate and flip the camera image to match what you see at the eyepiece (a star diagonal mirrors it). Applies here and on remotes; calibrations follow. Zoomed Star shows an enlarged view of the star in the corner of the image, on this device.")
                     .foregroundStyle(.secondaryText)
+            }
+
+            if let installedCameraSoftwareKey {
+                InstalledCameraSoftwareSection(key: installedCameraSoftwareKey)
             }
 
             Section {

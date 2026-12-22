@@ -14,8 +14,13 @@ struct ScopeCameraView: View {
     var body: some View {
         SessionView(surface: session)
             .overlay {
-                if let request = session.pairingRequests.first {
-                    PairingPINCard(request: request)
+                // All of them: showing only the first would let a stranger's request hide yours.
+                if !session.pairingRequests.isEmpty {
+                    ScrollView {
+                        ForEach(session.pairingRequests) { PairingPINCard(request: $0) }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.center)
                 }
             }
             .animation(.default, value: session.pairingRequests)
@@ -32,6 +37,9 @@ struct ScopeCameraView: View {
                 setAllowsBluetooth: { [session] in session.setAllowsBluetoothRemotes($0) },
                 bluetoothProblem: session.bluetoothProblem
             ))
+            #if os(macOS)
+            .environment(\.installedCameraSoftwareKey, InstalledLibrary.allowedKey)
+            #endif
             .keepsDisplayAwake()
             .onAppear { session.activate() }
             .onDisappear { session.deactivate() }

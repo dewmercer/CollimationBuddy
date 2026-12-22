@@ -99,8 +99,9 @@ struct ToupTekSDK: @unchecked Sendable {
     static let pending = Int32(bitPattern: 0x8000_000A)    // E_PENDING
 
     /// The number of ToupTek cameras plugged in, 0 when the SDK is not installed.
+    /// Doesn't load the SDK unless the user allows it.
     static var connectedCount: Int {
-        guard let sdk = shared else { return 0 }
+        guard InstalledLibrary.isAllowed, let sdk = shared else { return 0 }
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: maxCameras * deviceEntryBytes, alignment: 16)
         defer { buffer.deallocate() }
         buffer.initializeMemory(as: UInt8.self, repeating: 0, count: maxCameras * deviceEntryBytes)

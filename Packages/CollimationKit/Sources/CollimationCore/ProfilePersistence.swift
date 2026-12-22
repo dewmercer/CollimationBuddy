@@ -4,6 +4,8 @@ import Foundation
 /// the single setup that earlier versions saved.
 public enum ProfilePersistence {
     static let key = "setupProfiles"
+    /// Where saved profiles that could not be read completely are kept, so they are not lost.
+    static let unreadableKey = key + ".unreadable"
     public static let firstProfileName = "My Telescope"
 
     /// Keys earlier versions used for what is now in a profile.
@@ -17,12 +19,20 @@ public enum ProfilePersistence {
         static let all = [calibrations, rotation, flipHorizontal, flipVertical, cameraSettings, mountCalibration]
     }
 
+    /// Loads the saved profiles. When some are damaged, the others are kept, and what was saved is
+    /// copied to `setupProfiles.unreadable` first.
+    ///
     /// `defaultOrientation` is used when nothing was saved: the iPhone turns its landscape sensor
     /// upright, while a camera on the Mac needs no turn.
     public static func load(from defaults: UserDefaults,
                             defaultOrientation: ImageOrientation = ImageOrientation()) -> ProfileStore {
-        if let data = defaults.data(forKey: key), let store = try? JSONDecoder().decode(ProfileStore.self, from: data) {
-            return store
+        if let data = defaults.data(forKey: key) {
+            if let store = try? JSONDecoder().decode(ProfileStore.self, from: data) { return store }
+            defaults.set(data, forKey: unreadableKey)
+            if let store = ProfileStore.salvaged(from: data) {
+                save(store, to: defaults)
+                return store
+            }
         }
         let store = ProfileStore(first: migrated(from: defaults, defaultOrientation: defaultOrientation))
         save(store, to: defaults)

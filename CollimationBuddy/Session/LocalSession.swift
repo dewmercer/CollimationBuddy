@@ -67,7 +67,7 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     /// On the Mac, the next attempt to start a camera that was missing or unplugged.
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    /// On the Mac, `statusMessage` says why the camera isn't running; the first frame clears it.
+    /// `statusMessage` says why the camera isn't running; the first frame clears it.
     @ObservationIgnored private var statusIsCameraProblem = false
     /// The source's last stop; the next run waits for it, so stop and start reach the source in order.
     @ObservationIgnored private var stopTask: Task<Void, Never>?
@@ -141,6 +141,7 @@ final class LocalSession: ControlSurface {
         let mountCalibration = profile.mountCalibration
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
+        watchForInterruptions()
 
         lastSavedMountCalibration = mountCalibration
         coordinator = MountCoordinator(
@@ -204,7 +205,11 @@ final class LocalSession: ControlSurface {
         logger.endSession()
         setRecording(false)
         let coordinator = self.coordinator!
-        Task { await coordinator.disconnect() } // stops the motors
+        let time = BackgroundTime("Stop the mount") // iOS may suspend the app before the stop is sent
+        Task {
+            await coordinator.disconnect() // stops the motors
+            time.end()
+        }
         stop()
         stopRemoteHost()
     }
@@ -258,7 +263,9 @@ final class LocalSession: ControlSurface {
     /// any other error the message stays until the camera is started again by hand.
     private func cameraFailed(_ message: String, retry: Bool, generation gen: Int) {
         statusMessage = message
-        #if os(macOS)
+        #if os(iOS)
+        if !usesSimulatedStar { statusMessage = message + " To try again, switch to another app and back." }
+        #else
         guard !usesSimulatedStar else { return }
         statusIsCameraProblem = true
         // Don't leave a frozen frame and a stale rate under the message.
@@ -290,6 +297,9 @@ final class LocalSession: ControlSurface {
         runTask = nil
         retryTask?.cancel()
         retryTask = nil
+        pendingSettings = nil // the next start uses cameraSettings
+        let applying = applyTask
+        applyTask = nil
         statusIsCameraProblem = false // the next start clears the message
         latestImage = nil
         latestResult = nil
@@ -306,11 +316,15 @@ final class LocalSession: ControlSurface {
         let previousStop = stopTask
         stopTask = Task {
             await previousStop?.value
+            await applying?.value
             await source.stop()
         }
     }
 
     // MARK: Remote control
+
+    /// How the message starts when remotes can't connect; it goes away when they can again.
+    private static let remoteProblem = "Remote control unavailable"
 
     private func startRemoteHost() {
         guard remoteHost == nil else { return }
@@ -324,7 +338,7 @@ final class LocalSession: ControlSurface {
                 guard let self else { return }
                 switch event {
                 case .ready:
-                    break
+                    if self.statusMessage?.hasPrefix(Self.remoteProblem) == true { self.statusMessage = nil }
                 case .viewersChanged(let n):
                     self.remoteViewers = n
                 case .pairingRequested(let request):
@@ -342,7 +356,7 @@ final class LocalSession: ControlSurface {
                 case .command(let command):
                     self.perform(command)
                 case .failed(let message):
-                    self.statusMessage = "Remote control unavailable: \(message)"
+                    self.statusMessage = "\(Self.remoteProblem): \(message)"
                 }
                 self.publishState()
             }
@@ -414,25 +428,28 @@ final class LocalSession: ControlSurface {
         cameraSettings = s
         if opticsChanged { coordinator.refreshCalibrationState() }
         persistSettings()
+        guard runTask != nil else { return } // the next start uses them
         pendingSettings = s
         guard applyTask == nil else { return } // the running task picks up the newest value
         let source = self.source
+        let gen = generation // after a stop or a switch of source, the result belongs to the old source
         applyTask = Task { [weak self] in
-            while let next = self?.pendingSettings {
+            while gen == self?.generation, let next = self?.pendingSettings {
                 self?.pendingSettings = nil
                 do {
                     let (applied, caps) = try await source.apply(next)
-                    guard let self else { return }
+                    guard let self, gen == self.generation else { return }
                     self.cameraCapabilities = caps
                     if self.pendingSettings == nil {
                         self.cameraSettings = applied
                         self.persistSettings()
                     }
                 } catch {
-                    self?.statusMessage = error.localizedDescription
+                    guard let self, gen == self.generation else { return }
+                    self.statusMessage = error.localizedDescription
                 }
             }
-            self?.applyTask = nil
+            if gen == self?.generation { self?.applyTask = nil }
         }
     }
 
@@ -456,6 +473,7 @@ final class LocalSession: ControlSurface {
         cameraCapabilities = nil
         coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
+        watchForInterruptions()
         if wasRunning { start() }
     }
 
@@ -929,5 +947,32 @@ final class LocalSession: ControlSurface {
     private static func savedSimulatedSettings() -> CameraSettings {
         UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
+    }
+}
+
+// MARK: - Camera interruptions
+
+extension LocalSession {
+    /// Hears from an iPhone camera that the system takes away.
+    private func watchForInterruptions() {
+        #if os(iOS)
+        (source as? CameraService)?.onInterruption = { [weak self] message in
+            Task { @MainActor in self?.cameraInterrupted(message) }
+        }
+        #endif
+    }
+
+    /// Shows why the camera is not sending frames for now (another app uses it, say). The system
+    /// starts it again by itself, and the next frame clears the message.
+    private func cameraInterrupted(_ message: String) {
+        guard runTask != nil, !usesSimulatedStar else { return }
+        statusMessage = message
+        statusIsCameraProblem = true
+        // Don't leave a frozen frame and a stale rate under the message.
+        latestImage = nil
+        latestResult = nil
+        framesPerSecond = 0
+        lastFrameTime = nil
+        publishState()
     }
 }

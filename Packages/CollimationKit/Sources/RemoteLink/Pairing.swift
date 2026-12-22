@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// First-time pairing: the scope camera shows a PIN that the remote must enter. Once paired,
 /// the remote keeps a secret token and proves it holds it on every later connection, so the
@@ -28,6 +29,15 @@ public enum Pairing {
     /// Constant-time check of a proof.
     public static func verify(_ proof: Data, secret: Data, nonce: Data) -> Bool {
         HMAC<SHA256>.isValidAuthenticationCode(proof, authenticating: nonce, using: SymmetricKey(data: secret))
+    }
+
+    /// A name sent by another device, made fit to show: one line, without control or invisible
+    /// characters, and at most 40 characters long.
+    static func displayName(_ name: String) -> String {
+        let bad = CharacterSet.controlCharacters.union(.newlines).union(.illegalCharacters)
+        let clean = name.prefix(200).unicodeScalars.split { bad.contains($0) }.map { String($0) }
+            .joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return clean.isEmpty ? "Unknown device" : String(clean.prefix(40))
     }
 
     /// Accepts digits only, so "123 456" and "123-456" also work.
@@ -71,6 +81,44 @@ struct PairingLockout: Sendable {
     mutating func paired() { self = PairingLockout() }
 }
 
+/// Where a `PairingStore` keeps its tokens. They are secrets: whoever has one can connect.
+struct TokenVault: Sendable {
+    /// The saved tokens by peer ID, or nil when there are none or they can't be read.
+    let load: @Sendable () -> [String: Data]?
+    /// Replaces the saved tokens. Returns false when they could not be saved.
+    let save: @Sendable ([String: Data]) -> Bool
+
+    /// One Keychain item holding all the tokens. It stays on this device: it is in no backup that
+    /// another device could restore, and does not sync.
+    ///
+    /// The Keychain refuses an app without an application identifier (an unsigned build, or a Mac
+    /// build without a provisioning profile); saving then returns false.
+    /// - Parameter service: Tells this item from the app's others.
+    static func keychain(service: String) -> TokenVault {
+        let item: @Sendable () -> [CFString: Any] = {
+            [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: "tokens",
+             kSecUseDataProtectionKeychain: true]
+        }
+        return TokenVault(load: {
+            var query = item()
+            query[kSecReturnData] = true
+            var found: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+            return try? PropertyListDecoder().decode([String: Data].self, from: data)
+        }, save: { tokens in
+            if tokens.isEmpty {
+                let status = SecItemDelete(item() as CFDictionary)
+                return status == errSecSuccess || status == errSecItemNotFound
+            }
+            guard let data = try? PropertyListEncoder().encode(tokens) else { return false }
+            let values: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+            let status = SecItemUpdate(item() as CFDictionary, values as CFDictionary)
+            guard status == errSecItemNotFound else { return status == errSecSuccess }
+            return SecItemAdd(item().merging(values) { $1 } as CFDictionary, nil) == errSecSuccess
+        })
+    }
+}
+
 /// This device's pairing identity and the tokens it shares with its peers
 /// (paired remotes on the scope camera, paired scope cameras on a remote).
 public final class PairingStore: @unchecked Sendable {
@@ -79,25 +127,48 @@ public final class PairingStore: @unchecked Sendable {
 
     private let lock = NSLock()
     private let defaults: UserDefaults?
+    private let vault: TokenVault?
+    /// Where earlier versions kept the tokens. Still used while the vault can't be written; what is
+    /// here is then newer than the vault.
     private let tokensKey: String
     private var tokens: [String: Data]
 
-    /// Persists in `defaults` under keys starting with `key`.
-    public init(key: String, defaults: UserDefaults = .standard) {
+    /// Persists the ID in `defaults` under keys starting with `key`, and the tokens in `vault`.
+    init(key: String, defaults: UserDefaults, vault: TokenVault) {
         self.defaults = defaults
+        self.vault = vault
         tokensKey = key + ".tokens"
         let idKey = key + ".localID"
         if let id = defaults.string(forKey: idKey) {
             localID = id
+            if let unmoved = defaults.dictionary(forKey: tokensKey) as? [String: Data] {
+                tokens = unmoved
+                persist()
+            } else {
+                tokens = vault.load() ?? [:]
+            }
         } else {
+            // A new install. The Keychain outlives a deleted app, but its pairings shouldn't.
             localID = UUID().uuidString
             defaults.set(localID, forKey: idKey)
+            tokens = [:]
+            persist()
         }
-        tokens = defaults.dictionary(forKey: tokensKey) as? [String: Data] ?? [:]
+    }
+
+    /// Saves the tokens in the vault, or in UserDefaults when that fails.
+    private func persist() {
+        guard let vault else { return }
+        if vault.save(tokens) {
+            defaults?.removeObject(forKey: tokensKey)
+        } else {
+            defaults?.set(tokens, forKey: tokensKey)
+        }
     }
 
     private init(inMemoryWithID id: String) {
         defaults = nil
+        vault = nil
         tokensKey = ""
         localID = id
         tokens = [:]
@@ -109,9 +180,11 @@ public final class PairingStore: @unchecked Sendable {
     }
 
     /// Scope-camera side: the remotes it has paired with.
-    public static let pairedRemotes = PairingStore(key: "remoteLink.pairedRemotes")
+    public static let pairedRemotes = PairingStore(key: "remoteLink.pairedRemotes", defaults: .standard,
+                                                   vault: .keychain(service: "remoteLink.pairedRemotes"))
     /// Remote side: the scope cameras it has paired with.
-    public static let pairedHosts = PairingStore(key: "remoteLink.pairedHosts")
+    public static let pairedHosts = PairingStore(key: "remoteLink.pairedHosts", defaults: .standard,
+                                                 vault: .keychain(service: "remoteLink.pairedHosts"))
 
     public func token(for peerID: String) -> Data? {
         lock.withLock { tokens[peerID] }
@@ -120,7 +193,7 @@ public final class PairingStore: @unchecked Sendable {
     public func setToken(_ token: Data?, for peerID: String) {
         lock.withLock {
             tokens[peerID] = token
-            defaults?.set(tokens, forKey: tokensKey)
+            persist()
         }
     }
 
@@ -131,7 +204,7 @@ public final class PairingStore: @unchecked Sendable {
     public func removeAll() {
         lock.withLock {
             tokens.removeAll()
-            defaults?.set(tokens, forKey: tokensKey)
+            persist()
         }
     }
 }

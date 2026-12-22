@@ -58,7 +58,8 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     private var input: AVCaptureDeviceInput?
     private var controls: UVCCameraControl?
     private var capabilities: CameraCapabilities?
-    private var disconnectObserver: (any NSObjectProtocol)?
+    /// Told when the camera is unplugged or the session fails; empty while stopped.
+    private var observers: [any NSObjectProtocol] = []
 
     /// The first external (USB) video device, or nil when none is plugged in.
     static func firstExternalDevice() -> AVCaptureDevice? {
@@ -164,9 +165,15 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
             throw error
         }
         device = dev
-        disconnectObserver = NotificationCenter.default.addObserver(
-            forName: AVCaptureDevice.wasDisconnectedNotification, object: dev, queue: nil
-        ) { [weak self] _ in self?.cameraDisconnected() }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVCaptureDevice.wasDisconnectedNotification, object: dev, queue: nil) { [weak self] _ in
+                self?.cameraFailed(ZWOCameraError.unplugged)
+            },
+            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in
+                self?.cameraFailed(note.userInfo?[AVCaptureSessionErrorKey] as? AVError ?? VideoCaptureError.cannotAddInput)
+            }
+        ]
         session.startRunning()
 
         // After the session starts: starting the stream can reset the camera's settings.
@@ -194,8 +201,8 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
     }
 
     private func teardown() {
-        if let disconnectObserver { NotificationCenter.default.removeObserver(disconnectObserver) }
-        disconnectObserver = nil
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
         if session.isRunning { session.stopRunning() }
         if let input {
             session.beginConfiguration()
@@ -208,10 +215,13 @@ final class VideoCaptureSource: NSObject, FrameSource, CameraErrorReporting,
         capabilities = nil
     }
 
-    /// The camera went away: end the stream with `unplugged`, so the session retries.
-    private func cameraDisconnected() {
+    /// The camera went away or stopped by itself: ends the stream with `error`. The session retries
+    /// after `unplugged` and shows anything else.
+    /// - Parameter error: Why. When there are several, the first is kept: unplugging can also fail
+    ///   the session.
+    private func cameraFailed(_ error: any Error) {
         state.withLock { s in
-            s.error = ZWOCameraError.unplugged
+            if s.error == nil || (error as? ZWOCameraError)?.isCameraMissing == true { s.error = error }
             s.continuation?.finish()
             s.continuation = nil
         }

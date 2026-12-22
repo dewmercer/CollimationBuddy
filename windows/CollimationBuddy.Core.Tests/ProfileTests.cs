@@ -379,6 +379,39 @@ public class ProfileTests
         Assert.ThrowsAny<Exception>(() => JsonSerializer.Deserialize<ProfileStore>(node.ToJsonString(), SwiftJson.Options));
     }
 
+    /// <summary>One damaged profile does not cost the others; what was saved is kept aside.</summary>
+    /// <param name="damaged">Which of the profiles A and B (active) is damaged.</param>
+    /// <param name="left">The name of the other.</param>
+    [Theory]
+    [InlineData(0, "B")]
+    [InlineData(1, "A")]
+    public void Load_OneDamagedProfile_KeepsTheOthers(int damaged, string left)
+    {
+        var store = new ProfileStore(new SetupProfile("A"));
+        store.Create("B");
+        var node = JsonNode.Parse(JsonSerializer.Serialize(store, SwiftJson.Options))!;
+        node["profiles"]![damaged]!["name"] = null;
+        var bytes = Encoding.UTF8.GetBytes(node.ToJsonString());
+        var kv = new MemoryKeyValueStore();
+        kv.Set("setupProfiles", bytes);
+        var loaded = ProfilePersistence.Load(kv);
+        Assert.Equal(left, Assert.Single(loaded.Profiles).Name);
+        Assert.Equal(loaded.Profiles[0].Id, loaded.ActiveID);
+        Assert.Equal(bytes, kv.Get("setupProfiles.unreadable"));
+        Assert.Equal(loaded, ProfilePersistence.Load(kv));
+    }
+
+    /// <summary>When the active id matches no profile, the first is active and can be changed.</summary>
+    [Fact]
+    public void Json_UnknownActiveId_MakesTheFirstActive()
+    {
+        var node = JsonNode.Parse(JsonSerializer.Serialize(new ProfileStore(new SetupProfile("A")), SwiftJson.Options))!;
+        node["activeID"] = Guid.NewGuid().ToString();
+        var store = JsonSerializer.Deserialize<ProfileStore>(node.ToJsonString(), SwiftJson.Options)!;
+        store.Active = store.Active with { Name = "Changed" };
+        Assert.Equal("Changed", store.Profiles[0].Name);
+    }
+
     /// <summary>Corrupt bytes are kept under the backup key before the default replaces them.</summary>
     [Fact]
     public void Load_CorruptBytes_AreBackedUp()

@@ -4,13 +4,33 @@ import Foundation
 /// picture per entry, in one folder. Used from the main actor only.
 public final class HistoryStore: @unchecked Sendable {
     private let directory: URL
-    private var all: [SessionLogEntry]
+    private var all: [SessionLogEntry] = []
+    /// False while history.json exists but can't be read: writing would replace what it holds.
+    private var canWrite = true
 
+    /// Opens the history in `directory`, creating the folder when it is missing. Damaged entries
+    /// are left out, and the file they are in is copied to `history.json.unreadable-…` first.
     public init(directory: URL) {
         self.directory = directory
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        all = (try? Data(contentsOf: directory.appendingPathComponent("history.json")))
-            .flatMap { try? JSONDecoder().decode([SessionLogEntry].self, from: $0) } ?? []
+        let files = FileManager.default
+        try? files.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("history.json")
+        guard files.fileExists(atPath: file.path) else { return }
+        guard let data = try? Data(contentsOf: file) else {
+            canWrite = false
+            return
+        }
+        /// Never fails to decode, so that the entries after a damaged one are read too.
+        struct Item: Decodable {
+            let entry: SessionLogEntry?
+            init(from decoder: any Decoder) { entry = try? SessionLogEntry(from: decoder) }
+        }
+        let items = try? JSONDecoder().decode([Item].self, from: data)
+        all = items?.compactMap(\.entry) ?? []
+        guard items == nil || all.count < items!.count else { return }
+        let copy = directory.appendingPathComponent("history.json.unreadable-\(UUID().uuidString.prefix(8))")
+        canWrite = (try? data.write(to: copy)) != nil
+        if canWrite { write() } // so that the next start doesn't copy it again
     }
 
     /// Application Support/History.
@@ -70,7 +90,7 @@ public final class HistoryStore: @unchecked Sendable {
     }
 
     private func write() {
-        if let data = try? JSONEncoder().encode(all) {
+        if canWrite, let data = try? JSONEncoder().encode(all) {
             try? data.write(to: directory.appendingPathComponent("history.json"), options: .atomic)
         }
     }

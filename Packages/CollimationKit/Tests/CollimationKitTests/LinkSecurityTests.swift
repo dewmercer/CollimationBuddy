@@ -180,7 +180,7 @@ struct EncryptedLinkTests {
     /// Pairs a remote over a tapped link; returns both ends once connected.
     static func connect(_ pair: TappedLink.Pair, hostStore: PairingStore = .inMemory(), remoteStore: PairingStore = .inMemory())
         async -> (RemoteHost, RemoteClient, AsyncStream<RemoteClient.Event>.Iterator)? {
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: hostStore)
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: hostStore)
         var hostEvents = host.events.makeAsyncIterator()
         let client = RemoteClient(deviceName: "iPad", pairing: remoteStore) { pair.make($0) }
         var events = client.events.makeAsyncIterator()
@@ -276,7 +276,7 @@ struct EncryptedLinkTests {
         // A token that does not match: the proof fails, so the scope camera asks for a PIN.
         remoteStore.setToken(Data(token.reversed()), for: realHost.localID)
         let pair = TappedLink.Pair()
-        let host2 = RemoteHost(deviceName: "Scope", advertise: false, pairing: realHost)
+        let host2 = RemoteHost.patient(deviceName: "Scope", pairing: realHost)
         let client2 = RemoteClient(deviceName: "iPad", pairing: remoteStore) { pair.make($0) }
         var events = client2.events.makeAsyncIterator()
         client2.start()

@@ -52,7 +52,7 @@ struct LinkAttackTests {
     @Test func pinGuessesBeyondTheLimitAreNotCheckedEvenInOneRead() async throws {
         let pair = TappedLink.Pair()
         let attacker = RawPeer(pair)
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         var hostEvents = host.events.makeAsyncIterator()
         host.attach { pair.make($0) }
         var inbox = attacker.messages.makeAsyncIterator()
@@ -119,14 +119,14 @@ struct LinkAttackTests {
     }
 
     @Test func wrongPINsOnOneConnectionStopPairingOnTheNext() async throws {
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         #expect(try await Self.guess(host, wrongPINs: 3) == 4)
         #expect(try await Self.guess(host, wrongPINs: 3) == 0, "A new connection must not bring new guesses")
         host.stop()
     }
 
     @Test func wrongPINsSpreadOverConnectionsAreCountedTogether() async throws {
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory())
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory())
         for _ in 0..<3 { _ = try await Self.guess(host, wrongPINs: 1) }
         #expect(try await Self.guess(host, wrongPINs: 1) == 0)
         host.stop()
@@ -148,7 +148,7 @@ struct LinkAttackTests {
 
     @Test func aPINIsOfferedAgainOnceThePauseIsOver() async throws {
         let time = Mutex(0.0)
-        let host = RemoteHost(deviceName: "Scope", advertise: false, pairing: .inMemory(), uptime: { time.withLock { $0 } })
+        let host = RemoteHost.patient(deviceName: "Scope", pairing: .inMemory(), uptime: { time.withLock { $0 } })
         _ = try await Self.guess(host, wrongPINs: 3)
         #expect(try await Self.guess(host, wrongPINs: 0) == 0)
         time.withLock { $0 = 31 }
