@@ -482,13 +482,16 @@ actor StarField {
         let rig = Rig()
         let c = rig.coordinator
         c.tuning.reconnectFor = 30
-        await c.connect(rig.mount, simulated: true, stopTracking: false)
+        let mount = GatedGotoMount(rig.mount)
+        await c.connect(mount, simulated: true, stopTracking: false)
         await rig.mount.failNextConnects(1000)
         await rig.mount.simulateConnectionLoss()
         try await rig.wait("giving up") {
             if case .failed = c.state.connection { return true }
             return false
         }
+        // The last attempt may have left a connection open, which would keep other apps out.
+        try await rig.wait("closing the last attempt") { mount.disconnects == mount.connects }
         // The user can connect again afterwards.
         await rig.mount.failNextConnects(0)
         await c.connect(rig.mount, simulated: true, stopTracking: false)
@@ -739,6 +742,8 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     private var axes: [MountAxis] = []
     private var holds = 0
     private var sent: [String] = []
+    private var opened = 0
+    private var closed = 0
 
     init(_ inner: SimulatedMount) { self.inner = inner }
 
@@ -748,6 +753,10 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     var gotoAxes: [MountAxis] { lock.withLock { axes } }
     /// "move", "stop" and "stopAll", in the order they were sent.
     var commands: [String] { lock.withLock { sent } }
+    /// Calls of `connect()`, also those that failed.
+    var connects: Int { lock.withLock { opened } }
+    /// Calls of `disconnect()`.
+    var disconnects: Int { lock.withLock { closed } }
 
     /// Lets the held goto go ahead.
     func release() {
@@ -777,8 +786,14 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
 
     var log: AsyncStream<MountLogEntry> { inner.log }
     var connectionLost: AsyncStream<String> { inner.connectionLost }
-    func connect() async throws -> String { try await inner.connect() }
-    func disconnect() async { await inner.disconnect() }
+    func connect() async throws -> String {
+        lock.withLock { opened += 1 }
+        return try await inner.connect()
+    }
+    func disconnect() async {
+        lock.withLock { closed += 1 }
+        await inner.disconnect()
+    }
     func move(_ axis: MountAxis, _ direction: MoveDirection, rate: Int) async throws {
         lock.withLock { sent.append("move") }
         try await inner.move(axis, direction, rate: rate)
