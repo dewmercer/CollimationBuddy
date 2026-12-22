@@ -21,18 +21,29 @@ enum CameraError: LocalizedError {
 ///
 /// Threading: all session and device state lives on `sessionQueue`; frames arrive on
 /// `videoQueue`; the frame continuation is guarded by a mutex.
-final class CameraService: NSObject, FrameSource, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+final class CameraService: NSObject, FrameSource, CameraErrorReporting, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let session = AVCaptureSession()
     private let output = AVCaptureVideoDataOutput()
     private let sessionQueue = DispatchQueue(label: "CameraService.session")
     private let videoQueue = DispatchQueue(label: "CameraService.video", qos: .userInitiated)
     private let continuation = Mutex<AsyncStream<CapturedFrame>.Continuation?>(nil)
     private let downscale = 2
+    private let error = Mutex<(any Error)?>(nil)
+    /// Told why the system took the camera away for now. Set before `start`; called on any thread.
+    var onInterruption: (@Sendable (String) -> Void)?
+    /// A second failure within this many seconds of restarting the camera ends the stream.
+    private static let restartInterval: TimeInterval = 5
 
     // sessionQueue only
     private var device: AVCaptureDevice?
     private var input: AVCaptureDeviceInput?
     private var lens: CameraLens?
+    private var observers: [any NSObjectProtocol] = []
+    private var lastRestart = -TimeInterval.infinity
+
+    var lastError: (any Error)? { error.withLock { $0 } }
+
+    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 
     // MARK: FrameSource
 
@@ -43,7 +54,9 @@ final class CameraService: NSObject, FrameSource, AVCaptureVideoDataOutputSample
             old?.finish()
             old = cont
         }
+        error.withLock { $0 = nil }
         let (applied, caps) = try await onSessionQueue {
+            self.observeSession()
             let r = try self.configure(settings)
             if !self.session.isRunning { self.session.startRunning() }
             return r
@@ -61,6 +74,55 @@ final class CameraService: NSObject, FrameSource, AVCaptureVideoDataOutputSample
             c = nil
         }
         _ = try? await onSessionQueue { self.session.stopRunning() }
+    }
+
+    // MARK: Failures
+
+    /// Listens for the session failing or being interrupted, from the first start on.
+    private func observeSession() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in
+                let error = note.userInfo?[AVCaptureSessionErrorKey] as? AVError
+                guard let self else { return }
+                self.sessionQueue.async { self.sessionFailed(error) }
+            },
+            center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] note in
+                let reason = (note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int)
+                    .flatMap(AVCaptureSession.InterruptionReason.init)
+                if let message = Self.message(for: reason) { self?.onInterruption?(message) }
+            }
+        ]
+    }
+
+    /// The session stopped by itself (sessionQueue): starts it again, or ends the stream when that
+    /// was tried a moment ago.
+    private func sessionFailed(_ failure: AVError?) {
+        guard continuation.withLock({ $0 != nil }) else { return } // stopped in the meantime
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastRestart > Self.restartInterval {
+            lastRestart = now
+            if !session.isRunning { session.startRunning() }
+            if session.isRunning { return }
+        }
+        error.withLock { $0 = failure ?? CameraError.cannotAddInput }
+        continuation.withLock { c in
+            c?.finish()
+            c = nil
+        }
+    }
+
+    /// What to tell the user about an interruption; nil when the app went to the background, where
+    /// the camera is off anyway.
+    private static func message(for reason: AVCaptureSession.InterruptionReason?) -> String? {
+        switch reason {
+        case .videoDeviceNotAvailableInBackground: nil
+        case .videoDeviceInUseByAnotherClient: "Another app is using the camera. It comes back when that app is done."
+        case .videoDeviceNotAvailableWithMultipleForegroundApps: "The camera is off while another app shares the screen."
+        case .videoDeviceNotAvailableDueToSystemPressure: "The camera is off because the iPhone is too hot. Let it cool down."
+        default: "The camera was interrupted."
+        }
     }
 
     // MARK: Frames

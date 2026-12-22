@@ -67,7 +67,7 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     /// On the Mac, the next attempt to start a camera that was missing or unplugged.
     @ObservationIgnored private var retryTask: Task<Void, Never>?
-    /// On the Mac, `statusMessage` says why the camera isn't running; the first frame clears it.
+    /// `statusMessage` says why the camera isn't running; the first frame clears it.
     @ObservationIgnored private var statusIsCameraProblem = false
     /// The source's last stop; the next run waits for it, so stop and start reach the source in order.
     @ObservationIgnored private var stopTask: Task<Void, Never>?
@@ -141,6 +141,7 @@ final class LocalSession: ControlSurface {
         let mountCalibration = profile.mountCalibration
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
+        watchForInterruptions()
 
         lastSavedMountCalibration = mountCalibration
         coordinator = MountCoordinator(
@@ -262,7 +263,9 @@ final class LocalSession: ControlSurface {
     /// any other error the message stays until the camera is started again by hand.
     private func cameraFailed(_ message: String, retry: Bool, generation gen: Int) {
         statusMessage = message
-        #if os(macOS)
+        #if os(iOS)
+        if !usesSimulatedStar { statusMessage = message + " To try again, switch to another app and back." }
+        #else
         guard !usesSimulatedStar else { return }
         statusIsCameraProblem = true
         // Don't leave a frozen frame and a stale rate under the message.
@@ -470,6 +473,7 @@ final class LocalSession: ControlSurface {
         if wasRunning { start() }
     }
 
+        watchForInterruptions()
     // MARK: Guidance
 
     func startScrewCalibration() {
@@ -940,5 +944,32 @@ final class LocalSession: ControlSurface {
     private static func savedSimulatedSettings() -> CameraSettings {
         UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
+    }
+}
+
+// MARK: - Camera interruptions
+
+extension LocalSession {
+    /// Hears from an iPhone camera that the system takes away.
+    private func watchForInterruptions() {
+        #if os(iOS)
+        (source as? CameraService)?.onInterruption = { [weak self] message in
+            Task { @MainActor in self?.cameraInterrupted(message) }
+        }
+        #endif
+    }
+
+    /// Shows why the camera is not sending frames for now (another app uses it, say). The system
+    /// starts it again by itself, and the next frame clears the message.
+    private func cameraInterrupted(_ message: String) {
+        guard runTask != nil, !usesSimulatedStar else { return }
+        statusMessage = message
+        statusIsCameraProblem = true
+        // Don't leave a frozen frame and a stale rate under the message.
+        latestImage = nil
+        latestResult = nil
+        framesPerSecond = 0
+        lastFrameTime = nil
+        publishState()
     }
 }
