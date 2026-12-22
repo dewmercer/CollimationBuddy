@@ -46,6 +46,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CollimationBuddy.ViewModels\CollimationBuddy.ViewModels.csproj" />
+    <ProjectReference Include="..\CollimationBuddy.Cameras\CollimationBuddy.Cameras.csproj" />
   </ItemGroup>
 
 </Project>

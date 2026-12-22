@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Reflection;
+using CollimationBuddy.Cameras;
 using CollimationBuddy.Core;
 using CollimationBuddy.ViewModels;
 
@@ -32,8 +33,7 @@ internal static class AppServices
             HistoryDirectory = Path.Combine(Program.DataFolder, "History"),
             RecordingsDirectory = RecordingsFolder,
             AppVersion = Version,
-            CreateCamera = () => new NoCamera(),
-            SimulatedByDefault = true, // until there is a camera to choose
+            CreateCamera = () => new ZwoFrameSource(new AsiDriver()),
             Feedback = new SoundFeedback(),
             Jpeg = new JpegEncoder(),
             Location = new WindowsLocation(),
