@@ -81,8 +81,12 @@ extension LocalSession {
         guard mount.connection.isConnected else { return tell("Connect to the mount first.") }
         guard let location = starGuide.location else { return tell("The star positions need this iPhone's location.") }
         let coordinator = self.coordinator!
+        let epoch = syncEpoch
         Task {
-            guard let axes = await coordinator.axisPositions(), let az = axes[.azimuth], let alt = axes[.altitude] else {
+            let axes = await coordinator.axisPositions()
+            // The syncs were forgotten (connection lost or reset) while reading: this reading is stale.
+            guard epoch == syncEpoch else { return }
+            guard let axes, let az = axes[.azimuth], let alt = axes[.altitude] else {
                 return tell("Could not read the mount's position. Try again.")
             }
             guard let sky = StarFinder.position(of: name, at: Date(), from: location) else { return }
@@ -119,6 +123,7 @@ extension LocalSession {
     }
 
     func forgetStarSyncs() {
+        syncEpoch += 1
         pointing.clear()
         showSyncs()
     }
