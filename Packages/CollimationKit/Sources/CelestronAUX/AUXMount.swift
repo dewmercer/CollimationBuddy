@@ -145,9 +145,14 @@ public actor AUXMount: MountController {
     }
 
     public func stopAll() async {
-        for axis in MountAxis.allCases {
-            do { try await stop(axis) } catch { note(.error, "Stop \(axis.shortName) failed: \(error.localizedDescription)") }
-        }
+        // Both stops are queued at once so no other request can get between them.
+        async let az: Void = stopLoggingFailure(.azimuth)
+        async let alt: Void = stopLoggingFailure(.altitude)
+        _ = await (az, alt)
+    }
+
+    private func stopLoggingFailure(_ axis: MountAxis) async {
+        do { try await stop(axis) } catch { note(.error, "Stop \(axis.shortName) failed: \(error.localizedDescription)") }
     }
 
     public func stopTracking() async throws {

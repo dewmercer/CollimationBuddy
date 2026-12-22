@@ -46,6 +46,8 @@ final class LocalSession: ControlSurface {
     /// Stars to collimate on; see LocalSession+Stars.swift.
     var starGuide = StarGuideState()
     @ObservationIgnored var pointing = PointingModel()
+    /// Raised each time the star syncs are forgotten, so a sync still being read from the mount can tell it is stale.
+    @ObservationIgnored var syncEpoch = 0
     @ObservationIgnored var locator: Locator?
     @ObservationIgnored var starTask: Task<Void, Never>?
     /// Frames are turned and mirrored by this before analysis and display (saved; 90° suits an
@@ -809,7 +811,16 @@ final class LocalSession: ControlSurface {
 
     private func mountChanged() {
         let wasMoving = mount.activity != .idle
+        let wasConnected = mount.connection.isConnected
         mount = coordinator.state
+        if wasConnected, !mount.connection.isConnected {
+            // The mount may come back switched off and on again, with its axis positions reset.
+            let hadSyncs = !pointing.syncs.isEmpty
+            forgetStarSyncs()
+            if hadSyncs {
+                starGuide.message = "The connection to the mount was lost, so sync on a star again before slewing."
+            }
+        }
         mountLog = coordinator.log
         if wasMoving, mount.activity == .idle {
             estimator.reset() // measure only frames taken after the move
