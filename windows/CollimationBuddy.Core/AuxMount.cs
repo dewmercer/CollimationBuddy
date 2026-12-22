@@ -704,14 +704,14 @@ public sealed class AuxMount : IMountController, IAsyncDisposable
                     continue;
                 }
                 Note(MountLogEntry.LineKind.Received, packet.Summary);
+                if (packet.Destination != (byte)AuxDevice.App) continue; // an answer to the hand control
                 if (staleReply is { } stale && packet.Source == stale.From && packet.Command == stale.Command)
                 {
                     staleReply = null; // the late reply to a request that already timed out
                     droppedStaleThisRequest = true;
                     continue;
                 }
-                if (pending is { } p && packet.Source == p.From && packet.Command == p.Command
-                    && packet.Destination == (byte)AuxDevice.App)
+                if (pending is { } p && packet.Source == p.From && packet.Command == p.Command)
                 {
                     pending = null;
                     p.Reply.TrySetResult(packet);

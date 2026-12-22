@@ -263,13 +263,13 @@ public actor AUXMount: MountController {
                 continue
             }
             note(.received, packet.summary)
+            guard packet.destination == AUXDevice.app.rawValue else { continue } // an answer to the hand control
             if let stale = staleReply, packet.source == stale.from, packet.command == stale.command {
                 staleReply = nil // the late reply to a request that already timed out
                 droppedStaleThisRequest = true
                 continue
             }
-            if let p = pending, packet.source == p.from, packet.command == p.command,
-               packet.destination == AUXDevice.app.rawValue {
+            if let p = pending, packet.source == p.from, packet.command == p.command {
                 pending = nil
                 p.continuation.resume(returning: packet)
             }
