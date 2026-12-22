@@ -32,12 +32,17 @@ public sealed class AsiDriver : IZwoDriver
     /// <summary>Waits without a frame, one after the other.</summary>
     private int timeouts;
 
+    /// <summary>Whether a ZWO camera is plugged in.</summary>
+    /// <returns>True when ZWO's library finds one.</returns>
+    /// <exception cref="ZwoException">When the library is missing or damaged.</exception>
+    public static bool HasCamera() => Guarded(() => AsiNative.ASIGetNumOfConnectedCameras() > 0);
+
     /// <inheritdoc/>
     public ZwoCameraInfo Open() => Guarded(() =>
     {
         Close();
         if (AsiNative.ASIGetNumOfConnectedCameras() <= 0)
-            throw new CameraMissingException("No camera found. Plug in a ZWO camera, or turn on Simulated Star in Settings.");
+            throw new CameraMissingException(PcCameraSource.NoCamera);
         Check(AsiNative.ASIGetCameraProperty(out AsiNative.CameraInfo found, 0));
         int id = found.CameraId;
         Check(AsiNative.ASIOpenCamera(id));
