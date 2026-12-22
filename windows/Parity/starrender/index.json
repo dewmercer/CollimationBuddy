@@ -12,6 +12,8 @@
   "defocused-soft-offcenter",
   "defocused-partial-left",
   "defocused-far-left",
+  "defocused-past-right",
+  "defocused-past-bottom",
   "defocused-bottom-right",
   "defocused-blank",
   "defocused-half-levels",

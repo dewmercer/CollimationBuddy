@@ -55,11 +55,10 @@ public enum StarRenderer {
         let gradDir = s.shadowOffset.length > 0 ? s.shadowOffset / s.shadowOffset.length : Point2.zero
         // Only pixels near the star need the full model; elsewhere it is background + noise.
         let reach = s.outerRadius + 12 * s.edgeWidth + 2
-        let bx = max(0, Int(s.center.x - reach))...max(0, min(s.width - 1, Int(s.center.x + reach) + 1))
-        let by = max(0, Int(s.center.y - reach))...max(0, min(s.height - 1, Int(s.center.y + reach) + 1))
+        let bx = bounds(s.center.x, reach: reach, size: s.width), by = bounds(s.center.y, reach: reach, size: s.height)
         for y in 0..<s.height {
             for x in 0..<s.width {
-                guard by.contains(y), bx.contains(x), s.brightness > 0 else {
+                guard let bx, let by, by.contains(y), bx.contains(x), s.brightness > 0 else {
                     px[y * s.width + x] = clamp8(s.background + s.noise * rng.nextGaussian())
                     continue
                 }
@@ -75,6 +74,19 @@ public enum StarRenderer {
             }
         }
         return LumaImage(width: s.width, height: s.height, pixels: px)
+    }
+
+    /// The pixels along one axis that the star can reach.
+    /// - Parameters:
+    ///   - center: The star's position along the axis, pixels; any value.
+    ///   - reach: How far it extends, pixels.
+    ///   - size: The image size along the axis; positive.
+    /// - Returns: The pixels, or nil when the star is wholly past the far edge or nowhere (not finite).
+    private static func bounds(_ center: Double, reach: Double, size: Int) -> ClosedRange<Int>? {
+        guard center.isFinite, reach.isFinite, center - reach < Double(size) else { return nil }
+        let first = Int(max(0, center - reach))
+        let last = Int((center + reach).clamped(to: -1...Double(size))) + 1
+        return first...max(0, min(size - 1, last))
     }
 
     public static func render(_ s: NearFocus) -> LumaImage {

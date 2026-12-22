@@ -1,7 +1,7 @@
 // windows/CollimationBuddy.Core.Tests/StarRendererTests.cs
 // Purpose:
 //   Tests for SplitMix64 and StarRenderer: the Swift generator sequences and rendered frames in
-//   Parity/starrender, the settings defaults and value semantics, and inputs Swift would trap on.
+//   Parity/starrender, the settings defaults and value semantics, and stars outside the frame.
 //   Also holds ImageParity, the image comparison every render-parity test uses.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -272,11 +272,10 @@ public class StarRendererTests
     }
 
     /// <summary>
-    /// Stars Swift cannot render (it traps converting a non-finite or huge bound to Int, or building a range whose
-    /// lower bound is past its upper one for a star beyond the right or bottom edge) render as background and noise here.
+    /// A star beyond the right or bottom edge, or with a non-finite or huge position or size, leaves only background and noise.
     /// </summary>
     [Fact]
-    public void Render_StarsSwiftTrapsOn_GiveBackground()
+    public void Render_StarsOutsideTheFrame_GiveBackground()
     {
         var blank = new StarRenderer.Defocused { Width = 40, Height = 30, Brightness = 0 };
         var expected = StarRenderer.Render(blank).Pixels;

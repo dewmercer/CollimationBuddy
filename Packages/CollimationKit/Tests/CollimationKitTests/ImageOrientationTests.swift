@@ -140,3 +140,15 @@ struct SimulatedStarSettingsTests {
         #expect(try await Self.firstFrame(s).quality.contains(.noStar))
     }
 }
+
+struct StarOffFrameTests {
+    /// The simulated mount can move the star any distance past any edge.
+    @Test(arguments: [Point2(2000, 240), Point2(320, 2000), Point2(-2000, 240), Point2(320, -2000), Point2(1e300, -1e300)])
+    func aStarOutsideTheFrameLeavesOnlyBackground(center: Point2) {
+        var s = StarRenderer.Defocused()
+        s.center = center
+        var empty = s
+        empty.brightness = 0
+        #expect(StarRenderer.render(s) == StarRenderer.render(empty))
+    }
+}
