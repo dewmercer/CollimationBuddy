@@ -5,6 +5,7 @@
 // SPDX-License-Identifier: MIT
 
 using CollimationBuddy.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CollimationBuddy.ViewModels.Panels;
@@ -26,9 +27,27 @@ public enum GuidancePanel
 }
 
 /// <summary>One screw to turn.</summary>
-/// <param name="Instruction">The turn.</param>
-public sealed record ScrewStep(ScrewInstruction Instruction)
+public sealed class ScrewStep : ObservableObject
 {
+    /// <summary>Backs <see cref="Instruction"/>.</summary>
+    private ScrewInstruction instruction;
+
+    /// <summary>Creates a step.</summary>
+    /// <param name="instruction">The turn.</param>
+    internal ScrewStep(ScrewInstruction instruction) => this.instruction = instruction;
+
+    /// <summary>The turn. A new reading changes it while the row stays.</summary>
+    public ScrewInstruction Instruction
+    {
+        get => instruction;
+        internal set
+        {
+            if (value == instruction) return;
+            instruction = value;
+            OnPropertyChanged(string.Empty);
+        }
+    }
+
     /// <summary>"Screw A".</summary>
     public string Title => $"Screw {Instruction.Screw.Label()}";
 
@@ -112,8 +131,17 @@ public sealed class GuidanceViewModel : PanelViewModel
     public bool HasFailed => Phase?.Kind == CalibrationPhaseKind.Failed;
 
     /// <summary>The screws to turn, the largest turn first.</summary>
-    public IReadOnlyList<ScrewStep> Steps => Keep(ref steps,
-        Panel == GuidancePanel.Instructions ? Guidance.Instructions.Select(i => new ScrewStep(i)) : Array.Empty<ScrewStep>());
+    public IReadOnlyList<ScrewStep> Steps
+    {
+        get
+        {
+            IReadOnlyList<ScrewInstruction> now = Panel == GuidancePanel.Instructions ? Guidance.Instructions : Array.Empty<ScrewInstruction>();
+            if (steps.Select(s => s.Instruction.Screw).SequenceEqual(now.Select(i => i.Screw)))
+                for (int i = 0; i < now.Count; i++) steps[i].Instruction = now[i];
+            else steps = now.Select(i => new ScrewStep(i)).ToArray();
+            return steps;
+        }
+    }
 
     /// <summary>True when the app can turn the screws itself (the simulated star).</summary>
     public bool CanApply => Session.UsesSimulatedStar;

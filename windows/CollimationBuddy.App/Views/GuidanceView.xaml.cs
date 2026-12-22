@@ -48,7 +48,9 @@ public sealed partial class GuidanceView : UserControl
     private void OnStepLoaded(object sender, RoutedEventArgs e)
     {
         var diagram = (ScrewDiagram)sender;
-        if (diagram.DataContext is ScrewStep step) diagram.ShowTurn(step.Instruction.Screw, step.Instruction.Tighten);
+        if (diagram.DataContext is not ScrewStep step) return;
+        diagram.ShowTurn(step.Instruction.Screw, step.Instruction.Tighten);
+        step.PropertyChanged += (_, _) => diagram.ShowTurn(step.Instruction.Screw, step.Instruction.Tighten); // both live as long as the row
     }
 
     /// <summary>A step's Apply button is on screen; it is for the simulated star only.</summary>

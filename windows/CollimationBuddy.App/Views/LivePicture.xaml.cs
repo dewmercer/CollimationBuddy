@@ -58,8 +58,8 @@ public sealed partial class LivePicture : UserControl
         session = shownSession;
         session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(ScopeSession.LatestImage) or nameof(ScopeSession.LatestResult) or nameof(ScopeSession.Estimate)
-                or nameof(ScopeSession.Tolerance)) DrawSoon();
+            if (e.PropertyName is nameof(ScopeSession.LatestImage) or nameof(ScopeSession.LatestResult) or nameof(ScopeSession.StatusMessage)
+                or nameof(ScopeSession.Estimate) or nameof(ScopeSession.Tolerance)) DrawSoon();
         };
         NightTheme.Changed += DrawSoon;
         DrawSoon();
@@ -88,7 +88,7 @@ public sealed partial class LivePicture : UserControl
     private void Draw()
     {
         LumaImage? image = session?.LatestImage;
-        Starting.Visibility = Show.If(image is null);
+        Starting.Visibility = Show.If(image is null && session?.StatusMessage is null); // a camera that failed is not starting
         Screen.Visibility = Show.If(image is not null);
         ShowPixels(image);
         PictureLayout? before = PictureLayout;

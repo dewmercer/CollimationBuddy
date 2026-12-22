@@ -11,7 +11,19 @@ Collimation Buddy is an iOS app that aids in the collimation of SCT telescopes. 
 
 ### Windows (in progress)
 
-A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures. The camera session and its panels (`CollimationBuddy.ViewModels`) are ported as tested view models, without voice commands and spoken guidance; there is no app to run yet.
+A Windows port, where the PC acts as the scope camera, lives in `windows/`. The analysis core and the Celestron AUX mount control (`CollimationBuddy.Core`) are ported from Swift and tested against parity fixtures. The camera session and its panels (`CollimationBuddy.ViewModels`) are ported as tested view models, without voice commands and spoken guidance. The app itself (`CollimationBuddy.App`) is written in WinUI 3.
+
+**No camera works on Windows yet.** The app runs on its simulated star and mount, so you can try everything else. It can also connect to a SkyPortal WiFi module, but that has not been tried with a real one.
+
+To get it, open the newest successful `windows` run under **Actions** on GitHub (you need to be signed in), download the `CollimationBuddy-win-x64` artifact and unzip it into a folder of its own. Then start `CollimationBuddy.exe`. It needs 64-bit Windows 10 (version 1809) or later and nothing else installed; it has only been run on Windows 11. The app is not signed, so Windows may warn you the first time: choose **More info**, then **Run anyway**.
+
+To build it yourself, install the .NET SDK (8 or later) and run:
+
+```
+dotnet build windows/CollimationBuddy.App -p:Platform=x64
+```
+
+The app keeps its settings and history in `%LOCALAPPDATA%\CollimationBuddy` and saves recordings in `Documents\Collimation Buddy`. Start it with `--data-folder PATH` to keep everything in another folder, for example while testing.
 
 ## Supported cameras
 

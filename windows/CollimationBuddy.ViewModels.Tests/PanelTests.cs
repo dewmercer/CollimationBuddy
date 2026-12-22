@@ -258,6 +258,18 @@ public class PanelTests
         Assert.False(vm.ApplyCommand.CanExecute(vm.Steps[0])); // only the simulated star has screws the app can turn
         Assert.False(vm.CanApply);
 
+        // A new reading changes the amounts, not the rows, so a button in a row keeps the focus and a click is not lost.
+        ScrewStep row = vm.Steps[0];
+        IReadOnlyList<ScrewStep> rows = vm.Steps;
+        var changed = new List<string?>();
+        row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        await f.Feed(s, 6, new Point2(9, 0));
+        Assert.NotEqual(first, s.Guidance.Instructions[0]);
+        Assert.Same(rows, vm.Steps);
+        Assert.Same(row, vm.Steps[0]);
+        Assert.Equal(s.Guidance.Instructions[0], row.Instruction);
+        Assert.Contains(string.Empty, changed);
+
         await f.Feed(s, 60);
         Assert.Equal(GuidancePanel.Collimated, vm.Panel);
         Assert.Equal("Collimated", vm.Title);
