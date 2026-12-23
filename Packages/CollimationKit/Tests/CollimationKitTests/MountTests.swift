@@ -521,11 +521,15 @@ actor StarField {
         try await rig.wait("tracking off at connect") { trackingOff() == 1 }
         await c.setTracking(enabled: true)
         await rig.mount.simulateConnectionLoss()
-        try await rig.wait("the first reconnect") { reconnects() == 1 && c.state.connection.isConnected }
+        // "Reconnected after" is logged before the reconnect decides about tracking; the message comes last.
+        // Switching to day mode in between would rightly turn tracking off once more.
+        try await rig.wait("the first reconnect") { reconnects() == 1 && c.state.message == "Reconnected to the mount." }
         // Back to day mode: tracking goes off now and again after the next reconnect.
         await c.setTracking(enabled: false)
         await rig.mount.simulateConnectionLoss()
-        try await rig.wait("the second reconnect") { reconnects() == 2 && trackingOff() >= 3 }
+        try await rig.wait("the second reconnect") {
+            reconnects() == 2 && trackingOff() >= 3 && c.state.message == "Reconnected to the mount."
+        }
         try await Task.sleep(for: .milliseconds(50)) // let any stray mount log lines arrive
         #expect(trackingOff() == 3, "at connect, on switching to day and after the second reconnect only")
         await c.disconnect()

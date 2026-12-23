@@ -498,10 +498,12 @@ struct ZWOFrameSourceTests {
 
     /// The error says that the camera was unplugged.
     @Test func lastErrorKeepsUnplugged() async throws {
-        let driver = FakeZWODriver(throwOnRead: 2, readError: .unplugged)
+        // The reads wait until the first check is done; otherwise the camera could fail before it.
+        let driver = FakeZWODriver(throwOnRead: 2, readError: .unplugged, gated: true)
         let source = ZWOFrameSource(driver: driver)
         let start = try await source.start(settings: CameraSettings())
         #expect(source.lastError == nil)
+        driver.releaseGate()
         for await _ in start.frames {}
         let error = try #require(source.lastError as? ZWOCameraError)
         #expect(error == .unplugged)
