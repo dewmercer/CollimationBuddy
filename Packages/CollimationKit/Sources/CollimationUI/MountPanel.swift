@@ -341,8 +341,8 @@ struct JogButton<S: ControlSurface>: View {
     var size: CGFloat = 56
     /// Drawn over the camera image: darker backing so it reads against the star field.
     var onImage = false
-    /// Gesture state, because the system can cancel a press (the form starts scrolling, a sheet or
-    /// alert appears): then `onEnded` never runs, but this still goes back to false.
+    /// Gesture state, because the system can cancel a press (a swipe to the app switcher that starts on
+    /// the arrow, say): then `onEnded` never runs, but this still goes back to false.
     @GestureState private var held = false
 
     var body: some View {
