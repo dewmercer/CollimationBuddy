@@ -1,9 +1,9 @@
 # .github/workflows/lint.yml
 #
 # Purpose:
-#   Static checks. Shell: a syntax check and ShellCheck on every shell script and git hook,
-#   run on Linux where runners are free and start at once. Swift: SwiftLint with the rules in
-#   .swiftlint.yml; errors fail the job, warnings are listed in the log only.
+#   Static checks. Shell: a syntax check and ShellCheck on every shell script and git hook.
+#   Swift: SwiftLint with the rules in .swiftlint.yml; errors fail the job, warnings are listed
+#   in the log only. Both run on Linux, where runners start at once; macOS runners are scarce.
 #
 # Copyright (c) 2026 David Mercer
 # SPDX-License-Identifier: MIT
@@ -18,6 +18,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # SwiftLint's own Linux image, with the digest of that version. Change both together.
+  SWIFTLINT_IMAGE: "ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057"
 
 concurrency:
   group: lint-${{ github.ref }}
@@ -43,14 +47,15 @@ jobs:
 
   swiftlint:
     name: SwiftLint
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install SwiftLint
-        # Already on most macOS runner images; installed when missing.
-        run: command -v swiftlint >/dev/null || brew install swiftlint
       - name: Lint
-        run: swiftlint lint --reporter github-actions-logging
+        # The repository is mounted read-only at its own path, so the annotations name the right files.
+        run: |
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -w "$GITHUB_WORKSPACE" \
+            --entrypoint swiftlint "$SWIFTLINT_IMAGE" lint --no-cache --reporter github-actions-logging

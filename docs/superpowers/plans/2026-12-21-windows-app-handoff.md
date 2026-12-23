@@ -90,7 +90,7 @@ What 4a leaves for 4b:
 - `MountCoordinator`: no bounded wait on a hung `StopAll` of a third-party controller; a late jog stop can leave "not connected" in `State.Message`.
 - Core from plan 2: `ProfilePersistence.Load` cannot tell an unsaved default from a loaded store; `ScrewInstruction`, `CameraCapabilities` and `MountLogEntry` accept missing keys; `SyntheticFrameSource` has no dispose; the PNG decoder can allocate about 128 MB from a small header; `AtomicFile` does not fsync; history and profile file I/O is synchronous and must stay off the UI thread.
 - Exporter `main.swift` is over SwiftLint's 800-line warning; new exporter code goes in new files.
-- A known flaky Swift test, `aReconnectFollowsTheCurrentObservingMode` in `MountTests.swift`, is unrelated and unfixed.
+- The random failures of the Swift test `aReconnectFollowsTheCurrentObservingMode` are fixed: it now waits for the reconnect to finish, like the C# port.
 
 ## Lessons that bind every task
 - JSON null in a required reference field must be rejected (throwing init accessors); `[JsonRequired]` does not enforce nullability on .NET 8.
