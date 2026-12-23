@@ -1,7 +1,8 @@
 // CollimationBuddyUITests/MountFlowUITests.swift
 //
 // Purpose:
-//   Tests connecting, calibrating, recentering and a cancelled arrow press with the simulated mount.
+//   Tests connecting, calibrating and recentering with the simulated mount, and arrow presses that
+//   are cancelled or at the edge of the screen.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
@@ -72,41 +73,12 @@ final class MountFlowUITests: XCTestCase {
     @MainActor
     func testCancelledArrowPressStopsTheMount() throws {
         let onPad = UIDevice.current.userInterfaceIdiom == .pad
-        // On an iPad the sheet ends above the screen's bottom edge, but the sidebar in landscape reaches it.
-        if onPad { XCUIDevice.shared.orientation = .landscapeLeft }
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES",
-                               // Large text makes the form long enough to scroll an arrow to the bottom edge.
-                               "-UIPreferredContentSizeCategoryName",
-                               onPad ? "UICTContentSizeCategoryXXXL" : "UICTContentSizeCategoryAccessibilityM"]
-        app.launch()
-
-        let mountButton = onPad ? app.segmentedControls["Sidebar Panel"].buttons["Mount"] : app.buttons["Mount"]
-        XCTAssertTrue(mountButton.waitForExistence(timeout: 30))
-        mountButton.tap()
-        let connect = app.buttons["Connect"]
-        XCTAssertTrue(connect.waitForExistence(timeout: 10))
-        connect.tap()
-        XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10), "Should connect")
-        if !onPad {
-            app.navigationBars["Scope Connection"].swipeUp() // expand the iPhone sheet
-            sleep(1)
-        }
-
-        // Scroll until the arrow touches the bottom edge of the screen, where the system's swipe starts.
-        let form = app.collectionViews.firstMatch
-        // The panel's pad. The sidebar is short: with the lowest arrow at the edge, "Moving…" would be out of view.
-        let arrow = form.buttons[onPad ? "Move star right" : "Move star down"]
+        // Large text makes the form long enough to scroll an arrow to the bottom edge.
+        let app = launchConnected(textSize: onPad ? "XXXL" : "AccessibilityM")
+        // The sidebar is short: with the lowest arrow at the edge, "Moving…" would be out of view.
+        let arrow = app.collectionViews.firstMatch.buttons[onPad ? "Move star right" : "Move star down"]
+        scrollToBottomEdge(arrow, in: app)
         let bottom = app.frame.maxY
-        for _ in 0..<10 {
-            // Rows off screen don't exist: then go on in small steps.
-            let below = arrow.exists ? arrow.frame.midY - (bottom - 14) : 80
-            if abs(below) < 8 { break }
-            let margin = form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5))
-            margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: -(below + (below > 0 ? 10 : -10)))),
-                         withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        XCTAssertTrue(arrow.exists && abs(arrow.frame.midY - (bottom - 14)) < 12, "The arrow should be at the bottom edge")
 
         // The system's picture of the app, which gets smaller in the app switcher.
         let screenWidth = app.frame.width
@@ -135,6 +107,84 @@ final class MountFlowUITests: XCTestCase {
         XCTAssertTrue(arrow.waitForExistence(timeout: 5), "The arrows should still be on screen")
         XCTAssertTrue(moving.waitForNonExistence(timeout: 3), "The scope should stop")
         snapshot(app, "2-stopped")
+    }
+
+    /// Holding an arrow at the bottom edge of the screen moves the scope and the app keeps responding.
+    /// The app froze when what the panel shows during a move pushed the held arrow off screen.
+    @MainActor
+    func testArrowAtTheScreenEdgeKeepsTheAppResponding() throws {
+        let onPad = UIDevice.current.userInterfaceIdiom == .pad
+        // The upper arrow, so that little of the pad is on screen, and text large enough to scroll it to the edge.
+        let app = launchConnected(textSize: onPad ? "XXXL" : "AccessibilityXL")
+        let arrow = app.collectionViews.firstMatch.buttons["Move star up"]
+        scrollToBottomEdge(arrow, in: app)
+
+        // XCTest waits up to a minute for an app that doesn't respond, and longer in each query after that.
+        let start = Date()
+        arrow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 3)
+        let elapsed = Date().timeIntervalSince(start)
+        if elapsed > 20 { app.terminate() } // or the rest of the test would wait for it too
+        XCTAssertLessThan(elapsed, 20, "The app should keep responding while an arrow is held")
+
+        XCTAssertTrue(arrow.waitForExistence(timeout: 5), "The arrow should still be on screen")
+        XCTAssertTrue(app.staticTexts["Moving…"].waitForNonExistence(timeout: 5), "The scope should stop")
+        snapshot(app, "1-released")
+
+        // The log shows that the arrow did move the scope.
+        let log = app.buttons.matching(NSPredicate(format: "label ENDSWITH ' messages'")).firstMatch
+        reveal(log, in: app)
+        log.tap()
+        let move = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' rate '")).firstMatch
+        reveal(move, in: app)
+        snapshot(app, "2-log")
+    }
+
+    /// Launches the app and connects the simulated mount, with the mount panel as large as it gets: the
+    /// expanded sheet on an iPhone; on an iPad the sidebar in landscape, because its sheet ends above the
+    /// bottom edge of the screen.
+    /// - Parameter textSize: The end of the text size's `UIContentSizeCategory` name, such as "XXXL".
+    /// - Returns: The running app.
+    @MainActor
+    private func launchConnected(textSize: String) -> XCUIApplication {
+        let onPad = UIDevice.current.userInterfaceIdiom == .pad
+        if onPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + textSize]
+        app.launch()
+
+        let mountButton = onPad ? app.segmentedControls["Sidebar Panel"].buttons["Mount"] : app.buttons["Mount"]
+        XCTAssertTrue(mountButton.waitForExistence(timeout: 30))
+        mountButton.tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        connect.tap()
+        XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10), "Should connect")
+        if !onPad {
+            app.navigationBars["Scope Connection"].swipeUp() // expand the iPhone sheet
+            sleep(1)
+        }
+        return app
+    }
+
+    /// Scrolls the mount panel until an arrow touches the bottom edge of the screen.
+    /// - Parameters:
+    ///   - arrow: The arrow, on the panel's pad.
+    ///   - app: The running app.
+    @MainActor
+    private func scrollToBottomEdge(_ arrow: XCUIElement, in app: XCUIApplication) {
+        let middle = app.frame.maxY - 14 // where the arrow's middle should be: half of it is 28 points
+        // Drag along the form's left margin: clear of the jog pad and the toggles.
+        let margin = app.collectionViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5))
+        for _ in 0..<10 {
+            // Rows off screen don't exist: then go on in small steps.
+            let below = arrow.exists ? arrow.frame.midY - middle : 80
+            if abs(below) < 8 { break }
+            let drag = -(below + (below > 0 ? 10 : -10)) // a drag scrolls about 10 points less than it moves
+            margin.press(forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: drag)),
+                         withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(arrow.exists && abs(arrow.frame.midY - middle) < 12, "The arrow should be at the bottom edge")
     }
 
     /// Scrolls the mount sheet until the element is on screen.

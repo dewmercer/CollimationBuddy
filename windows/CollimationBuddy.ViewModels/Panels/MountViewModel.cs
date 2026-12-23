@@ -72,6 +72,12 @@ public sealed class MountViewModel : PanelViewModel
     /// <summary>True while anything moves the mount.</summary>
     public bool IsMoving => Mount.Activity.Kind != MountActivityKind.Idle;
 
+    /// <summary>True while an arrow moves the mount. Shown beside the arrows' title, so that they stay in place.</summary>
+    public bool IsJogging => Mount.Activity.Kind == MountActivityKind.Jogging;
+
+    /// <summary>True while the app itself moves the mount: calibrating, recentering, searching or slewing.</summary>
+    public bool IsAutomating => IsMoving && !IsJogging;
+
     /// <summary>What the mount is doing; empty when idle.</summary>
     public string Activity => TextOf(Mount.Activity);
 

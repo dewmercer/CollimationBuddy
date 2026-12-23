@@ -48,7 +48,13 @@ struct MountPanel<S: ControlSurface>: View {
                         LabeledContent("Speed", value: "\(mount.jogRate)")
                     }
                 } header: {
-                    Text("Move")
+                    HStack {
+                        Text("Move")
+                        Spacer()
+                        // Beside the title, where it takes no room of its own.
+                        if mount.activity == .jogging { Text(activityText) }
+                    }
+                    .lineLimit(1)
                 } footer: {
                     Text(mount.isCalibrated
                          ? "Hold an arrow to move the star that way on screen."
@@ -164,7 +170,9 @@ struct MountPanel<S: ControlSurface>: View {
             Label(message, systemImage: "info.circle")
                 .font(.callout)
         }
-        if mount.activity != .idle {
+        // Not for a jog: a row that came and went with the press would move the arrows. An arrow pushed off
+        // screen ends the jog, which would take the row away and bring the arrow back, without end.
+        if mount.activity != .idle, mount.activity != .jogging {
             HStack {
                 Text(activityText)
                 Spacer()
