@@ -33,11 +33,14 @@ env:
   # SHA-256 of that version's xcodegen.zip, as GitHub shows it on the release page. Change both together.
   XCODEGEN_SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
 
+# GitHub has few macOS runners, and a job that gets none within a while is cancelled without having run.
+# So the checks share two jobs instead of having one each. A step with "!cancelled()" runs even when an
+# earlier check failed, so one run still reports every problem.
 jobs:
   package-tests:
-    name: Package tests
+    name: Package tests and parity fixtures
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,46 +50,13 @@ jobs:
       - name: Run swift test
         working-directory: Packages/CollimationKit
         run: swift test
-
-  project-in-sync:
-    name: Xcode project matches project.yml
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install XcodeGen
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
-            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
-          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - name: Regenerate and compare
-        run: |
-          xcodegen generate
-          if ! git diff --exit-code -- CollimationBuddy.xcodeproj; then
-            echo "::error::CollimationBuddy.xcodeproj is out of date. Run 'xcodegen generate' and commit the result."
-            exit 1
-          fi
-
-  parity-fixtures-current:
-    name: Parity fixtures are current
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Select the newest Xcode
-        run: .github/scripts/select-xcode.sh
       # Regenerates every fixture with the exporter and fails on any difference under windows/Parity.
       # The exporter also deletes fixture files it no longer produces, so a removed case shows as a deletion.
       # PNG fixtures are written by Apple's ImageIO, whose bytes can differ between macOS images: the
       # exporter keeps a committed PNG when the new one decodes to the same pixels, so only a change in
       # pixels (never in encoder bytes) fails this job.
-      - name: Regenerate and compare
+      - name: Check the parity fixtures are current
+        if: ${{ !cancelled() }}
         run: |
           swift run --package-path windows/Parity/Export ParityExport export windows/Parity
           if ! git diff --exit-code -- windows/Parity || [ -n "$(git status --porcelain windows/Parity)" ]; then
@@ -94,32 +64,48 @@ jobs:
             exit 1
           fi
 
-  build:
-    name: Build ${{ matrix.name }}
+  apps:
+    name: Xcode project and app builds
     runs-on: macos-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: iOS
-            scheme: CollimationBuddy
-            destination: generic/platform=iOS Simulator
-          - name: macOS
-            scheme: CollimationBuddyMac
-            destination: platform=macOS
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Select the newest Xcode
         run: .github/scripts/select-xcode.sh
-      - name: Build
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Check the Xcode project matches project.yml
+        run: |
+          xcodegen generate
+          if ! git diff --exit-code -- CollimationBuddy.xcodeproj; then
+            echo "::error::CollimationBuddy.xcodeproj is out of date. Run 'xcodegen generate' and commit the result."
+            git checkout -- CollimationBuddy.xcodeproj # the builds below use the committed project
+            exit 1
+          fi
+      - name: Build iOS
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild build \
             -project CollimationBuddy.xcodeproj \
-            -scheme "${{ matrix.scheme }}" \
-            -destination "${{ matrix.destination }}" \
+            -scheme CollimationBuddy \
+            -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO \
-            | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+            | tee "$RUNNER_TEMP/build-iOS.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-iOS.log"
+      - name: Build macOS
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild build \
+            -project CollimationBuddy.xcodeproj \
+            -scheme CollimationBuddyMac \
+            -destination "platform=macOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/build-macOS.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-macOS.log"
