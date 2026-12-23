@@ -29,7 +29,7 @@
                     <Button x:Name="DisconnectButton" Grid.Column="2" Content="{x:Bind Mount.DisconnectTitle, Mode=OneWay}" Command="{x:Bind Mount.DisconnectCommand}" />
                 </Grid>
                 <TextBlock local:Show.Text="{x:Bind Mount.Message, Mode=OneWay}" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
-                <Grid Visibility="{x:Bind Mount.IsMoving, Mode=OneWay}">
+                <Grid Visibility="{x:Bind Mount.IsAutomating, Mode=OneWay}">
                     <TextBlock Text="{x:Bind Mount.Activity, Mode=OneWay}" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,80,0" />
                     <Button Content="Stop" HorizontalAlignment="Right" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Mount.StopCommand}" />
                 </Grid>
@@ -42,7 +42,10 @@
             <TextBlock Text="{x:Bind panels:MountViewModel.StarsText}" Style="{StaticResource SectionNote}" />
 
             <StackPanel Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind Mount.IsConnected, Mode=OneWay}">
-                <TextBlock Text="Move" Style="{StaticResource SectionTitle}" />
+                <Grid>
+                    <TextBlock Text="Move" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{x:Bind Mount.Activity, Mode=OneWay}" Visibility="{x:Bind Mount.IsJogging, Mode=OneWay}" Style="{StaticResource SecondaryText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
                 <StackPanel Style="{StaticResource Card}">
                     <local:JogPad x:Name="Pad" />
                     <local:Stepper x:Name="Speed" Label="Speed" />

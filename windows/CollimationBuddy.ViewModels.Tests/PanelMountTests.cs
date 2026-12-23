@@ -73,6 +73,13 @@ public class PanelMountTests
         Assert.True(vm.RecenterCommand.CanExecute(null));
         Assert.Equal("Recalibrate Mount", vm.CalibrateTitle);
         Assert.Equal("Hold an arrow to move the star that way on screen.", vm.MoveHint);
+        s.Jog(JogDirection.Left);
+        await WaitFor(() => vm.IsJogging);
+        Assert.Equal("Moving…", vm.Activity);
+        Assert.False(vm.IsAutomating);
+        s.StopMount();
+        await WaitFor(() => !vm.IsMoving);
+        Assert.False(vm.IsJogging);
         vm.KeepCentered = true;
         await WaitFor(() => s.Mount.KeepCentered);
         vm.AutoRecenter = false;
@@ -83,6 +90,7 @@ public class PanelMountTests
         _ = s.Coordinator.Slew(new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = 0.5 }, "Vega");
         await WaitFor(() => vm.Activity == "Going to Vega…");
         Assert.True(vm.IsMoving);
+        Assert.True(vm.IsAutomating);
         Assert.False(vm.RecenterCommand.CanExecute(null));
         Assert.False(vm.CalibrateCommand.CanExecute(null));
         Assert.False(vm.ClearCalibrationCommand.CanExecute(null));
