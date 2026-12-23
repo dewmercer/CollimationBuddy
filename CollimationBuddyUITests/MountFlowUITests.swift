@@ -55,6 +55,8 @@ final class MountFlowUITests: XCTestCase {
         app.buttons["Done"].tap()
         let up = app.buttons["Move star up"]
         XCTAssertTrue(up.waitForExistence(timeout: 5), "Arrows should be overlaid on the image")
+        // Calibrating ends by recentering, and until that is done the button says "Stop recentering".
+        XCTAssertTrue(app.buttons["Recenter star"].waitForExistence(timeout: 60), "The recentering should finish")
         up.press(forDuration: 3)
         sleep(1)
         snapshot(app, "3-off-center")
