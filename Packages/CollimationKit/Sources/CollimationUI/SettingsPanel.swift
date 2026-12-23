@@ -123,6 +123,46 @@ private struct InstalledCameraSoftwareSection: View {
     }
 }
 
+/// The buttons that calibrate the screws and clear their calibration. A view of its own because the guidance
+/// changes with every camera frame once the screws are calibrated: when that redrew the whole form, a tap in
+/// the profile menu could be lost.
+private struct ScrewCalibrationRows<S: ControlSurface>: View {
+    let surface: S
+    /// Closes the settings.
+    let close: () -> Void
+
+    var body: some View {
+        Button {
+            close()
+            surface.startScrewCalibration()
+        } label: {
+            Label(surface.guidance.isCalibrated ? "Recalibrate Screws" : "Calibrate Screws", systemImage: "scope")
+        }
+        if surface.guidance.isCalibrated {
+            Button(role: .destructive) {
+                surface.clearScrewCalibration()
+            } label: {
+                Label("Clear Screw Calibration", systemImage: "trash")
+            }
+        }
+    }
+}
+
+/// The switch that records frames, and how many are saved. A view of its own for the same reason as
+/// `ScrewCalibrationRows`: the count goes up with the frames.
+private struct RecordingRows<S: ControlSurface>: View {
+    let surface: S
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { surface.recordedFrames != nil }, set: { surface.setRecording($0) })) {
+            Label("Record Frames", systemImage: "record.circle")
+        }
+        if let n = surface.recordedFrames {
+            LabeledContent("Saved", value: "\(n) of \(FrameRecorder.maxFrames) frames")
+        }
+    }
+}
+
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
 struct SettingsPanel<S: ControlSurface>: View {
     let surface: S
@@ -248,19 +288,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                Button {
-                    close()
-                    surface.startScrewCalibration()
-                } label: {
-                    Label(surface.guidance.isCalibrated ? "Recalibrate Screws" : "Calibrate Screws", systemImage: "scope")
-                }
-                if surface.guidance.isCalibrated {
-                    Button(role: .destructive) {
-                        surface.clearScrewCalibration()
-                    } label: {
-                        Label("Clear Screw Calibration", systemImage: "trash")
-                    }
-                }
+                ScrewCalibrationRows(surface: surface, close: close)
                 Toggle(isOn: Binding(get: { surface.soundCues }, set: { surface.setSoundCues($0) })) {
                     Label("Sound When Collimated", systemImage: "speaker.wave.2")
                 }
@@ -292,12 +320,7 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
 
             Section {
-                Toggle(isOn: Binding(get: { surface.recordedFrames != nil }, set: { surface.setRecording($0) })) {
-                    Label("Record Frames", systemImage: "record.circle")
-                }
-                if let n = surface.recordedFrames {
-                    LabeledContent("Saved", value: "\(n) of \(FrameRecorder.maxFrames) frames")
-                }
+                RecordingRows(surface: surface)
             } header: {
                 Text("Recording")
             } footer: {

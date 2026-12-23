@@ -29,10 +29,6 @@ public struct SessionView<S: ControlSurface>: View {
     #endif
     @State private var layoutWidth: CGFloat = 0
     @State private var sidebarTab: SessionSidebarTab = .mount
-    @AppStorage("showStarInset") private var showStarInset = true
-    /// Global edges of the panels over the image, to keep the jog arrows clear of them.
-    @State private var topPanelsBottom: CGFloat = 0
-    @State private var bottomPanelsTop: CGFloat = .infinity
 
     /// Wide enough for the image beside a sidebar of controls (iPad in landscape, a wide Mac window).
     static var sidebarThreshold: CGFloat { 900 }
@@ -165,10 +161,48 @@ public struct SessionView<S: ControlSurface>: View {
         }
     }
 
-    /// The live image with its overlays. Without the sidebar it also carries the guidance and controls.
+    /// The live image with its overlays.
     /// - Parameter withSidebar: Whether the sidebar is shown.
     /// - Returns: The view.
     private func imageArea(withSidebar: Bool) -> some View {
+        SessionImageArea(surface: surface, connectedTo: connectedTo, onDisconnect: onDisconnect, withSidebar: withSidebar,
+                         showControls: $showControls, showMount: $showMount, showSettings: $showSettings)
+    }
+
+    /// The direction of an arrow key.
+    /// - Parameter key: The key.
+    /// - Returns: The direction, or nil for any other key.
+    private static func jogDirection(_ key: KeyEquivalent) -> JogDirection? {
+        switch key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default: nil
+        }
+    }
+}
+
+/// The live image with its overlays. Without the sidebar it also carries the guidance and controls.
+/// A view of its own because it redraws with every camera frame: when `SessionView` did, each frame also
+/// updated the open sheet, and a tap in one of its menus was often lost.
+private struct SessionImageArea<S: ControlSurface>: View {
+    let surface: S
+    /// Remote only: the scope camera's name.
+    let connectedTo: String?
+    /// Remote only: ends the connection to the scope camera.
+    let onDisconnect: (() -> Void)?
+    /// Whether the sidebar is shown.
+    let withSidebar: Bool
+    @Binding var showControls: Bool
+    @Binding var showMount: Bool
+    @Binding var showSettings: Bool
+    @AppStorage("showStarInset") private var showStarInset = true
+    /// Global edges of the panels over the image, to keep the jog arrows clear of them.
+    @State private var topPanelsBottom: CGFloat = 0
+    @State private var bottomPanelsTop: CGFloat = .infinity
+
+    var body: some View {
         ZStack {
             LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
                          tolerance: surface.tolerance)
@@ -292,19 +326,6 @@ public struct SessionView<S: ControlSurface>: View {
     private var mountButtonTint: Color {
         if surface.observingMode == .night { return .white }
         return surface.mount.connection.isConnected ? .green : .accentColor
-    }
-
-    /// The direction of an arrow key.
-    /// - Parameter key: The key.
-    /// - Returns: The direction, or nil for any other key.
-    private static func jogDirection(_ key: KeyEquivalent) -> JogDirection? {
-        switch key {
-        case .upArrow: .up
-        case .downArrow: .down
-        case .leftArrow: .left
-        case .rightArrow: .right
-        default: nil
-        }
     }
 
     /// Remote only: who we are connected to, and a way out.
