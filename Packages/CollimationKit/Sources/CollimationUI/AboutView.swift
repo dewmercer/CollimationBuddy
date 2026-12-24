@@ -27,7 +27,7 @@ struct AboutView: View {
 
             Section {
                 ForEach(AboutContent.links) { link in
-                    Link(destination: link.url) { Label(link.title, systemImage: link.systemImage) }
+                    Link(destination: link.url) { Label(link.title, systemImage: link.systemImage).linkColor() }
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
@@ -65,10 +65,10 @@ private struct AboutCreditRow: View {
             Text(credit.name).font(.headline)
             Text(credit.use).font(.subheadline)
             Text(credit.notice).font(.caption).foregroundStyle(.secondaryText)
-            Link("Website", destination: credit.website)
+            Link(destination: credit.website) { Text("Website").linkColor() }
                 .accessibilityLabel("\(credit.name) website")
             if let license = credit.license, let url = credit.licenseURL {
-                Link(license, destination: url)
+                Link(destination: url) { Text(license).linkColor() }
                     .accessibilityLabel("\(credit.name) license: \(license)")
             }
         }
@@ -77,6 +77,28 @@ private struct AboutCreditRow: View {
         // Without this, a tap anywhere in the row of a list opens all its links.
         .buttonStyle(.borderless)
         .padding(.vertical, 2)
+    }
+}
+
+/// Colors a link's label like the other controls. The Mac shows links in blue or gray whatever the tint
+/// is, and the red of night mode turns blue almost black.
+private struct LinkColor: ViewModifier {
+    /// Whether the screen is red.
+    @Environment(\.isNightMode) private var night
+
+    /// Adds the color.
+    /// - Parameter content: The link's label.
+    /// - Returns: The view.
+    func body(content: Content) -> some View {
+        content.foregroundStyle(night ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+    }
+}
+
+extension View {
+    /// Colors a link's label so that it is readable in both modes.
+    /// - Returns: The view.
+    fileprivate func linkColor() -> some View {
+        modifier(LinkColor())
     }
 }
 
