@@ -773,7 +773,8 @@ public sealed partial class MountCoordinator
     }
 
     /// <summary>
-    /// The PC goes to sleep (Windows only; there is no Swift twin): stops whatever moves the mount and turns Keep
+    /// The PC goes to sleep (Swift's twin is <c>prepareForSleep</c>, which can hold up the Mac's sleep and so also
+    /// blocks new movements until it wakes): stops whatever moves the mount and turns Keep
     /// Centered off. A mount that isn't moving is left alone, because the hand control may be slewing it. Call it on the
     /// scheduler's thread: the stop has been handed to the controller when it returns, and that thread may then wait for
     /// the result.
