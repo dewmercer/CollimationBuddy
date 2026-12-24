@@ -75,8 +75,7 @@ final class MountFlowUITests: XCTestCase {
     @MainActor
     func testCancelledArrowPressStopsTheMount() throws {
         let onPad = UIDevice.current.userInterfaceIdiom == .pad
-        // Large text makes the form long enough to scroll an arrow to the bottom edge.
-        let app = launchConnected(textSize: onPad ? "XXXL" : "AccessibilityM")
+        let app = launchConnected()
         // The sidebar is short: with the lowest arrow at the edge, "Moving…" would be out of view.
         let arrow = app.collectionViews.firstMatch.buttons[onPad ? "Move star right" : "Move star down"]
         scrollToBottomEdge(arrow, in: app)
@@ -118,9 +117,8 @@ final class MountFlowUITests: XCTestCase {
     /// The app froze when what the panel shows during a move pushed the held arrow off screen.
     @MainActor
     func testArrowAtTheScreenEdgeKeepsTheAppResponding() throws {
-        let onPad = UIDevice.current.userInterfaceIdiom == .pad
-        // The upper arrow, so that little of the pad is on screen, and text large enough to scroll it to the edge.
-        let app = launchConnected(textSize: onPad ? "XXXL" : "AccessibilityXL")
+        let app = launchConnected()
+        // The upper arrow, so that little of the pad is on screen.
         let arrow = app.collectionViews.firstMatch.buttons["Move star up"]
         scrollToBottomEdge(arrow, in: app)
 
@@ -146,16 +144,16 @@ final class MountFlowUITests: XCTestCase {
 
     /// Launches the app and connects the simulated mount, with the mount panel as large as it gets: the
     /// expanded sheet on an iPhone; on an iPad the sidebar in landscape, because its sheet ends above the
-    /// bottom edge of the screen.
-    /// - Parameter textSize: The end of the text size's `UIContentSizeCategory` name, such as "XXXL".
+    /// bottom edge of the screen. The text is large, because with smaller text the arrows are above the bottom
+    /// edge even when the form is at its top, and can't be scrolled down to it.
     /// - Returns: The running app.
     @MainActor
-    private func launchConnected(textSize: String) -> XCUIApplication {
+    private func launchConnected() -> XCUIApplication {
         let onPad = UIDevice.current.userInterfaceIdiom == .pad
         if onPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES",
-                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + textSize]
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"]
         app.launch()
 
         let mountButton = onPad ? app.segmentedControls["Sidebar Panel"].buttons["Mount"] : app.buttons["Mount"]
@@ -208,7 +206,7 @@ final class MountFlowUITests: XCTestCase {
         }
         // Drag along the form's left margin: clear of the jog pad and the toggles.
         let form = app.collectionViews.firstMatch
-        for _ in 0..<6 where !(element.exists && element.isHittable) {
+        for _ in 0..<12 where !(element.exists && element.isHittable) {
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.85))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.4)))
         }
