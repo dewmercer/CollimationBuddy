@@ -11,9 +11,12 @@ import SwiftUI
 /// The Mac is a remote control for a scope camera, or the scope camera itself with a ZWO camera.
 @main
 struct CollimationBuddyMacApp: App {
+    /// What this device is used as, for all windows; nil asks. Not saved, so every start asks.
+    @State private var chosenRole = AppRole.fromLaunchArguments
+
     /// Prepares the app; a UI test starts with empty settings.
     init() {
-        // UI tests start from a clean slate (no saved role, settings or calibrations).
+        // UI tests start from a clean slate (no saved settings or calibrations).
         // Values passed as launch arguments (e.g. `-appRole scopeCamera`) still apply.
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset"),
            let bundleID = Bundle.main.bundleIdentifier {
@@ -23,7 +26,7 @@ struct CollimationBuddyMacApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(chosenRole: $chosenRole)
                 .frame(minWidth: 720, minHeight: 480)
         }
     }

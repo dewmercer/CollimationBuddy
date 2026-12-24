@@ -213,7 +213,7 @@ If a command fails, the **Protocol Log** at the bottom of the panel shows what w
 
 The scope-camera iPhone is on the eyepiece, and its screen often faces away from you. A **remote** shows the same image and gives you every control.
 
-- **Which devices:** on an iPad or a second iPhone, open Collimation Buddy and choose **Remote Control**. On a Mac, open the Mac app. To switch an iPhone between the two roles, tap **Settings › Change Role**.
+- **Which devices:** on a second iPhone or a Mac, open Collimation Buddy and choose **Remote Control**; it asks each time the app starts. An iPad is always a remote and doesn't ask. To switch between the two roles later, tap **Settings › Change Role**.
 - **Over WiFi:** at home, being on the same WiFi is enough. At the telescope, SkyPortal accepts only one device, so turn on the scope-camera iPhone's **Personal Hotspot** and join the remote to it. The iPhone stays on the SkyPortal WiFi while the remote uses the hotspot.
 - **Over Bluetooth:** this needs no WiFi. Turn on **Allow Bluetooth Remotes** in Settings on the iPhone, and **Search over Bluetooth** on the remote. The image is smaller and updates less often, so WiFi is better when you have it. Stay within about 10 m.
 - **Pairing:** the first time a remote connects, the iPhone shows a 6-digit PIN. Type it on the remote. After that they connect without a PIN. **Settings › Forget Paired Devices** on the iPhone unpairs them all.

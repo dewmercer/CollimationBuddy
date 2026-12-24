@@ -70,16 +70,26 @@ enum AppRole: String, CaseIterable, Identifiable {
         let first = deviceDefault
         return [first] + allCases.filter { $0 != first }
     }
+
+    /// The role given as a launch argument (`-appRole scopeCamera`), as the UI tests do. A role
+    /// saved by an older version of the app is not looked at.
+    /// - Returns: the role, or nil when there is no such argument or it names no role.
+    static var fromLaunchArguments: AppRole? {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        return (arguments["appRole"] as? String).flatMap(AppRole.init(rawValue:))
+    }
 }
 
 struct ContentView: View {
-    @AppStorage("appRole") private var storedRole: String = ""
+    /// The role chosen since the app started, or nil when none is. It is kept only while the app
+    /// runs, so that every start asks again.
+    @Binding var chosenRole: AppRole?
 
-    /// The saved role if this device may take it; else the only role it may take, or nil to
-    /// ask (an iPad saved as a scope camera by an older version becomes a remote).
+    /// The chosen role if this device may take it; else the only role it may take (an iPad is
+    /// always a remote), or nil to ask.
     private var role: AppRole? {
         let available = AppRole.available
-        if let saved = AppRole(rawValue: storedRole), available.contains(saved) { return saved }
+        if let chosenRole, available.contains(chosenRole) { return chosenRole }
         return available.count == 1 ? available[0] : nil
     }
 
@@ -92,15 +102,15 @@ struct ContentView: View {
                 switch role {
                 case .scopeCamera: ScopeCameraView()
                 case .remote: RemoteRootView()
-                case nil: RoleSelectionView { storedRole = $0.rawValue }
+                case nil: RoleSelectionView { chosenRole = $0 }
                 }
             }
-            .environment(\.changeRole, canChangeRole ? ChangeRoleAction { storedRole = "" } : nil)
+            .environment(\.changeRole, canChangeRole ? ChangeRoleAction { chosenRole = nil } : nil)
             .toolbar {
                 // Shown until a session starts; the session screen has it in Settings.
                 if role != nil && canChangeRole {
                     ToolbarItem(placement: Self.changeRolePlacement) {
-                        Button("Change Role", systemImage: "arrow.left.arrow.right") { storedRole = "" }
+                        Button("Change Role", systemImage: "arrow.left.arrow.right") { chosenRole = nil }
                     }
                 }
             }

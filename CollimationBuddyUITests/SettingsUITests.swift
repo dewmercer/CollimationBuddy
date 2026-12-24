@@ -19,7 +19,7 @@ final class SettingsUITests: XCTestCase {
     @MainActor
     func testSettingsRecordingAndHelp() throws {
         let app = XCUIApplication()
-        // No -appRole: a launch argument would override the saved role, and Change Role must clear it.
+        // No -appRole: the test starts at the role choice.
         app.launchArguments = ["-uiTestReset", "-observingMode", "night", "-useSimulatedStar", "YES"]
         app.launch()
         let scopeCamera = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Scope Camera'")).firstMatch
@@ -65,6 +65,28 @@ final class SettingsUITests: XCTestCase {
         for _ in 0..<4 where !changeRole.isHittable { app.swipeUp() }
         changeRole.tap()
         XCTAssertTrue(scopeCamera.waitForExistence(timeout: 5), "Should be back at the role choice")
+    }
+
+    /// Every start of the app asks for the role, also when one was chosen the last time.
+    /// - Throws: `XCTSkip` on an iPad, which is always a remote and never asks.
+    @MainActor
+    func testEveryLaunchAsksForTheRole() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "An iPad is always a remote")
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-observingMode", "night", "-useSimulatedStar", "YES"]
+        app.launch()
+        let scopeCamera = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Scope Camera'")).firstMatch
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 10))
+        scopeCamera.tap()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30), "The camera screen should open")
+
+        // Without -uiTestReset, so that anything the app saved is still there.
+        app.terminate()
+        app.launchArguments = ["-observingMode", "night", "-useSimulatedStar", "YES"]
+        app.launch()
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 10), "The app should ask for the role again")
+        XCTAssertFalse(app.buttons["Settings"].exists, "No role should be open yet")
+        snapshot(app, "role-choice-after-relaunch")
     }
 
     /// Attaches a screenshot to the test's report.
