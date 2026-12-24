@@ -21,6 +21,9 @@ public sealed class SettingsViewModel : PanelViewModel
     /// <summary>Warns before deleting a profile.</summary>
     public const string DeleteText = "Its calibrations and history will be lost.";
 
+    /// <summary>Explains the mount settings.</summary>
+    public const string MountText = "Backlash is slack in the mount's gears: after a change of direction, the motor turns a little before the telescope follows. With this on, Calibrate Mount measures it, and the app's own moves make up for it. Calibrate the mount again after turning this on. The arrows are not changed.";
+
     /// <summary>Explains the picture settings.</summary>
     public const string DisplayText = "Rotate and flip the camera image to match what you see at the eyepiece (a star diagonal mirrors it). Calibrations follow. Zoomed Star shows an enlarged view of the star in the corner of the image.";
 
@@ -36,7 +39,7 @@ public sealed class SettingsViewModel : PanelViewModel
         : base(session, nameof(ScopeSession.Profiles), nameof(ScopeSession.ActiveProfileId), nameof(ScopeSession.ObservingMode),
             nameof(ScopeSession.AnalysisMode), nameof(ScopeSession.Tolerance), nameof(ScopeSession.Guidance), nameof(ScopeSession.SoundCues),
             nameof(ScopeSession.RecordedFrames), nameof(ScopeSession.ImageOrientation), nameof(ScopeSession.ShowStarInset),
-            nameof(ScopeSession.UsesSimulatedStar))
+            nameof(ScopeSession.UsesSimulatedStar), nameof(ScopeSession.CompensatesBacklash))
     {
         CreateProfileCommand = Command(CreateProfile, () => IsUsable(NewProfileName));
         DeleteProfileCommand = Command(() => session.DeleteProfile(session.ActiveProfileId), () => Profiles.Count > 1);
@@ -104,6 +107,13 @@ public sealed class SettingsViewModel : PanelViewModel
     {
         get => Session.SoundCues;
         set => Session.SetSoundCues(value);
+    }
+
+    /// <summary>Whether the mount's backlash is measured and made up for.</summary>
+    public bool CompensatesBacklash
+    {
+        get => Session.CompensatesBacklash;
+        set => Session.SetCompensatesBacklash(value);
     }
 
     /// <summary>Whether frames are being saved. Turns itself back off when recording cannot start.</summary>

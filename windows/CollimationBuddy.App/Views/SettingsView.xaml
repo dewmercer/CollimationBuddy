@@ -1,6 +1,6 @@
 <!-- windows/CollimationBuddy.App/Views/SettingsView.xaml -->
 <!-- Purpose: -->
-<!--   The telescope, observing, collimation, recording and display settings. -->
+<!--   The telescope, observing, collimation, mount, recording and display settings. -->
 <!-- Copyright (c) 2026 David Mercer -->
 <!-- SPDX-License-Identifier: MIT -->
 <UserControl
@@ -40,6 +40,12 @@
                 <CheckBox Content="Sound When Collimated" IsChecked="{x:Bind Settings.SoundCues, Mode=TwoWay}" />
             </StackPanel>
             <TextBlock Text="{x:Bind Settings.ToleranceText, Mode=OneWay}" Style="{StaticResource SectionNote}" />
+
+            <TextBlock Text="Mount" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
+            <StackPanel Style="{StaticResource Card}">
+                <CheckBox Content="Compensate for Backlash" IsChecked="{x:Bind Settings.CompensatesBacklash, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:SettingsViewModel.MountText}" Style="{StaticResource SectionNote}" />
 
             <TextBlock Text="Recording" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
             <StackPanel Style="{StaticResource Card}">

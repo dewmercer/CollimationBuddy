@@ -248,8 +248,11 @@ public class AuxAutomationParityTests
         Assert.Equal("calibration", r.GetProperty("kind").GetString());
         var clock = new VirtualMountClock();
         var field = new Field();
+        double[]? backlash = r.TryGetProperty("backlash", out JsonElement slack) ? slack.EnumerateArray().Select(e => e.GetDouble()).ToArray() : null;
         var mount = new SimulatedMount(d => { field.Move(d); return Task.CompletedTask; },
-            altitudeAngle: r.GetProperty("altitudeAngle").GetDouble() * Math.PI / 180, clock: clock, tickInterval: null);
+            altitudeAngle: r.GetProperty("altitudeAngle").GetDouble() * Math.PI / 180, clock: clock, tickInterval: null,
+            backlash: backlash is null ? null
+                : new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = backlash[0], [MountAxis.Altitude] = backlash[1] });
         var recorder = new Recorder(mount, clock);
         var measurements = new List<(double Time, StarFix? Fix)>();
         var c = new MountCoordinator(
@@ -264,6 +267,7 @@ public class AuxAutomationParityTests
             () => (1, CameraLens.Wide),
             clock);
         c.Tuning = c.Tuning with { Heartbeat = null };
+        c.CompensatesBacklash = backlash is not null;
         var messages = new List<string?>();
         try
         {
@@ -276,6 +280,7 @@ public class AuxAutomationParityTests
                 switch (parts[0])
                 {
                     case "connect": await c.ConnectAsync(recorder, true, false); break;
+                    case "connect-day": await c.ConnectAsync(recorder, true, true); break;
                     case "disconnect": await c.DisconnectAsync(); break;
                     case "calibrate": await c.Calibrate(); break;
                     case "recenter": await c.Recenter(); break;
@@ -343,6 +348,13 @@ public class AuxAutomationParityTests
             Near(responses[2].GetDouble(), cal.Responses[MountAxis.Altitude].X, $"{id} altitude x");
             Near(responses[3].GetDouble(), cal.Responses[MountAxis.Altitude].Y, $"{id} altitude y");
             Assert.Equal(r.GetProperty("rate").GetInt32(), cal.Rate);
+            Assert.Equal(r.TryGetProperty("measuredBacklash", out JsonElement measured), cal.Backlash is not null);
+            if (cal.Backlash is { } found)
+            {
+                Assert.Equal(measured.GetArrayLength(), found.Count);
+                Near(measured[0].GetDouble(), found[MountAxis.Azimuth], $"{id} azimuth backlash");
+                Near(measured[1].GetDouble(), found[MountAxis.Altitude], $"{id} altitude backlash");
+            }
         }
         else
         {

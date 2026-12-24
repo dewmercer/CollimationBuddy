@@ -281,6 +281,9 @@ public class PanelMountTests
         vm.Tolerance = CollimationTolerance.Strict;
         Assert.Contains(Display.Percent(CollimationThresholds.Threshold(AnalysisMode.Coarse, CollimationTolerance.Strict)), vm.ToleranceText);
         vm.SoundCues = false;
+        Assert.False(vm.CompensatesBacklash);
+        vm.CompensatesBacklash = true;
+        Assert.True(s.CompensatesBacklash && s.Coordinator.CompensatesBacklash);
         vm.ObservingMode = ObservingMode.Day;
         Assert.Equal(ObservingMode.Day.Summary(), vm.ObservingText);
         vm.RotateCommand.Execute(null);
@@ -304,6 +307,7 @@ public class PanelMountTests
         await s.FlushAsync();
         SessionPreferences saved = SessionPreferences.Load(f.Store);
         Assert.Equal((false, false, ObservingMode.Day, CollimationTolerance.Strict), (saved.SoundCues, saved.ShowStarInset, saved.ObservingMode, saved.Tolerance));
+        Assert.True(saved.CompensatesBacklash);
         vm.UsesSimulatedStar = true;
         Assert.True(s.UsesSimulatedStar);
     });

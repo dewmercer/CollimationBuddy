@@ -54,6 +54,12 @@ public final class MountCoordinator {
         public var calibrationRate = 3
         /// Star movement to aim for when calibrating each axis, as a fraction of the frame.
         public var calibrationMove = 0.12
+        /// Star movement that shows the gears have crossed their slack, as a fraction of the frame.
+        public var backlashMove = 0.02
+        /// A slack that moves the star less than this fraction of the frame counts as none.
+        public var smallestBacklash = 0.01
+        /// How many moves back are tried before giving up on measuring the slack.
+        public var backlashTries = 5
         /// Centered when within this fraction of the frame's shorter side.
         public var centeredTolerance = 0.04
         /// Keep-centered recenters after the star stays beyond this fraction for `driftHold` s.
@@ -94,6 +100,9 @@ public final class MountCoordinator {
     public var onChange: (() -> Void)?
 
     public var tuning = Tuning()
+    /// Whether calibrating measures the backlash (the slack in the gears) and the app's own moves make up
+    /// for it when an axis reverses. Changes nothing until the mount has been calibrated with this on.
+    public var compensatesBacklash = false
 
     private var controller: (any MountController)?
     private let measureStar: @MainActor () async -> StarFix?
@@ -130,6 +139,8 @@ public final class MountCoordinator {
     /// The last place the star was seen, for searching; cleared once a search has used it.
     private var lastFix: StarFix?
     private var lostSince: Double?
+    /// Where the gears of each axis with a measured backlash stand.
+    private var gears: [MountAxis: GearPlay] = [:]
 
     /// - Parameters:
     ///   - measureStar: the star position from fresh frames taken after this call (nil if not found).
@@ -146,6 +157,7 @@ public final class MountCoordinator {
         self.measureStar = measureStar
         self.optics = optics
         self.clock = clock
+        resetGears()
         refreshCalibrationState()
     }
 
@@ -173,6 +185,7 @@ public final class MountCoordinator {
         state.connection = .connecting
         state.message = nil
         wantsTrackingOff = stopTracking
+        resetGears() // the hand control may have moved the mount
         // The streams live as long as this controller, across reconnections.
         let stream = controller.log
         logTask = Task { [weak self] in
@@ -275,6 +288,7 @@ public final class MountCoordinator {
         jogWatchdog?.cancel()
         jogWatchdog = nil
         jogMove = nil
+        resetGears()
         state.activity = .idle
         state.keepCentered = false
         heartbeatTask?.cancel()
@@ -537,10 +551,13 @@ public final class MountCoordinator {
                 if let direction, rate > 0 {
                     guard self?.jogEpoch == epoch else { return }
                     try await controller.move(axis, direction, rate: rate)
+                    self?.noteDrive(axis, direction, rate: rate)
                 } else {
                     try await controller.stop(axis)
+                    self?.noteDrive(axis, nil)
                 }
             } catch {
+                self?.resetGears()
                 self?.state.message = error.localizedDescription
                 if direction == nil { await controller.stopAll() } // a stop must not be lost
             }
@@ -584,6 +601,7 @@ public final class MountCoordinator {
         stop()
         setKeepCentered(false)
         self.calibration = calibration
+        resetGears()
         refreshCalibrationState()
         onChange?()
     }
@@ -591,6 +609,7 @@ public final class MountCoordinator {
     /// Forgets the mount calibration.
     public func clearCalibration() {
         calibration = nil
+        resetGears()
         refreshCalibrationState()
         onChange?()
     }
@@ -701,28 +720,46 @@ public final class MountCoordinator {
     ///   when the mount fails; `CancellationError` when stopped.
     private func runCalibration() async throws {
         var responses: [MountAxis: Point2] = [:]
+        var backlash: [MountAxis: Double] = [:]
+        let measuresBacklash = compensatesBacklash
         for axis in MountAxis.allCases {
             state.activity = .calibrating("Moving \(axis == .azimuth ? "azimuth" : "altitude")…")
-            responses[axis] = try await calibrateAxis(axis)
+            (responses[axis], backlash[axis]) = try await calibrateAxis(axis, measuresBacklash: measuresBacklash)
         }
         let o = optics()
-        let result = MountCalibration(responses: responses, rate: tuning.calibrationRate, zoom: o.zoom, lens: o.lens)
+        let result = MountCalibration(responses: responses, rate: tuning.calibrationRate, zoom: o.zoom, lens: o.lens,
+                                      backlash: measuresBacklash ? backlash : nil)
         guard result.isUsable else {
             throw AutomationError("The two axes moved the star in nearly the same direction. Check the star stays in view and try again.")
         }
         calibration = result
+        resetGears()
+        for axis in gears.keys { gears[axis]?.engage(.negative) } // each axis ended with the star moving back
         refreshCalibrationState()
         onChange?()
         try await runRecenter()
-        state.message = "Mount calibrated."
+        state.message = "Mount calibrated." + (measuresBacklash ? " " + Self.backlashText(backlash) : "")
+    }
+
+    /// The measured backlash, for the user.
+    /// - Parameter backlash: Arcseconds for each axis that could be measured.
+    /// - Returns: A sentence such as "Backlash: azimuth 5.0 arcmin, altitude none."
+    static func backlashText(_ backlash: [MountAxis: Double]) -> String {
+        let parts = MountAxis.allCases.map { axis in
+            let amount = backlash[axis].map { $0 > 0 ? String(format: "%.1f arcmin", $0 / 60) : "none" }
+            return "\(axis.rawValue) \(amount ?? "not measured")"
+        }
+        return "Backlash: \(parts.joined(separator: ", "))."
     }
 
     /// Pixels per second (at the calibration rate) that `axis` moves the star.
-    /// - Parameter axis: The axis to calibrate.
-    /// - Returns: The star's speed in image pixels per second.
+    /// - Parameters:
+    ///   - axis: The axis to calibrate.
+    ///   - measuresBacklash: Whether to measure the slack in its gears on the way back.
+    /// - Returns: The star's speed in image pixels per second, and the slack in arcseconds (nil when not measured).
     /// - Throws: `AutomationError` when the star is lost or barely moves; a `MountError` when the mount
     ///   fails; `CancellationError` when stopped.
-    private func calibrateAxis(_ axis: MountAxis) async throws -> Point2 {
+    private func calibrateAxis(_ axis: MountAxis, measuresBacklash: Bool) async throws -> (response: Point2, backlash: Double?) {
         let rate = tuning.calibrationRate
         guard var last = await measureStar() else { throw AutomationError.starLost }
         // First move: takes up backlash and gives a rough speed.
@@ -748,8 +785,35 @@ public final class MountCoordinator {
         // Return roughly to where we started.
         let back = (fix.offset - last.offset).length + rough.length
         let tBack = min(back / max(response.length, 1e-6), 8)
-        try await pulse(axis, .negative, rate: rate, seconds: tBack)
-        return response
+        guard measuresBacklash else {
+            try await pulse(axis, .negative, rate: rate, seconds: tBack)
+            return (response, nil)
+        }
+        return (response, try await measureBacklash(axis, response: response, from: fix, seconds: tBack))
+    }
+
+    /// Moves an axis back until the star clearly follows. The time the star lagged behind is the slack.
+    /// - Parameters:
+    ///   - axis: The axis, whose last move was positive and moved the star.
+    ///   - response: The star's speed for a positive move at the calibration rate, in pixels per second.
+    ///   - start: Where the star is now.
+    ///   - seconds: How long each move takes. Valid range: above 0.
+    /// - Returns: The slack in arcseconds, 0 when too small to matter, or nil when the star was lost or never followed.
+    /// - Throws: A `MountError` when the mount fails; `CancellationError` when stopped.
+    private func measureBacklash(_ axis: MountAxis, response: Point2, from start: StarFix, seconds: Double) async throws -> Double? {
+        let speed = response.length
+        var total = 0.0
+        for _ in 0..<tuning.backlashTries {
+            try await pulse(axis, .negative, rate: tuning.calibrationRate, seconds: seconds)
+            total += seconds
+            guard let fix = await measureStar() else { return nil }
+            let moved = start.offset - fix.offset
+            let back = (moved.x * response.x + moved.y * response.y) / speed
+            guard back >= tuning.backlashMove * fix.minDimension else { continue }
+            let late = total - back / speed
+            return late * speed >= tuning.smallestBacklash * fix.minDimension ? late * SlewRate.speed(tuning.calibrationRate) : 0
+        }
+        return nil
     }
 
     /// Moves the star to the middle in a few corrections, searching for it first when it is not in view.
@@ -777,7 +841,9 @@ public final class MountCoordinator {
             lastFix = fix
             let error = fix.offset.length
             if error <= tuning.centeredTolerance * fix.minDimension { return }
-            errors.append(error)
+            // While the gears may still be crossing their slack, a star that stays put says nothing.
+            let crossing = compensatesBacklash && gears.values.contains { $0.isUncertain }
+            if !crossing { errors.append(error) }
             if errors.count >= 4, error > 0.8 * errors[errors.count - 3] {
                 throw AutomationError("Recentering is not converging. Calibrate the mount again.")
             }
@@ -786,9 +852,7 @@ public final class MountCoordinator {
                 maxRate: cal.rate, minPulse: 0.3, maxPulse: 4
             )
             if pulses.isEmpty { return }
-            for p in pulses {
-                try await pulse(p.axis, p.direction, rate: p.rate, seconds: p.duration)
-            }
+            for p in pulses { try await correct(p, slackRate: cal.rate) }
         }
         throw AutomationError("Could not center the star in \(tuning.maxIterations) moves.")
     }
@@ -828,6 +892,7 @@ public final class MountCoordinator {
         guard let controller else { throw MountError.notConnected }
         state.activity = .slewing(name)
         try await inMotion {
+            defer { resetGears() } // a goto ends with moves of its own
             do {
                 for axis in MountAxis.allCases {
                     guard let p = positions[axis] else { continue }
@@ -933,11 +998,42 @@ public final class MountCoordinator {
                                           maxRate: min(rate + 2, 9), minPulse: 0.3, maxPulse: 30)
         var moved = Point2.zero
         for p in pulses {
-            try await pulse(p.axis, p.direction, rate: p.rate, seconds: p.duration)
+            try await correct(p, slackRate: rate)
             let speed = SlewRate.speed(p.rate) / SlewRate.speed(rate)
             moved = moved - (responses[p.axis] ?? .zero) * (p.duration * speed * Double(p.direction.rawValue))
         }
         return moved
+    }
+
+    // MARK: Backlash
+
+    /// Forgets where the gears stand, for example after moves that the app did not time itself.
+    private func resetGears() {
+        gears = (calibration?.backlash ?? [:]).mapValues { GearPlay(width: $0, time: clock.now) }
+    }
+
+    /// Notes that an axis started moving or stopped, to know where its gears stand.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - direction: Which way it moves, or nil when it stopped.
+    ///   - rate: Hand-control rate. Valid range: 1 to 9; ignored for a stop.
+    private func noteDrive(_ axis: MountAxis, _ direction: MoveDirection?, rate: Int = 0) {
+        let speed = direction.map { SlewRate.speed(rate) * Double($0.rawValue) } ?? 0
+        gears[axis]?.drive(at: speed, now: clock.now, tracking: !wantsTrackingOff)
+    }
+
+    /// Makes a planned move; when the axis reverses and backlash is compensated, turns through the slack first.
+    /// - Parameters:
+    ///   - p: The move.
+    ///   - slackRate: Hand-control rate for turning through the slack. Valid range: 1 to 9.
+    /// - Throws: A `MountError` when the mount fails; `CancellationError` when stopped.
+    private func correct(_ p: MountPulse, slackRate: Int) async throws {
+        if compensatesBacklash {
+            noteDrive(p.axis, nil) // up to date with the tracking since the last move
+            let seconds = (gears[p.axis]?.slack(toward: p.direction) ?? 0) / SlewRate.speed(slackRate)
+            if seconds >= 0.05 { try await pulse(p.axis, p.direction, rate: slackRate, seconds: seconds, settles: false) }
+        }
+        try await pulse(p.axis, p.direction, rate: p.rate, seconds: p.duration)
     }
 
     /// Moves an axis for a time, always ending with a stop, then waits for the mount to settle.
@@ -946,31 +1042,37 @@ public final class MountCoordinator {
     ///   - direction: Which way.
     ///   - rate: Hand-control rate. Valid range: 1 to 9.
     ///   - seconds: How long. Valid range: above 0.
+    ///   - settles: Whether to wait afterwards; false when another move of the axis follows at once.
     /// - Throws: A `MountError` when the mount fails; `CancellationError` when stopped.
-    private func pulse(_ axis: MountAxis, _ direction: MoveDirection, rate: Int, seconds: Double) async throws {
+    private func pulse(_ axis: MountAxis, _ direction: MoveDirection, rate: Int, seconds: Double,
+                       settles: Bool = true) async throws {
         guard let controller else { throw MountError.notConnected }
         try Task.checkCancellation()
         try await inMotion {
             do {
                 try await controller.move(axis, direction, rate: rate)
+                noteDrive(axis, direction, rate: rate)
             } catch {
+                resetGears()
                 await controller.stopAll() // the motor may have started though its answer was lost
                 throw error
             }
             do {
                 try await clock.sleep(seconds)
             } catch {
-                try? await controller.stop(axis)
+                if (try? await controller.stop(axis)) != nil { noteDrive(axis, nil) } else { resetGears() }
                 throw error
             }
             do {
                 try await controller.stop(axis)
+                noteDrive(axis, nil)
             } catch {
+                resetGears()
                 await controller.stopAll()
                 throw error
             }
         }
-        try await clock.sleep(tuning.settle)
+        if settles { try await clock.sleep(tuning.settle) }
     }
 
     /// Runs a movement that ends with its own stop, and keeps it as `automationMotion` so that

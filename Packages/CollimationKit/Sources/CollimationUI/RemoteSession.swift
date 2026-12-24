@@ -49,6 +49,7 @@ public final class RemoteSession: ControlSurface {
     public private(set) var tolerance: CollimationTolerance = .standard
     public private(set) var recordedFrames: Int?
     public private(set) var autoRecenter = true
+    public private(set) var compensatesBacklash = false
     public private(set) var focus: FocusReading?
     public private(set) var seeing: SeeingReading?
     public private(set) var starGuide = StarGuideState()
@@ -168,6 +169,7 @@ public final class RemoteSession: ControlSurface {
         tolerance = s.tolerance
         recordedFrames = s.recordedFrames
         autoRecenter = s.autoRecenter
+        compensatesBacklash = s.compensatesBacklash ?? false
         focus = s.focus
         seeing = s.seeing
         starGuide = s.starGuide
@@ -294,6 +296,13 @@ public final class RemoteSession: ControlSurface {
         client.send(.setAutoRecenter(enabled))
     }
 
+    /// Turns measuring the mount's backlash and making up for it on or off.
+    /// - Parameter enabled: Whether it is on.
+    public func setCompensatesBacklash(_ enabled: Bool) {
+        compensatesBacklash = enabled
+        client.send(.setCompensatesBacklash(enabled))
+    }
+
     /// Asks the scope camera to start the focus measurement afresh.
     public func resetFocus() { client.send(.resetFocus) }
 
@@ -384,6 +393,7 @@ extension ControlSurface {
         case .setTolerance(let t): setTolerance(t)
         case .setRecording(let on): setRecording(on)
         case .setAutoRecenter(let on): setAutoRecenter(on)
+        case .setCompensatesBacklash(let on): setCompensatesBacklash(on)
         case .resetFocus: resetFocus()
         case .setStarAltitudes(let lo, let hi): setStarAltitudes(min: lo, max: hi)
         case .syncOnStar(let name): syncOnStar(name)
@@ -411,7 +421,7 @@ extension ControlSurface {
             tolerance: tolerance, recordedFrames: recordedFrames,
             autoRecenter: autoRecenter, focus: focus, starGuide: starGuide,
             seeing: seeing, profiles: profiles, activeProfileID: activeProfileID,
-            historyRevision: historyRevision
+            historyRevision: historyRevision, compensatesBacklash: compensatesBacklash
         )
     }
 }

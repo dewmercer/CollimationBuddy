@@ -113,6 +113,16 @@ struct MessageCodingTests {
         #expect(RemoteLink.protocolVersion == 9)
     }
 
+    /// The backlash setting survives being sent, and a scope camera without it can still be read.
+    @Test func backlashSettingRoundTrips() throws {
+        let command = RemoteCommand.setCompensatesBacklash(true)
+        #expect(try JSONDecoder().decode(RemoteCommand.self, from: JSONEncoder().encode(command)) == command)
+        var s = Self.state
+        #expect(!String(decoding: try JSONEncoder().encode(s), as: UTF8.self).contains("compensatesBacklash"))
+        s.compensatesBacklash = true
+        #expect(try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s)) == s)
+    }
+
     /// The scope camera's messages survive being sent.
     @Test func hostMessagesRoundTrip() throws {
         let messages: [HostMessage] = [

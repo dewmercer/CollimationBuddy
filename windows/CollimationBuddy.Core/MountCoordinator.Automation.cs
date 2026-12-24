@@ -7,6 +7,8 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+using System.Globalization;
+
 namespace CollimationBuddy.Core;
 
 /// <summary>An automation failure whose message is shown to the user (port of Swift's internal <c>AutomationError</c>).</summary>
@@ -308,31 +310,51 @@ public sealed partial class MountCoordinator
     private async Task RunCalibrationAsync(CancellationToken token)
     {
         var responses = new Dictionary<MountAxis, Point2>();
+        var backlash = new Dictionary<MountAxis, double>();
+        bool measuresBacklash = compensatesBacklash;
         foreach (MountAxis axis in AllAxes)
         {
             SetActivity(MountActivity.Calibrating($"Moving {AxisName(axis)}\u2026"), token);
-            responses[axis] = await CalibrateAxisAsync(axis, token);
+            (responses[axis], double? slack) = await CalibrateAxisAsync(axis, measuresBacklash, token);
+            if (slack is double s) backlash[axis] = s;
         }
         (double zoom, CameraLens lens) = optics();
-        var result = new MountCalibration(responses, tuning.CalibrationRate, zoom, lens);
+        var result = new MountCalibration(responses, tuning.CalibrationRate, zoom, lens) { Backlash = measuresBacklash ? backlash : null };
         if (!result.IsUsable)
             throw new AutomationError("The two axes moved the star in nearly the same direction. Check the star stays in view and try again.");
         token.ThrowIfCancellationRequested();
         calibration = result;
+        ResetGears();
+        foreach (GearPlay g in gears.Values) g.Engage(MoveDirection.Negative); // each axis ended with the star moving back
         RefreshCalibrationStateCore();
         RaiseChange();
         await RunRecenterAsync(token);
         token.ThrowIfCancellationRequested();
-        Mutate(s => s with { Message = "Mount calibrated." });
+        Mutate(s => s with { Message = "Mount calibrated." + (measuresBacklash ? " " + BacklashText(backlash) : "") });
+    }
+
+    /// <summary>The measured backlash, for the user.</summary>
+    /// <param name="backlash">Arcseconds for each axis that could be measured.</param>
+    /// <returns>A sentence such as "Backlash: azimuth 5.0 arcmin, altitude none."</returns>
+    internal static string BacklashText(IReadOnlyDictionary<MountAxis, double> backlash)
+    {
+        IEnumerable<string> parts = AllAxes.Select(axis =>
+        {
+            string amount = !backlash.TryGetValue(axis, out double arcsec) ? "not measured"
+                : arcsec > 0 ? string.Create(CultureInfo.InvariantCulture, $"{arcsec / 60:F1} arcmin") : "none";
+            return $"{AxisName(axis)} {amount}";
+        });
+        return $"Backlash: {string.Join(", ", parts)}.";
     }
 
     /// <summary>Pixels per second (at the calibration rate) that <paramref name="axis"/> moves the star.</summary>
     /// <param name="axis">The axis.</param>
+    /// <param name="measuresBacklash">Whether to measure the slack in its gears on the way back.</param>
     /// <param name="token">The automation's token.</param>
-    /// <returns>The response.</returns>
+    /// <returns>The response, and the slack in arcseconds (null when not measured).</returns>
     /// <exception cref="AutomationError">When the star is lost or does not move.</exception>
     /// <exception cref="OperationCanceledException">When cancelled.</exception>
-    private async Task<Point2> CalibrateAxisAsync(MountAxis axis, CancellationToken token)
+    private async Task<(Point2 Response, double? Backlash)> CalibrateAxisAsync(MountAxis axis, bool measuresBacklash, CancellationToken token)
     {
         int rate = tuning.CalibrationRate;
         StarFix last = await MeasureAsync(token) ?? throw AutomationError.StarLost();
@@ -359,8 +381,36 @@ public sealed partial class MountCoordinator
         // Return roughly to where we started.
         double back = (second.Offset - last.Offset).Length + rough.Length;
         double tBack = SwiftMath.Min(back / SwiftMath.Max(response.Length, 1e-6), 8);
+        if (measuresBacklash) return (response, await MeasureBacklashAsync(axis, response, second, tBack, token));
         await PulseAsync(axis, MoveDirection.Negative, rate, tBack, token);
-        return response;
+        return (response, null);
+    }
+
+    /// <summary>Moves an axis back until the star clearly follows. The time the star lagged behind is the slack.</summary>
+    /// <param name="axis">The axis, whose last move was positive and moved the star.</param>
+    /// <param name="response">The star's speed for a positive move at the calibration rate, pixels per second.</param>
+    /// <param name="start">Where the star is now.</param>
+    /// <param name="seconds">How long each move takes; more than 0.</param>
+    /// <param name="token">The automation's token.</param>
+    /// <returns>The slack in arcseconds, 0 when too small to matter, or null when the star was lost or never followed.</returns>
+    /// <exception cref="OperationCanceledException">When cancelled.</exception>
+    private async Task<double?> MeasureBacklashAsync(MountAxis axis, Point2 response, StarFix start, double seconds, CancellationToken token)
+    {
+        TuningOptions t = tuning;
+        double speed = response.Length;
+        double total = 0;
+        for (int i = 0; i < t.BacklashTries; i++)
+        {
+            await PulseAsync(axis, MoveDirection.Negative, t.CalibrationRate, seconds, token);
+            total += seconds;
+            if (await MeasureAsync(token) is not StarFix fix) return null;
+            Point2 moved = start.Offset - fix.Offset;
+            double back = (moved.X * response.X + moved.Y * response.Y) / speed;
+            if (!(back >= t.BacklashMove * fix.MinDimension)) continue;
+            double late = total - back / speed;
+            return late * speed >= t.SmallestBacklash * fix.MinDimension ? late * SlewRate.Speed(t.CalibrationRate) : 0;
+        }
+        return null;
     }
 
     /// <summary>Swift's <c>runRecenter()</c>: measures and pulses until the star is centered (searching once if it is gone).</summary>
@@ -391,12 +441,14 @@ public sealed partial class MountCoordinator
             lastFix = fix;
             double error = fix.Offset.Length;
             if (error <= t.CenteredTolerance * fix.MinDimension) return;
-            errors.Add(error);
+            // While the gears may still be crossing their slack, a star that stays put says nothing.
+            bool crossing = compensatesBacklash && gears.Values.Any(g => g.IsUncertain);
+            if (!crossing) errors.Add(error);
             if (errors.Count >= 4 && error > 0.8 * errors[errors.Count - 3])
                 throw new AutomationError("Recentering is not converging. Calibrate the mount again.");
             IReadOnlyList<MountPulse> pulses = RecenterPlanner.Plan(fix.Offset, responses, cal.Rate, cal.Rate, 0.3, 4);
             if (pulses.Count == 0) return;
-            foreach (MountPulse p in pulses) await PulseAsync(p.Axis, p.Direction, p.Rate, p.Duration, token);
+            foreach (MountPulse p in pulses) await CorrectAsync(p, cal.Rate, token);
         }
         throw new AutomationError($"Could not center the star in {t.MaxIterations} moves.");
     }
@@ -485,6 +537,10 @@ public sealed partial class MountCoordinator
             await SafeStopAllAsync(c); // a goto keeps going on its own unless stopped
             throw;
         }
+        finally
+        {
+            ResetGears(); // a goto ends with moves of its own
+        }
     }
 
     /// <summary>
@@ -551,12 +607,43 @@ public sealed partial class MountCoordinator
         Point2 moved = Point2.Zero;
         foreach (MountPulse p in pulses)
         {
-            await PulseAsync(p.Axis, p.Direction, p.Rate, p.Duration, token);
+            await CorrectAsync(p, rate, token);
             double speed = SlewRate.Speed(p.Rate) / SlewRate.Speed(rate);
             Point2 r = responses.TryGetValue(p.Axis, out Point2 v) ? v : Point2.Zero;
             moved -= r * (p.Duration * speed * (int)p.Direction);
         }
         return moved;
+    }
+
+    /// <summary>Forgets where the gears stand, for example after moves that the app did not time itself.</summary>
+    private void ResetGears() =>
+        gears = calibration?.Backlash?.ToDictionary(kv => kv.Key, kv => new GearPlay(kv.Value, clock.Now)) ?? new();
+
+    /// <summary>Notes that an axis started moving or stopped, to know where its gears stand.</summary>
+    /// <param name="axis">The axis.</param>
+    /// <param name="direction">Which way it moves, or null when it stopped.</param>
+    /// <param name="rate">The rate, 1 to 9; ignored for a stop.</param>
+    private void NoteDrive(MountAxis axis, MoveDirection? direction, int rate = 0)
+    {
+        double speed = direction is MoveDirection d ? SlewRate.Speed(rate) * (int)d : 0;
+        if (gears.TryGetValue(axis, out GearPlay? g)) g.Drive(speed, clock.Now, tracking: !wantsTrackingOff);
+    }
+
+    /// <summary>Makes a planned move; when the axis reverses and backlash is compensated, turns through the slack first.</summary>
+    /// <param name="p">The move.</param>
+    /// <param name="slackRate">The rate for turning through the slack, 1 to 9.</param>
+    /// <param name="token">The automation's token.</param>
+    /// <returns>A task.</returns>
+    /// <exception cref="OperationCanceledException">When cancelled.</exception>
+    private async Task CorrectAsync(MountPulse p, int slackRate, CancellationToken token)
+    {
+        if (compensatesBacklash)
+        {
+            NoteDrive(p.Axis, null); // up to date with the tracking since the last move
+            double seconds = (gears.TryGetValue(p.Axis, out GearPlay? g) ? g.Slack(p.Direction) : 0) / SlewRate.Speed(slackRate);
+            if (seconds >= 0.05) await PulseAsync(p.Axis, p.Direction, slackRate, seconds, token, settles: false);
+        }
+        await PulseAsync(p.Axis, p.Direction, p.Rate, p.Duration, token);
     }
 
     /// <summary>
@@ -570,18 +657,19 @@ public sealed partial class MountCoordinator
     /// <param name="rate">The rate, 1 to 9.</param>
     /// <param name="seconds">How long; finite and 0 or more.</param>
     /// <param name="token">The automation's token.</param>
+    /// <param name="settles">Whether to wait afterwards; false when another move of the axis follows at once.</param>
     /// <returns>A task.</returns>
     /// <exception cref="MountException">NotConnected when there is no controller, or a controller error.</exception>
     /// <exception cref="AutomationError">When <paramref name="seconds"/> is not a usable time.</exception>
     /// <exception cref="OperationCanceledException">When cancelled (after the stop).</exception>
-    private async Task PulseAsync(MountAxis axis, MoveDirection direction, int rate, double seconds, CancellationToken token)
+    private async Task PulseAsync(MountAxis axis, MoveDirection direction, int rate, double seconds, CancellationToken token, bool settles = true)
     {
         IMountController c = controller ?? throw MountException.NotConnected();
         token.ThrowIfCancellationRequested();
         if (!double.IsFinite(seconds) || seconds < 0)
             throw new AutomationError("Could not work out how long to move the mount. Calibrate the mount again.");
         await InMotionAsync(() => MoveForAsync(c, axis, direction, rate, seconds, token));
-        await clock.SleepAsync(tuning.Settle, token);
+        if (settles) await clock.SleepAsync(tuning.Settle, token);
     }
 
     /// <summary>Moves an axis for a time and stops it, also when that fails or is cancelled.</summary>
@@ -597,9 +685,11 @@ public sealed partial class MountCoordinator
         try
         {
             await c.MoveAsync(axis, direction, rate, CancellationToken.None);
+            NoteDrive(axis, direction, rate);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            ResetGears();
             await SafeStopAllAsync(c);
             throw;
         }
@@ -612,9 +702,11 @@ public sealed partial class MountCoordinator
             try
             {
                 await c.StopAsync(axis, CancellationToken.None);
+                NoteDrive(axis, null);
             }
             catch (Exception stopError) when (stopError is not OutOfMemoryException)
             {
+                ResetGears();
                 // Swift's try?: the original error is the one reported.
             }
             throw;
@@ -622,9 +714,11 @@ public sealed partial class MountCoordinator
         try
         {
             await c.StopAsync(axis, CancellationToken.None);
+            NoteDrive(axis, null);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            ResetGears();
             await SafeStopAllAsync(c);
             throw;
         }

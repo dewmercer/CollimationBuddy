@@ -91,6 +91,15 @@ public sealed partial class MountCoordinator
         /// <summary>Star movement to aim for when calibrating each axis, as a fraction of the frame; 0 to 1. Default 0.12.</summary>
         public double CalibrationMove { get; init; } = 0.12;
 
+        /// <summary>Star movement that shows the gears have crossed their slack, as a fraction of the frame; 0 to 1. Default 0.02.</summary>
+        public double BacklashMove { get; init; } = 0.02;
+
+        /// <summary>A slack that moves the star less than this fraction of the frame counts as none; 0 to 1. Default 0.01.</summary>
+        public double SmallestBacklash { get; init; } = 0.01;
+
+        /// <summary>How many moves back are tried before giving up on measuring the slack; 1 or more. Default 5.</summary>
+        public int BacklashTries { get; init; } = 5;
+
         /// <summary>Centered when within this fraction of the frame's shorter side; 0 to 1. Default 0.04.</summary>
         public double CenteredTolerance { get; init; } = 0.04;
 
@@ -178,6 +187,12 @@ public sealed partial class MountCoordinator
 
     /// <summary>The tuning values.</summary>
     private volatile TuningOptions tuning = new();
+
+    /// <summary>Backs <see cref="CompensatesBacklash"/>.</summary>
+    private volatile bool compensatesBacklash;
+
+    /// <summary>Where the gears of each axis with a measured backlash stand.</summary>
+    private Dictionary<MountAxis, GearPlay> gears = new();
 
     /// <summary>The controller in use, or null when disconnected (or after giving up).</summary>
     private IMountController? controller;
@@ -284,6 +299,7 @@ public sealed partial class MountCoordinator
         this.calibration = calibration;
         this.clock = clock ?? new SystemMountClock();
         this.scheduler = scheduler ?? new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler;
+        ResetGears();
         RefreshCalibrationStateCore();
     }
 
@@ -306,6 +322,16 @@ public sealed partial class MountCoordinator
     {
         get => tuning;
         set => tuning = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>
+    /// Whether calibrating measures the backlash (the slack in the gears) and the app's own moves make up for it when
+    /// an axis reverses; read when used. Changes nothing until the mount has been calibrated with this on.
+    /// </summary>
+    public bool CompensatesBacklash
+    {
+        get => compensatesBacklash;
+        set => compensatesBacklash = value;
     }
 
     /// <summary>Calibration or recentering is running (set as soon as it is asked for).</summary>
@@ -383,6 +409,7 @@ public sealed partial class MountCoordinator
         Mutate(s => s with { Connection = MountConnection.Connecting });
         Mutate(s => s with { Message = null });
         wantsTrackingOff = stopTracking;
+        ResetGears(); // the hand control may have moved the mount
         // The streams live as long as this controller, across reconnections.
         var streams = new CancellationTokenSource();
         streamsCancel = streams;
@@ -640,6 +667,7 @@ public sealed partial class MountCoordinator
         Cancel(ref jogWatchdogCancel);
         jogMove = null;
         jogEpoch++; // jog moves still queued behind a slow command are not sent over the new link
+        ResetGears();
         Mutate(s => s with { Activity = MountActivity.Idle });
         Mutate(s => s with { KeepCentered = false });
         Cancel(ref heartbeatCancel);
@@ -957,14 +985,17 @@ public sealed partial class MountCoordinator
                 {
                     if (jogEpoch != sentIn) return; // deviation: no move after a Stop, a drop, a disconnect or a newer connect
                     await c.MoveAsync(axis, d, rate, CancellationToken.None);
+                    NoteDrive(axis, d, rate);
                 }
                 else
                 {
                     await c.StopAsync(axis, CancellationToken.None);
+                    NoteDrive(axis, null);
                 }
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
+                ResetGears();
                 Mutate(s => s with { Message = e.Message });
                 if (direction is null) await SafeStopAllAsync(c); // a stop must not be lost
             }
@@ -1004,6 +1035,7 @@ public sealed partial class MountCoordinator
         _ = StopCore();
         SetKeepCenteredCore(false);
         calibration = newCalibration;
+        ResetGears();
         RefreshCalibrationStateCore();
         RaiseChange();
     });
@@ -1013,6 +1045,7 @@ public sealed partial class MountCoordinator
     public Task ClearCalibration() => OnScheduler(() =>
     {
         calibration = null;
+        ResetGears();
         RefreshCalibrationStateCore();
         RaiseChange();
     });

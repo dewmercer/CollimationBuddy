@@ -50,6 +50,8 @@ struct SimFixture: Encodable {
     let kind = "sim"
     /// Script name (also the file name).
     let id: String
+    /// The backlash of both axes in arcseconds, absent when there is none.
+    let backlash: Double?
     /// The observations, one per step.
     let observations: [SimObservation]
 }
@@ -108,7 +110,15 @@ let simScripts: [(id: String, steps: [SimStep])] = [
                simStep("goto", "azimuth", pos: 0.1), simStep("advance", value: 1),
                simStep("move", "azimuth", dir: -1, rate: 2), simStep("advance", value: 3),
                simStep("stop", "altitude"), simStep("advance", value: 0.1), simStep("stopAll"), simStep("disconnect")]),
+    ("backlash", [simStep("connect"), simStep("move", "azimuth", dir: 1, rate: 3), simStep("advance", value: 1),
+                  simStep("sync"), simStep("advance", value: 4), simStep("move", "azimuth", dir: -1, rate: 3),
+                  simStep("advance", value: 2), simStep("stop", "azimuth"), simStep("goto", "altitude", pos: 0.001),
+                  simStep("advance", value: 1), simStep("move", "azimuth", dir: -1, rate: 3), simStep("advance", value: 1),
+                  simStep("stopAll"), simStep("sync")]),
 ]
+
+/// The backlash of both axes in arcseconds for the scripts that have one, by script name.
+let simBacklash: [String: Double] = ["backlash": 300]
 
 /// Runs one script through the real SimulatedMount.
 /// - Parameters:
@@ -119,7 +129,8 @@ let simScripts: [(id: String, steps: [SimStep])] = [
 func runSimScript(_ id: String, _ steps: [SimStep]) async throws -> SimFixture {
     let clock = VirtualMountClock()
     let recorder = SimStarRecorder()
-    let mount = SimulatedMount(clock: clock, tickInterval: nil) { delta in await recorder.add(delta) }
+    let slack = simBacklash[id]
+    let mount = SimulatedMount(backlash: slack.map { [.azimuth: $0, .altitude: $0] } ?? [:], clock: clock, tickInterval: nil) { delta in await recorder.add(delta) }
     var logIterator = mount.log.makeAsyncIterator()
     var connected = false
     var out: [SimObservation] = []
@@ -157,7 +168,7 @@ func runSimScript(_ id: String, _ steps: [SimStep]) async throws -> SimFixture {
         out.append(SimObservation(step: step, starX: star.x, starY: star.y, calls: star.calls,
                                   positions: positions, slewDone: done, log: texts))
     }
-    return SimFixture(id: id, observations: out)
+    return SimFixture(id: id, backlash: slack, observations: out)
 }
 
 /// Writes `windows/Parity/sim/`.

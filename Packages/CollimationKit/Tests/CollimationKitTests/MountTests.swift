@@ -90,6 +90,54 @@ import Testing
     }
 }
 
+/// Where the gears stand within their slack.
+@Suite struct GearPlayTests {
+    /// Nothing is made up for until a move was long enough to cross the slack; then each reversal is.
+    @Test func followsTheMoves() {
+        var g = GearPlay(width: 300, time: 0)
+        #expect(g.isUncertain)
+        #expect(g.slack(toward: .positive) == 0 && g.slack(toward: .negative) == 0)
+        g.drive(at: 120, now: 0, tracking: false)
+        g.drive(at: 0, now: 1, tracking: false)
+        #expect(g.slack(toward: .negative) == 120) // at least what it just turned
+        g.drive(at: 120, now: 1, tracking: false)
+        g.drive(at: 0, now: 5, tracking: false)
+        #expect(!g.isUncertain)
+        #expect(g.slack(toward: .positive) == 0 && g.slack(toward: .negative) == 300)
+        g.engage(.negative)
+        #expect(g.slack(toward: .positive) == 300 && g.slack(toward: .negative) == 0)
+    }
+
+    /// While the mount tracks, the place is slowly forgotten, because tracking turns the gears too.
+    @Test func trackingMakesThePlaceUncertain() {
+        var g = GearPlay(width: 300, time: 0)
+        g.engage(.positive)
+        g.drive(at: 0, now: 2, tracking: true)
+        #expect(abs(g.slack(toward: .negative) - 270) < 1)
+        g.drive(at: 0, now: 60, tracking: true)
+        #expect(g.isUncertain && g.slack(toward: .negative) == 0)
+    }
+
+    /// A damaged width counts as no slack.
+    @Test func damagedWidthIsNone() {
+        var g = GearPlay(width: -5, time: 0)
+        g.drive(at: 120, now: 1, tracking: true)
+        #expect(g.slack(toward: .negative) == 0 && g.slack(toward: .positive) == 0)
+    }
+
+    /// Calibrations saved before the backlash was measured can still be read, and a measured one is kept.
+    @Test func calibrationKeepsTheBacklash() throws {
+        let old = MountCalibration(responses: [.azimuth: Point2(5, 0), .altitude: Point2(0, -5)], rate: 3, zoom: 1, lens: .wide)
+        let data = try JSONEncoder().encode(old)
+        #expect(!String(decoding: data, as: UTF8.self).contains("backlash"))
+        #expect(try JSONDecoder().decode(MountCalibration.self, from: data) == old)
+        var new = old
+        new.backlash = [.azimuth: 300, .altitude: 0]
+        #expect(try JSONDecoder().decode(MountCalibration.self, from: JSONEncoder().encode(new)) == new)
+        #expect(new.transformed(by: ImageRotation.clockwise90.transform).backlash == new.backlash)
+    }
+}
+
 /// A minimal SkyPortal stand-in: echoes each packet (like the AUX bus) and answers as the motor.
 final class FakeSkyPortal: @unchecked Sendable {
     let listener: NWListener
@@ -338,11 +386,12 @@ actor StarField {
         /// - Parameters:
         ///   - star: The star's offset from the middle, in pixels.
         ///   - heartbeat: Seconds between the coordinator's pings, or nil for none.
-        init(star: Point2 = Point2(150, -80), heartbeat: Double? = nil) {
+        ///   - backlash: The slack in the mount's gears, in arcseconds.
+        init(star: Point2 = Point2(150, -80), heartbeat: Double? = nil, backlash: [MountAxis: Double] = [:]) {
             let field = StarField(star)
             let clock = self.clock
             let mount = SimulatedMount(azimuthAngle: 200 * .pi / 180, altitudeAngle: 115 * .pi / 180,
-                                       clock: clock, tickInterval: nil) { delta in await field.move(by: delta) }
+                                       backlash: backlash, clock: clock, tickInterval: nil) { delta in await field.move(by: delta) }
             self.field = field
             self.mount = mount
             coordinator = MountCoordinator(
@@ -461,6 +510,102 @@ actor StarField {
         try await rig.wait("keep-centered to finish") { !c.isAutomating }
         #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
         await c.disconnect()
+    }
+
+    /// Calibrating measures the slack of each axis, also when it is longer than the first move back.
+    /// - Parameter slack: Arcseconds for azimuth and altitude.
+    @Test(arguments: [(300.0, 180.0), (900, 60), (0, 0), (0, 420)])
+    func measuresBacklash(slack: (Double, Double)) async throws {
+        let rig = Rig(backlash: [.azimuth: slack.0, .altitude: slack.1])
+        rig.coordinator.compensatesBacklash = true
+        await rig.coordinator.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.calibrate()
+        let measured = try #require(rig.coordinator.calibration?.backlash)
+        // 6 arcseconds move the star 1.5 pixels, about the error of the measured star.
+        #expect(abs((measured[.azimuth] ?? -99) - slack.0) < 0.05 * slack.0 + 6, "\(measured)")
+        #expect(abs((measured[.altitude] ?? -99) - slack.1) < 0.05 * slack.1 + 6, "\(measured)")
+        #expect(rig.coordinator.state.message?.hasPrefix("Mount calibrated. Backlash: azimuth ") == true)
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+        await rig.coordinator.disconnect()
+    }
+
+    /// With the backlash made up for, a small correction the other way takes one move; without, it needs more.
+    @Test func makesUpForBacklashOnAReversal() async throws {
+        var moves: [Bool: Int] = [:]
+        for compensates in [true, false] {
+            let rig = Rig(backlash: [.azimuth: 480, .altitude: 480])
+            let c = rig.coordinator
+            c.compensatesBacklash = true
+            await c.connect(rig.mount, simulated: true, stopTracking: true)
+            try await rig.calibrate()
+            c.compensatesBacklash = compensates
+            var most = 0
+            c.onChange = { if case .recentering(let i) = c.state.activity { most = max(most, i) } }
+            // There and back along azimuth (200 degrees), so that the second correction reverses.
+            for distance in [60.0, -60] {
+                let now = await rig.measure().offset
+                await rig.field.move(by: Point2(cos(200 * .pi / 180), sin(200 * .pi / 180)) * distance - now)
+                c.recenter()
+                try await rig.wait("recentering") { !c.isAutomating }
+            }
+            moves[compensates] = most
+            if compensates {
+                #expect(c.state.message == nil)
+                #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+            }
+            await c.disconnect()
+        }
+        // The last look, which finds the star centered, counts too.
+        #expect(moves[true] == 2, "\(moves)")
+        #expect((moves[false] ?? 0) > 2, "\(moves)")
+    }
+
+    /// The arrows are followed too: recentering after one makes up for the reversal at once.
+    @Test func backlashFollowsTheArrows() async throws {
+        let rig = Rig(backlash: [.azimuth: 300, .altitude: 300])
+        let c = rig.coordinator
+        c.compensatesBacklash = true
+        await c.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.calibrate()
+        var most = 0
+        c.onChange = { if case .recentering(let i) = c.state.activity { most = max(most, i) } }
+        c.setJogRate(6)
+        c.jog(.left)
+        try await rig.wait("the jog to time out") { c.state.activity == .idle }
+        // Left was positive, so this reverses.
+        await rig.field.move(by: Point2(cos(200 * .pi / 180), sin(200 * .pi / 180)) * 60 - (await rig.measure().offset))
+        c.recenter()
+        try await rig.wait("recentering") { !c.isAutomating }
+        #expect(most == 2)
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+        await c.disconnect()
+    }
+
+    /// After connecting, nobody knows where the gears stand: the app keeps pushing until the star follows.
+    @Test func recentersWithUnknownGears() async throws {
+        let rig = Rig(backlash: [.azimuth: 600, .altitude: 600])
+        let c = rig.coordinator
+        c.compensatesBacklash = true
+        await c.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.calibrate()
+        await c.disconnect()
+        await c.connect(rig.mount, simulated: true, stopTracking: true)
+        await rig.field.move(by: Point2(cos(200 * .pi / 180), sin(200 * .pi / 180)) * -35 - (await rig.measure().offset))
+        c.recenter()
+        try await rig.wait("recentering") { !c.isAutomating }
+        #expect(c.state.message == nil)
+        #expect(await rig.measure().offset.length <= 0.04 * 540 + 1)
+        await c.disconnect()
+    }
+
+    /// Switched off, calibrating doesn't measure the backlash.
+    @Test func backlashIsNotMeasuredWhenOff() async throws {
+        let rig = Rig(backlash: [.azimuth: 300, .altitude: 300])
+        await rig.coordinator.connect(rig.mount, simulated: true, stopTracking: true)
+        try await rig.calibrate()
+        #expect(rig.coordinator.calibration?.backlash == nil)
+        #expect(rig.coordinator.state.message == "Mount calibrated.")
+        await rig.coordinator.disconnect()
     }
 
     /// The star is recentered when it is farther off than the caller allows.

@@ -49,7 +49,9 @@ public class SimParityTests
         var clock = new VirtualMountClock();
         var total = Point2.Zero;
         int calls = 0;
-        var mount = new SimulatedMount(p => { total += p; calls++; return Task.CompletedTask; }, clock: clock, tickInterval: null);
+        double slack = doc.RootElement.TryGetProperty("backlash", out var b) ? b.GetDouble() : 0;
+        var mount = new SimulatedMount(p => { total += p; calls++; return Task.CompletedTask; }, clock: clock, tickInterval: null,
+            backlash: new Dictionary<MountAxis, double> { [MountAxis.Azimuth] = slack, [MountAxis.Altitude] = slack });
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await using var log = mount.Log.GetAsyncEnumerator(cts.Token);
         var obs = doc.RootElement.GetProperty("observations");
