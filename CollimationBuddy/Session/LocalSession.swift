@@ -1090,6 +1090,12 @@ extension LocalSession {
 
     /// Stops all movement of the mount.
     func stopMount() { coordinator.stop() }
+    #if os(macOS)
+    /// Stops the mount before the Mac sleeps; returns when the mount has confirmed or doesn't answer.
+    func prepareForSleep() async { await coordinator.prepareForSleep() }
+    /// Lets the mount move again after the Mac woke up.
+    func wake() { coordinator.wake() }
+    #endif
     /// Learns how the mount moves the star.
     func calibrateMount() { coordinator.calibrate() }
     /// Forgets how the mount moves the star.

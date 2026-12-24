@@ -30,15 +30,7 @@ struct MountPanel<S: ControlSurface>: View {
                     .foregroundStyle(.secondaryText)
             }
 
-            Section {
-                Button { showStars = true } label: {
-                    Label("Find a Star to Collimate On", systemImage: "sparkles")
-                }
-            } footer: {
-                Text("Suggests bright stars that are up now and, once the mount is synced on one, slews to them.")
-                    .foregroundStyle(.secondaryText)
-            }
-
+            // Before the stars, so that the arrows show in a half-height sheet.
             if mount.connection.isConnected {
                 Section {
                     JogPad(surface: surface)
@@ -61,7 +53,18 @@ struct MountPanel<S: ControlSurface>: View {
                          : "Before the mount is calibrated, left/right drive azimuth and up/down drive altitude.")
                         .foregroundStyle(.secondaryText)
                 }
+            }
 
+            Section {
+                Button { showStars = true } label: {
+                    Label("Find a Star to Collimate On", systemImage: "sparkles")
+                }
+            } footer: {
+                Text("Suggests bright stars that are up now and, once the mount is synced on one, slews to them.")
+                    .foregroundStyle(.secondaryText)
+            }
+
+            if mount.connection.isConnected {
                 Section {
                     Button {
                         surface.calibrateMount()

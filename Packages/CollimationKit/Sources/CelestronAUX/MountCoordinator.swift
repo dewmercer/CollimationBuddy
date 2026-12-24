@@ -116,6 +116,8 @@ public final class MountCoordinator {
     /// Which mounts may still be moving (true for the simulated one), because the link dropped while
     /// they moved. The next connect or reconnect stops them.
     private var stopsOwed: Set<Bool> = []
+    /// From `prepareForSleep()` until `wake()`: nothing may start moving the mount.
+    private var isAsleep = false
     // Jogging
     private var jogMove: (axis: MountAxis, direction: MoveDirection)?
     private var jogDeadline = 0.0
@@ -376,6 +378,82 @@ public final class MountCoordinator {
         Task { await controller?.stopAll() }
     }
 
+    // MARK: Sleep
+
+    /// How the messages about going to sleep begin.
+    private static let slept = "The Mac went to sleep, so "
+
+    /// The Mac goes to sleep, after which nothing can stop a moving mount: stops whatever moves it and
+    /// turns Keep Centered off. Nothing can start a movement until `wake()`. A mount that isn't moving is
+    /// left alone, because the hand control may be slewing it. Let the Mac sleep once this returns: the
+    /// mount has then confirmed the stop, or failed to answer.
+    public func prepareForSleep() async {
+        isAsleep = true
+        let wasCentering = state.keepCentered
+        setKeepCentered(false)
+        let moves = activity != nil || state.activity != .idle
+        guard let controller, moves else {
+            if wasCentering { state.message = Self.slept + "Keep Centered was turned off." }
+            await finishMovements() // the stop of an arrow just let go may still be on its way
+            return
+        }
+        jogEpoch += 1
+        cancelActivity()
+        endJog()
+        let stopped = await stopMotors(of: controller)
+        await finishMovements()
+        guard self.controller === controller else { return }
+        state.message = stopped
+            ? Self.slept + "the mount was stopped" + (wasCentering ? " and Keep Centered was turned off." : ".")
+            : Self.leftMoving
+    }
+
+    /// The Mac is awake again: movements may start. A stop that the mount had not confirmed is sent again.
+    public func wake() {
+        guard isAsleep else { return }
+        isAsleep = false
+        guard isStopOwed, let controller, state.connection.isConnected else { return } // else connecting stops it
+        Task {
+            guard await stopMotors(of: controller), self.controller === controller else { return }
+            state.message = "The mount was stopped."
+        }
+    }
+
+    /// Stops both axes, and remembers that a stop is owed until both have confirmed it.
+    /// - Parameter controller: The mount.
+    /// - Returns: Whether both axes confirmed.
+    private func stopMotors(of controller: any MountController) async -> Bool {
+        let simulated = state.isSimulated
+        stopsOwed.insert(simulated)
+        // Both at once, so that no other request gets between them.
+        async let azimuth = Self.confirmsStop(.azimuth, of: controller)
+        async let altitude = Self.confirmsStop(.altitude, of: controller)
+        let confirmed = await (azimuth, altitude)
+        guard confirmed.0, confirmed.1 else { return false }
+        stopsOwed.remove(simulated)
+        return true
+    }
+
+    /// Stops an axis.
+    /// - Parameters:
+    ///   - axis: The axis.
+    ///   - controller: The mount.
+    /// - Returns: Whether the axis confirmed.
+    private nonisolated static func confirmsStop(_ axis: MountAxis, of controller: any MountController) async -> Bool {
+        do {
+            try await controller.stop(axis)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Waits until a cancelled automation and the arrows have sent their own last stops.
+    private func finishMovements() async {
+        await automationMotion?.value
+        await jogCommands?.value
+    }
+
     /// Cancels the running automation, if any. A jog is left alone.
     private func cancelActivity() {
         activity?.cancel()
@@ -401,6 +479,7 @@ public final class MountCoordinator {
             endJog()
             return
         }
+        guard !isAsleep else { return }
         if activity != nil { cancelActivity() } // manual control overrides automation
         let move = axisMove(for: direction)
         jogDeadline = clock.now + tuning.jogTimeout
@@ -527,7 +606,7 @@ public final class MountCoordinator {
 
     /// True when a recenter can start now.
     public var canRecenter: Bool {
-        state.connection.isConnected && state.isCalibrated && state.activity == .idle
+        state.connection.isConnected && state.isCalibrated && state.activity == .idle && !isAsleep
     }
 
     /// Feed every analyzed frame; recenters when the star has drifted past the keep-centered
@@ -588,6 +667,7 @@ public final class MountCoordinator {
             state.message = MountError.notConnected.localizedDescription
             return
         }
+        guard !isAsleep else { return }
         endJog()
         let previous = activity
         let jogs = jogCommands
