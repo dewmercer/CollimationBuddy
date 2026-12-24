@@ -7,6 +7,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+import CollimationCore
 import CollimationUI
 import SwiftUI
 
@@ -84,6 +85,8 @@ struct ContentView: View {
     /// The role chosen since the app started, or nil when none is. It is kept only while the app
     /// runs, so that every start asks again.
     @Binding var chosenRole: AppRole?
+    /// The mode this device last used as the scope camera, for the colors of the role choice.
+    @AppStorage(LocalSession.observingModeKey) private var savedMode: ObservingMode = .day
 
     /// The chosen role if this device may take it; else the only role it may take (an iPad is
     /// always a remote), or nil to ask.
@@ -97,23 +100,31 @@ struct ContentView: View {
     private var canChangeRole: Bool { AppRole.available.count > 1 }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                switch role {
-                case .scopeCamera: ScopeCameraView()
-                case .remote: RemoteRootView()
-                case nil: RoleSelectionView { chosenRole = $0 }
+        if let role {
+            NavigationStack {
+                Group {
+                    switch role {
+                    case .scopeCamera: ScopeCameraView()
+                    case .remote: RemoteRootView()
+                    }
                 }
-            }
-            .environment(\.changeRole, canChangeRole ? ChangeRoleAction { chosenRole = nil } : nil)
-            .toolbar {
-                // Shown until a session starts; the session screen has it in Settings.
-                if role != nil && canChangeRole {
-                    ToolbarItem(placement: Self.changeRolePlacement) {
-                        Button("Change Role", systemImage: "arrow.left.arrow.right") { chosenRole = nil }
+                .environment(\.changeRole, canChangeRole ? ChangeRoleAction { chosenRole = nil } : nil)
+                .toolbar {
+                    // Shown until a session starts; the session screen has it in Settings.
+                    if canChangeRole {
+                        ToolbarItem(placement: Self.changeRolePlacement) {
+                            Button("Change Role", systemImage: "arrow.left.arrow.right") { chosenRole = nil }
+                        }
                     }
                 }
             }
+        } else {
+            // A stack of its own, so that the night colors also cover its title but no session,
+            // which has its own.
+            NavigationStack {
+                RoleSelectionView(isNight: savedMode == .night) { chosenRole = $0 }
+            }
+            .nightColors(savedMode == .night)
         }
     }
 }
@@ -130,6 +141,9 @@ extension ContentView {
 }
 
 struct RoleSelectionView: View {
+    /// Whether the screen is shown in the red night colors, which need brighter small text.
+    var isNight = false
+    /// Called with the role the user taps.
     var onSelect: (AppRole) -> Void
 
     var body: some View {
@@ -140,7 +154,8 @@ struct RoleSelectionView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(role.title).font(.headline)
-                                Text(role.summary).font(.subheadline).foregroundStyle(.secondary)
+                                Text(role.summary).font(.subheadline)
+                                    .foregroundStyle(isNight ? AnyShapeStyle(Color.secondaryText) : AnyShapeStyle(.secondary))
                             }
                         } icon: {
                             Image(systemName: role.systemImage)

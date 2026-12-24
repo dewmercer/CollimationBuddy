@@ -134,7 +134,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
             "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
             "**Night** mode tints everything deep red to protect your dark adaptation. Turn the screen brightness down as well.",
-            "Switch with the moon or sun button beside **Coarse** and **Fine**, or in Settings. The app starts in Day mode the first time, and then remembers your choice.",
+            "Switch with the moon or sun button beside **Coarse** and **Fine**, or in Settings. The app starts in Day mode the first time, and then remembers your choice. After Night mode, the screen that asks for the role is red too.",
             "For a real star, switch to Night before connecting the mount, so that its tracking stays on. If Day mode turned tracking off, turn it back on at the hand control.",
         ]),
         HelpTopic(title: "Recording Frames", systemImage: "record.circle", paragraphs: [
