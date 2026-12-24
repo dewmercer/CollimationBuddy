@@ -40,7 +40,7 @@ final class MountFlowUITests: XCTestCase {
 
         // Uncalibrated jog: right drives azimuth.
         let right = app.collectionViews.buttons["Move star right"] // the sheet's pad
-        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        reveal(right, in: app) // below the edge of a low half-height sheet
         right.press(forDuration: 1.5)
         snapshot(app, "1-connected")
 
@@ -91,12 +91,15 @@ final class MountFlowUITests: XCTestCase {
         // Hold the arrow, then swipe up to the app switcher with the finger still down.
         let moving = app.staticTexts["Moving…"]
         var movedWhileHeld = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            MainActor.assumeIsolated { movedWhileHeld = moving.exists }
+        // Several checks, because on a slow machine the touch begins more than a second late.
+        for delay in [1.5, 2, 2.5, 3, 3.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                MainActor.assumeIsolated { movedWhileHeld = movedWhileHeld || moving.exists }
+            }
         }
         let start = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: arrow.frame.midX, dy: min(arrow.frame.maxY - 6, bottom - 3)))
-        start.press(forDuration: 3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.4 * bottom)),
+        start.press(forDuration: 4, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.4 * bottom)),
                     withVelocity: 600, thenHoldForDuration: 1)
         snapshot(app, "1-app-switcher")
         // Without the app switcher the press was not cancelled but released, which proves nothing.
@@ -163,7 +166,9 @@ final class MountFlowUITests: XCTestCase {
         connect.tap()
         XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10), "Should connect")
         if !onPad {
-            app.navigationBars["Scope Connection"].swipeUp() // expand the iPhone sheet
+            // Expand the iPhone sheet: drag it to the top, because a short swipe can fall back.
+            let title = app.navigationBars["Scope Connection"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            title.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
             sleep(1)
         }
         return app

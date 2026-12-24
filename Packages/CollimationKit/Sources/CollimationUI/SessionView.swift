@@ -126,7 +126,7 @@ public struct SessionView<S: ControlSurface>: View {
             .observingTheme(surface.observingMode)
             .presentationBackground(.black)
             .presentationDetents([.large])
-            .frame(minWidth: 420, minHeight: 560)
+            .macSheetSize(minWidth: 420, minHeight: 560)
         }
         .sheet(isPresented: $showMount) {
             NavigationStack {
@@ -143,7 +143,7 @@ public struct SessionView<S: ControlSurface>: View {
             // The system's glass sheet background is outside the night tint: keep it black.
             .presentationBackground(.black)
             .presentationDetents([.medium, .large])
-            .frame(minWidth: 380, minHeight: 520)
+            .macSheetSize(minWidth: 380, minHeight: 520)
         }
         .sheet(isPresented: $showControls) {
             NavigationStack {
@@ -157,7 +157,7 @@ public struct SessionView<S: ControlSurface>: View {
             // The system's glass sheet background is outside the night tint: keep it black.
             .presentationBackground(.black)
             .presentationDetents([.medium, .large])
-            .frame(minWidth: 360, minHeight: 420)
+            .macSheetSize(minWidth: 360, minHeight: 420)
         }
     }
 
