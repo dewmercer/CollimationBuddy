@@ -249,7 +249,7 @@ A remote controls the session on the scope camera, so a change on one device sho
 | Coarse or Fine, Day or Night | Rotating and flipping the image | **Zoomed Star** |
 | Calibrating and following the screw instructions | **Allow Bluetooth Remotes** and **Forget Paired Devices** | **Speak Instructions** |
 | Camera settings | **Use Installed Camera Software** (Mac) | **Say "Done"** |
-| All mount controls | The collimated chime (you turn it on or off from any device) | |
+| All mount controls and **Compensate for Backlash** | The collimated chime (you turn it on or off from any device) | |
 | Tolerance, telescope profiles, history and recording | Saved recordings, profiles and history | |
 
 ### Hear the instructions
@@ -283,6 +283,13 @@ With a SkyPortal WiFi module, you can move the telescope from the scope camera o
 4. On either device, open the mount panel (the button with arrows, or the **Mount** tab) and tap **Connect**.
 5. Hold an arrow to move the telescope, and let go to stop. The stop button in the middle stops everything.
 6. With the star in view, tap **Calibrate Mount**. After that, each arrow moves the star that way on the screen, and **Recenter Star** and **Keep Centered** work.
+
+If the mount's gears have a lot of slack (backlash), the motor turns for a moment after each change of direction before the telescope follows, and recentering takes many small moves. To correct for that:
+
+1. Turn on **Settings › Compensate for Backlash**. It is off to start with, and you can change it from any device.
+2. With the star in view, calibrate the mount again. The app measures the slack of each axis and shows it in the mount panel when it finishes.
+
+The app then makes up for the slack when it recenters the star or searches for it. The arrows work as before. This has been tried only with a simulated mount so far.
 
 **Find a Star to Collimate On** can also point the telescope at a star. Someone must stay with the telescope while it moves, even when you control it from a remote. See [Moving the telescope](docs/HOWTO.md#moving-the-telescope) in How to Collimate.
 
@@ -328,6 +335,7 @@ With a Mac as the scope camera, plug the camera into the Mac in step 2 and join 
 | "No camera found" (Mac) | Check the USB cable, and that other programs aren't using the camera. For ToupTek and QHYCCD, check **Use Installed Camera Software**. |
 | "Camera access is off" | Allow the camera in **Privacy & Security › Camera**. |
 | "This camera sets its own exposure" (Mac) | The camera's exposure can't be set. Use another camera if the star is too bright. |
+| Recentering takes many small moves, or stops with "Recentering is not converging" | The mount's gears may have a lot of slack. Turn on **Settings › Compensate for Backlash**, then calibrate the mount again. |
 | The star drifts after you connect the mount | Day mode may have turned tracking off. Switch to **Night**, then turn tracking on at the hand control. |
 | A chime plays at the telescope but not on the remote | The chime plays only on the scope camera. Turn on **Speak Instructions** on the remote to hear when it is collimated. |
 
