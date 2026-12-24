@@ -34,6 +34,12 @@ struct CollimationBuddyMacApp: App {
             ContentView(chosenRole: $chosenRole)
                 .frame(minWidth: 720, minHeight: 480)
         }
+        .commands {
+            // The app offers nothing to other apps' services, and has no help book: its item only says
+            // that help isn't available. The app's own help is in the window.
+            CommandGroup(replacing: .systemServices) {}
+            CommandGroup(replacing: .help) {}
+        }
     }
 }
 
@@ -41,6 +47,12 @@ struct CollimationBuddyMacApp: App {
 private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The longest that quitting waits for the mount and the camera.
     private static let quitLimit = Duration.seconds(5)
+
+    /// Keeps the tab commands out of the View and Window menus: there is only one window.
+    /// - Parameter notification: Unused.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
 
     /// Closing the window quits the app.
     /// - Parameter sender: The app.
