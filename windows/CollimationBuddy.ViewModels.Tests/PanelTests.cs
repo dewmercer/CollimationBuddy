@@ -229,6 +229,7 @@ public class PanelTests
 
         await f.Feed(s, 10); // the screw was not turned
         Assert.True(vm.HasFailed);
+        Assert.Equal("Try Again", vm.CalibrateLabel);
         Assert.Equal(s.Guidance.CalibrationPhase!.Message, vm.Text);
         vm.CalibrateCommand.Execute(null); // Try Again
         Assert.False(vm.HasFailed);
@@ -246,6 +247,14 @@ public class PanelTests
         SessionMountTests.Prepare(f, p => p with { Calibrations = new[] { new ScrewCalibration(AnalysisMode.Coarse, responses) } });
         ScopeSession s = await f.StartAsync();
         using var vm = new GuidanceViewModel(s);
+        Assert.Equal(GuidancePanel.Doubtful, vm.Panel);
+        Assert.Equal("Has the camera moved?", vm.Title);
+        Assert.Equal("The screws were calibrated earlier. If the camera has been taken off or turned since then, the app can name the wrong screw.", vm.Hint);
+        Assert.Equal("Recalibrate", vm.CalibrateLabel);
+        Assert.Equal("It Hasn't Moved", vm.KeepLabel);
+        Assert.True(vm.KeepCommand.CanExecute(null));
+        vm.KeepCommand.Execute(null);
+        Assert.False(vm.KeepCommand.CanExecute(null));
         Assert.Equal(GuidancePanel.Instructions, vm.Panel);
         Assert.Equal("Measuring…", vm.Title);
         Assert.Empty(vm.Steps);
@@ -273,10 +282,31 @@ public class PanelTests
         await f.Feed(s, 60);
         Assert.Equal(GuidancePanel.Collimated, vm.Panel);
         Assert.Equal("Collimated", vm.Title);
+        Assert.Equal("Calibrate", vm.CalibrateLabel);
         Assert.Equal("For the final touch, focus close to the star and switch to Fine.", vm.Hint);
         vm.SwitchToFineCommand.Execute(null);
         Assert.Equal(AnalysisMode.Fine, s.AnalysisMode);
         Assert.False(vm.SwitchToFineCommand.CanExecute(null));
+    });
+
+    /// <summary>What the panel says when a turn made the reading worse.</summary>
+    [Fact]
+    public Task WorseReadingTexts() => Run(async f =>
+    {
+        var responses = SessionGuidanceTests.Responses.ToDictionary(r => r.Key, r => r.Value * (1 / 60.0));
+        SessionMountTests.Prepare(f, p => p with { Calibrations = new[] { new ScrewCalibration(AnalysisMode.Coarse, responses) } });
+        ScopeSession s = await f.StartAsync();
+        using var vm = new GuidanceViewModel(s);
+        vm.KeepCommand.Execute(null);
+        await f.Feed(s, 45, new Point2(8, 0));
+        await f.Feed(s, 60, new Point2(14, 0));
+        Assert.Equal(GuidancePanel.Doubtful, vm.Panel);
+        Assert.Equal("The reading got worse", vm.Title);
+        Assert.Equal("If you turned the screw as shown, the calibration no longer fits. The camera may have turned.", vm.Hint);
+        Assert.Equal("Keep Going", vm.KeepLabel);
+        Assert.Empty(vm.Steps);
+        vm.CalibrateCommand.Execute(null);
+        Assert.Equal(GuidancePanel.Calibrating, vm.Panel);
     });
 
     /// <summary>A correction of more than half a turn is done in two goes.</summary>

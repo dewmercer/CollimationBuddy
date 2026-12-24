@@ -249,4 +249,18 @@ public class AnnouncerTests
         Assert.Empty(Run(a, Guiding(BQuarter), 3, 10));
         Assert.NotEmpty(Run(b, Guiding(BQuarter), 3, 10));
     }
+
+    /// <summary>A doubt about the calibration is spoken once, and the instruction again after it.</summary>
+    [Fact]
+    public void DoubtsAreSpokenOnce()
+    {
+        var a = new GuidanceAnnouncer();
+        var asking = new GuidanceState { IsCalibrated = true, CalibrationDoubt = CalibrationDoubt.MayHaveMoved };
+        Assert.Equal(new[] { "Has the phone or camera moved since you calibrated the screws? Answer on the screen." },
+            Run(a, asking, 0, 40).Select(s => s.Text));
+        Assert.Equal(new[] { "Screw B, tighten a quarter turn." }, Run(a, Guiding(BQuarter), 40.5, 45).Select(s => s.Text));
+        Assert.Equal(new[] { "The reading got worse. If you turned the screw as shown, calibrate the screws again." },
+            Run(a, asking with { CalibrationDoubt = CalibrationDoubt.GotWorse }, 45.5, 60).Select(s => s.Text));
+        Assert.Equal(new[] { "Screw B, tighten a quarter turn." }, Run(a, Guiding(BQuarter), 60.5, 65).Select(s => s.Text));
+    }
 }

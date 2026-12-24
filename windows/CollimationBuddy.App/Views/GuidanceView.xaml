@@ -44,7 +44,8 @@
                 </ItemsControl>
                 <TextBlock local:Show.Text="{x:Bind Guidance.Hint, Mode=OneWay}" Style="{StaticResource SecondaryText}" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="Calibrate" Content="Calibrate" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Guidance.CalibrateCommand}" />
+                    <Button x:Name="Calibrate" Content="{x:Bind Guidance.CalibrateLabel, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Guidance.CalibrateCommand}" />
+                    <Button x:Name="Keep" Content="{x:Bind Guidance.KeepLabel, Mode=OneWay}" Command="{x:Bind Guidance.KeepCommand}" />
                     <Button x:Name="Done" Content="Done" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind Guidance.DoneCommand}" />
                     <Button x:Name="Fine" Content="Switch to Fine" Command="{x:Bind Guidance.SwitchToFineCommand}" />
                     <Button x:Name="Cancel" Content="Cancel" Command="{x:Bind Guidance.CancelCommand}" />

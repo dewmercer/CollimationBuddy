@@ -68,6 +68,7 @@ public sealed partial class ScopeSession
         // Also without a saved calibration: one may be finishing right now, measured in the old picture.
         _ = ChangeMountCalibrationAsync(profileStore.Active.MountCalibration?.Transformed(delta), () => coordinator.TransformCalibration(delta));
         calibrator = null; // measurements in the old orientation no longer apply
+        calibrationMonitor.Restart();
         ResetEstimate();
         detector.Reset();
         RefreshGuidance();
@@ -104,6 +105,7 @@ public sealed partial class ScopeSession
     {
         logger.StartSession(profileStore.ActiveID); // a new telescope: a new history entry
         calibrator = null;
+        calibrationMonitor.DoubtAll(); // the camera goes from one telescope to another
         LoadCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
         if (!UsesSimulatedStar) SetCameraSettings(profileStore.Active.CameraSettings);

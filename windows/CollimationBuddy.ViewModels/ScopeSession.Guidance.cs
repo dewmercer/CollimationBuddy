@@ -20,6 +20,9 @@ public sealed partial class ScopeSession
     /// <summary>Decides when the scope is collimated.</summary>
     private readonly CollimationDetector detector = new();
 
+    /// <summary>Notices when a screw calibration may no longer fit.</summary>
+    private readonly CalibrationMonitor calibrationMonitor = new();
+
     /// <summary>Follows the star's size.</summary>
     private readonly FocusTracker focusTracker = new();
 
@@ -70,6 +73,7 @@ public sealed partial class ScopeSession
         if (mode == AnalysisMode) return;
         AnalysisMode = mode;
         calibrator = null; // calibrations are per mode
+        calibrationMonitor.Restart();
         ResetMeasurements();
     }
 
@@ -101,6 +105,14 @@ public sealed partial class ScopeSession
     {
         services.Ui.VerifyAccess();
         calibrator = null;
+        RefreshGuidance();
+    }
+
+    /// <summary>Goes on with the calibration that <see cref="GuidanceState.CalibrationDoubt"/> is about.</summary>
+    public void KeepScrewCalibration()
+    {
+        services.Ui.VerifyAccess();
+        calibrationMonitor.Keep(AnalysisMode, calibrations.Values);
         RefreshGuidance();
     }
 
@@ -202,11 +214,17 @@ public sealed partial class ScopeSession
                 calibrations[result.Mode] = result;
                 PersistCalibrations();
                 calibrator = null;
+                calibrationMonitor.Calibrated(result.Mode);
                 services.Feedback.CalibrationFinished();
             }
             else services.Feedback.Step();
         }
-        if (calibrator is null && detector.Update(Estimate, Threshold, Elapsed, measured)) services.Feedback.Collimated(SoundCues);
+        if (calibrator is null)
+        {
+            if (detector.Update(Estimate, Threshold, Elapsed, measured)) services.Feedback.Collimated(SoundCues);
+            calibrationMonitor.Observe(Estimate, measured, calibrations.ContainsKey(AnalysisMode), detector.IsCollimated,
+                services.Time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0);
+        }
         LogHistory();
         RefreshGuidance();
     }
@@ -231,7 +249,8 @@ public sealed partial class ScopeSession
             return;
         }
         g = g with { IsCollimated = detector.IsCollimated };
-        if (!g.IsCollimated && calibration is not null && Estimate is { SampleCount: >= 5 } e && e.Mode == AnalysisMode)
+        if (!g.IsCollimated && calibration is not null) g = g with { CalibrationDoubt = calibrationMonitor.Doubt(AnalysisMode) };
+        if (!g.IsCollimated && g.CalibrationDoubt is null && calibration is not null && Estimate is { SampleCount: >= 5 } e && e.Mode == AnalysisMode)
             g = g with { Instructions = GuidanceSolver.Solve(GuidanceSolver.ErrorVector(e), calibration) };
         Guidance = g;
     }

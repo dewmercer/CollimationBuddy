@@ -131,6 +131,7 @@ struct MessageCodingTests {
             .setAnalysisMode(.fine), .setObservingMode(.night),
             .setCameraSettings(.default), .setAutoExposure(false), .setUsesSimulatedStar(true),
             .startScrewCalibration, .confirmScrewTurned, .cancelScrewCalibration, .clearScrewCalibration,
+            .keepScrewCalibration,
             .setSoundCues(false), .simulateScrewTurn(ScrewInstruction(screw: .a, turns: 0.125)),
             .setStarAltitudes(min: 25, max: 65), .syncOnStar("Vega"), .slewToStar("Deneb"), .clearStarSyncs, .updateLocation,
         ]

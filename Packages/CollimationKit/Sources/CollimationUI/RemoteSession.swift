@@ -226,6 +226,8 @@ public final class RemoteSession: ControlSurface {
     public func cancelScrewCalibration() { client.send(.cancelScrewCalibration) }
     /// Asks the scope camera to forget the screw calibration.
     public func clearScrewCalibration() { client.send(.clearScrewCalibration) }
+    /// Tells the scope camera that the calibration still fits.
+    public func keepScrewCalibration() { client.send(.keepScrewCalibration) }
 
     /// Turns the scope camera's sounds on or off.
     /// - Parameter enabled: Whether it is on.
@@ -366,6 +368,7 @@ extension ControlSurface {
         case .confirmScrewTurned: confirmScrewTurned()
         case .cancelScrewCalibration: cancelScrewCalibration()
         case .clearScrewCalibration: clearScrewCalibration()
+        case .keepScrewCalibration: keepScrewCalibration()
         case .setSoundCues(let on): setSoundCues(on)
         case .simulateScrewTurn(let i): simulateScrewTurn(i)
         case .connectMount: connectMount()

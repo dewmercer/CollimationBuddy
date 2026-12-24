@@ -174,6 +174,8 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case confirmScrewTurned
     case cancelScrewCalibration
     case clearScrewCalibration
+    /// The answer to `GuidanceState.calibrationDoubt`: go on with the calibration.
+    case keepScrewCalibration
     case setSoundCues(Bool)
     case simulateScrewTurn(ScrewInstruction)
     // Mount (SkyPortal)

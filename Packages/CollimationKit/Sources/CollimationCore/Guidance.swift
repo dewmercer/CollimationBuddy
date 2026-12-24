@@ -394,6 +394,8 @@ public struct GuidanceState: Codable, Sendable, Equatable {
     public var measurementProgress: Double
     public var instructions: [ScrewInstruction]
     public var isCollimated: Bool
+    /// Why the calibration may no longer fit, so there are no instructions; nil otherwise.
+    public var calibrationDoubt: CalibrationDoubt?
 
     /// The guidance shown to the user.
     /// - Parameters:
@@ -404,9 +406,11 @@ public struct GuidanceState: Codable, Sendable, Equatable {
     ///   - measurementProgress: How much of the current measurement is done. Valid range: 0 to 1.
     ///   - instructions: The screw turns to make, largest first.
     ///   - isCollimated: Whether the telescope is collimated.
+    ///   - calibrationDoubt: Why the calibration may no longer fit, or nil.
     public init(mode: AnalysisMode = .coarse, isCalibrated: Bool = false, calibrationPhase: CalibrationPhase? = nil,
                 calibrationStep: Double = 1.0 / 8, measurementProgress: Double = 0,
-                instructions: [ScrewInstruction] = [], isCollimated: Bool = false) {
+                instructions: [ScrewInstruction] = [], isCollimated: Bool = false,
+                calibrationDoubt: CalibrationDoubt? = nil) {
         self.mode = mode
         self.isCalibrated = isCalibrated
         self.calibrationPhase = calibrationPhase
@@ -414,5 +418,6 @@ public struct GuidanceState: Codable, Sendable, Equatable {
         self.measurementProgress = measurementProgress
         self.instructions = instructions
         self.isCollimated = isCollimated
+        self.calibrationDoubt = calibrationDoubt
     }
 }
