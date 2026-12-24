@@ -66,7 +66,7 @@ ToupTek's and QHYCCD's SDKs come without a licence that allows redistributing th
 
 The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 
-**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures.
+**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures. [USING.md](USING.md) explains how to use an iPhone, iPad or Mac as the scope camera or a remote, and how to connect them.
 
 ### Remote control
 
