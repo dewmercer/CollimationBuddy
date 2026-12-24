@@ -202,7 +202,7 @@ Some guest and public networks stop devices from seeing each other. Use another 
 Best at the telescope when the scope camera is an iPhone. It gives a larger, faster image than Bluetooth. The iPhone's mobile plan must allow Personal Hotspot.
 
 1. On the scope-camera iPhone, turn on **Personal Hotspot** in the iPhone's Settings and allow others to join.
-2. If you use SkyPortal, join the iPhone to the SkyPortal WiFi.
+2. If you use SkyPortal, join the iPhone to the SkyPortal WiFi. It can use both at once.
 3. On the remote, join the iPhone's hotspot in the WiFi settings.
 4. Open Collimation Buddy on the remote and tap the iPhone in the list.
 
@@ -293,7 +293,7 @@ This example uses an iPhone on the eyepiece, a SkyPortal module and an iPad.
 1. Let the telescope cool for at least 30 minutes, and align it with the hand control.
 2. Attach the iPhone to the eyepiece. Turn on its Personal Hotspot, then join it to the SkyPortal WiFi.
 3. Open Collimation Buddy on the iPhone, choose **Scope Camera** and switch to **Night**.
-4. Join the iPad to the iPhone's hotspot, open Collimation Buddy and tap the iPhone in the list. If that doesn't work, use Bluetooth.
+4. Join the iPad to the iPhone's hotspot, open Collimation Buddy and tap the iPhone in the list.
 5. From here on, use the iPad. Open **Mount** and tap **Connect**.
 6. Center a bright star and defocus it into a donut. Tap **Calibrate Mount**.
 7. Stand at the front of the telescope with the iPad in view. Tap **Calibrate** and tighten each screw as asked, tapping **Done** each time.
