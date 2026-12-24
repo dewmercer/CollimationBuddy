@@ -9,6 +9,7 @@ using CollimationBuddy.Core;
 using CollimationBuddy.ViewModels;
 using CollimationBuddy.ViewModels.Panels;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -61,12 +62,14 @@ public sealed partial class SessionPage : UserControl
         StatusPlace.SizeChanged += (_, _) => PlaceArrows();
         Dialogs.Opening += EndJog;
         ShowMode();
+        ShowObservingMode();
         StatusPlace.Child = new StatusView(session);
         Live.Drawn += (bitmap, star) => Inset.ShowPart(bitmap, session.ShowStarInset ? star : null, isWide == true ? 200 : 130);
         Live.Follow(session);
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ScopeSession.AnalysisMode)) ShowMode();
+            if (e.PropertyName == nameof(ScopeSession.ObservingMode)) ShowObservingMode();
         };
     }
 
@@ -86,6 +89,18 @@ public sealed partial class SessionPage : UserControl
     /// <param name="sender">The choice.</param>
     /// <param name="e">Unused.</param>
     private void OnMode(object sender, RoutedEventArgs e) => session.SetAnalysisMode(ReferenceEquals(sender, Fine) ? AnalysisMode.Fine : AnalysisMode.Coarse);
+
+    /// <summary>Shows on the day/night button the mode it switches to: a moon by day, a sun at night.</summary>
+    private void ShowObservingMode()
+    {
+        DayNightIcon.Glyph = session.ObservingMode.Other() == ObservingMode.Night ? "\uE708" : "\uE706";
+        AutomationProperties.SetName(DayNight, session.ObservingMode.SwitchTitle());
+    }
+
+    /// <summary>Switches between day and night mode.</summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">Unused.</param>
+    private void OnDayNight(object sender, RoutedEventArgs e) => session.SetObservingMode(session.ObservingMode.Other());
 
     /// <summary>Changes the arrangement when the width passes the threshold.</summary>
     /// <param name="sender">This page.</param>

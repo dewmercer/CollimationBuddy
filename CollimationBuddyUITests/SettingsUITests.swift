@@ -67,6 +67,50 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(scopeCamera.waitForExistence(timeout: 5), "Should be back at the role choice")
     }
 
+    /// With no mode chosen before, the app starts in day mode.
+    @MainActor
+    func testStartsInDayMode() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Artificial star'")).firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "The app should start in day mode")
+        snapshot(app, "1-starts-in-day-mode")
+    }
+
+    /// The day/night button switches the mode, fits on the screen with the other buttons, and the choice is still there
+    /// after the app starts again.
+    @MainActor
+    func testDayNightButtonIsRemembered() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let toNight = app.buttons["Switch to Night"], toDay = app.buttons["Switch to Day"]
+        XCTAssertTrue(toNight.waitForExistence(timeout: 30), "The app should start in day mode")
+        snapshot(app, "1-day")
+        // In the sidebar these are tabs, not buttons of the bar.
+        for name in ["Coarse", "Fine", "Switch to Night", "Settings", "Mount", "Camera"] where app.buttons[name].exists {
+            XCTAssertTrue(app.frame.contains(app.buttons[name].frame), "\(name) should be on the screen")
+        }
+        toNight.tap()
+        XCTAssertTrue(toDay.waitForExistence(timeout: 5), "Should switch to night mode")
+        snapshot(app, "2-night")
+
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Without -uiTestReset an iPad is always a remote")
+        app.terminate()
+        app.launchArguments.removeFirst() // keep the settings this time
+        app.launch()
+        XCTAssertTrue(toDay.waitForExistence(timeout: 30), "Night mode should be remembered")
+        toDay.tap()
+        XCTAssertTrue(toNight.waitForExistence(timeout: 5), "Should switch back to day mode")
+    }
+
     /// Attaches a screenshot to the test's report.
     /// - Parameters:
     ///   - app: The running app.

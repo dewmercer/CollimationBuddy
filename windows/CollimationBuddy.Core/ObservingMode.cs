@@ -46,4 +46,14 @@ public static class ObservingModeExtensions
     /// <param name="mode">The mode.</param>
     /// <returns>"moon.stars" or "sun.max".</returns>
     public static string SystemImage(this ObservingMode mode) => mode == ObservingMode.Night ? "moon.stars" : "sun.max";
+
+    /// <summary>The mode that the day/night button switches to.</summary>
+    /// <param name="mode">The current mode.</param>
+    /// <returns>Day at night, night by day.</returns>
+    public static ObservingMode Other(this ObservingMode mode) => mode == ObservingMode.Night ? ObservingMode.Day : ObservingMode.Night;
+
+    /// <summary>What the day/night button does.</summary>
+    /// <param name="mode">The current mode.</param>
+    /// <returns>"Switch to Day" or "Switch to Night".</returns>
+    public static string SwitchTitle(this ObservingMode mode) => $"Switch to {mode.Other().Title()}";
 }

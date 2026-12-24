@@ -134,6 +134,8 @@ struct HelpTopic: Identifiable {
         HelpTopic(title: "Day Mode and Artificial Stars", systemImage: "sun.max", paragraphs: [
             "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
             "**Night** mode tints everything deep red to protect your dark adaptation. Turn the screen brightness down as well.",
+            "Switch with the moon or sun button beside **Coarse** and **Fine**, or in Settings. The app starts in Day mode the first time, and then remembers your choice.",
+            "For a real star, switch to Night before connecting the mount, so that its tracking stays on. If Day mode turned tracking off, turn it back on at the hand control.",
         ]),
         HelpTopic(title: "Recording Frames", systemImage: "record.circle", paragraphs: [
             "**Record Frames** in Settings saves what the camera sees (about 3 frames a second, up to 600) along with the app's measurements, on the scope camera. On an iPhone they are in **Files › On My iPhone › Collimation Buddy › Recordings**. On a Mac they are in **~/Library/Containers/org.davemercer.CollimationBuddy/Data/Documents/Recordings** (in Finder, choose Go › Go to Folder and paste that path).",

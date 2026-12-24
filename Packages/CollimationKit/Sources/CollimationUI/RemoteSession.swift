@@ -34,7 +34,7 @@ public final class RemoteSession: ControlSurface {
     public private(set) var latestResult: AnalysisResult?
     public private(set) var estimate: RollingEstimator.Estimate?
     public private(set) var analysisMode: AnalysisMode = .coarse
-    public private(set) var observingMode: ObservingMode = .night
+    public private(set) var observingMode: ObservingMode = .day
     public private(set) var cameraSettings: CameraSettings = .default
     public private(set) var cameraCapabilities: CameraCapabilities?
     public private(set) var autoExposure = true

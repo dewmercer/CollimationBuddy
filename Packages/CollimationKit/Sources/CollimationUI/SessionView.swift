@@ -276,21 +276,24 @@ private struct SessionImageArea<S: ControlSurface>: View {
         return surface.usesSimulatedStar ? "Simulated star" : nil
     }
 
-    /// Full labels when they fit; on narrow screens the Camera button drops its title.
+    /// Full labels when they fit; on narrow screens the Camera button drops its title, then the gaps shrink.
     private var controlBar: some View {
         ViewThatFits(in: .horizontal) {
             controlBarContent(compact: false)
             controlBarContent(compact: true)
+            controlBarContent(compact: true, spacing: 5)
         }
         .padding(10)
         .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
     }
 
     /// The mode picker and the buttons below the image.
-    /// - Parameter compact: Whether to show the buttons as icons only.
+    /// - Parameters:
+    ///   - compact: Whether to show the buttons as icons only.
+    ///   - spacing: The gap between the controls, in points.
     /// - Returns: The view.
-    private func controlBarContent(compact: Bool) -> some View {
-        HStack(spacing: 12) {
+    private func controlBarContent(compact: Bool, spacing: CGFloat = 12) -> some View {
+        HStack(spacing: spacing) {
             Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
                 Text("Coarse").tag(AnalysisMode.coarse)
                 Text("Fine").tag(AnalysisMode.fine)
@@ -298,7 +301,8 @@ private struct SessionImageArea<S: ControlSurface>: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            Spacer()
+            Spacer(minLength: 0)
+            ObservingModeButton(surface: surface)
             settingsButton
             Button {
                 showMount = true
@@ -363,6 +367,23 @@ private struct SessionImageArea<S: ControlSurface>: View {
     }
 }
 
+/// Switches between day and night mode; its icon shows the mode it switches to.
+private struct ObservingModeButton<S: ControlSurface>: View {
+    let surface: S
+
+    var body: some View {
+        Button {
+            surface.setObservingMode(surface.observingMode.other)
+        } label: {
+            Label(surface.observingMode.switchTitle, systemImage: surface.observingMode.other.systemImage)
+                .labelStyle(.iconOnly)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(surface.observingMode.switchTitle)
+        .help(surface.observingMode.switchTitle)
+    }
+}
+
 enum SessionSidebarTab: String, CaseIterable, Identifiable {
     case mount, camera, settings
 
@@ -404,12 +425,15 @@ struct SessionSidebar<S: ControlSurface>: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
-                    Text("Coarse").tag(AnalysisMode.coarse)
-                    Text("Fine").tag(AnalysisMode.fine)
+                HStack(spacing: 12) {
+                    Picker("Mode", selection: Binding(get: { surface.analysisMode }, set: { surface.setAnalysisMode($0) })) {
+                        Text("Coarse").tag(AnalysisMode.coarse)
+                        Text("Fine").tag(AnalysisMode.fine)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    ObservingModeButton(surface: surface)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
                 GuidancePanel(surface: surface)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Picker("Panel", selection: $tab) {

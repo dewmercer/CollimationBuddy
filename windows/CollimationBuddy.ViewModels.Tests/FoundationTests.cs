@@ -62,6 +62,16 @@ public class FoundationTests
         Assert.Equal(new SessionPreferences(), SessionPreferences.Load(store));
     }
 
+    /// <summary>The app starts in day mode until the user chooses night, which is then remembered.</summary>
+    [Fact]
+    public void StartsInDayModeUntilNightIsChosen()
+    {
+        var store = new MemoryStore();
+        Assert.Equal(ObservingMode.Day, SessionPreferences.Load(store).ObservingMode);
+        Assert.True(new SessionPreferences { ObservingMode = ObservingMode.Night }.Save(store));
+        Assert.Equal(ObservingMode.Night, SessionPreferences.Load(store).ObservingMode);
+    }
+
     /// <summary>A locked store gives defaults instead of throwing.</summary>
     [Fact]
     public void LockedPreferencesGiveDefaults() =>

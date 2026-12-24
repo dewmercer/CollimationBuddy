@@ -95,6 +95,7 @@ public class SessionMountTests
     public Task SleepLeavesAStillMountAlone() => Run(async f =>
     {
         Prepare(f, p => p with { MountCalibration = Calibration });
+        Assert.True(new SessionPreferences { ObservingMode = ObservingMode.Night }.Save(f.Store)); // day mode shows a message about tracking
         var (s, mount) = await ConnectForSleep(f);
         s.PrepareForSleep();
         await Task.Delay(20);
@@ -238,6 +239,7 @@ public class SessionMountTests
     [Fact]
     public Task DayModeStopsTracking() => Run(async f =>
     {
+        Assert.True(new SessionPreferences { ObservingMode = ObservingMode.Night }.Save(f.Store));
         var (s, mount) = await Connect(f);
         Assert.DoesNotContain("stop tracking", mount.Calls);
         s.SetObservingMode(ObservingMode.Day);

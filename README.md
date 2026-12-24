@@ -84,7 +84,7 @@ With SkyPortal in Direct mode and the scope camera (iPhone or Mac) on its WiFi, 
 
 ### Night and Day
 
-**Night** mode tints the whole interface deep red. **Day** mode is for an artificial star and turns the mount's tracking off.
+**Night** mode tints the whole interface deep red. **Day** mode is for an artificial star and turns the mount's tracking off. A button beside Coarse and Fine switches between them. The app starts in Day mode the first time, and then remembers your choice.
 
 ## Tuning with recordings
 

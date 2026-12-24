@@ -57,7 +57,7 @@ On an iPad, or a Mac with a wide window, the panels sit in a sidebar instead of 
 - **Let the telescope cool** for at least 30 minutes, longer in winter. A warm tube makes the star boil, much like bad seeing.
 - **Pick a star high in the sky**, ideally above 50°, where the air is steadiest. A 1st or 2nd magnitude star is bright enough. Polaris is a good choice for a mount that doesn't track, because it barely moves. **Find a Star to Collimate On** in the Scope Connection panel lists suitable stars that are up now; see [Moving the telescope](#moving-the-telescope).
 - **Use the setup you observe with.** Collimate with the diagonal you normally use, because a diagonal can be slightly off itself.
-- **Choose Night or Day** in Settings: Night for a real star, Day for an artificial one.
+- **Choose Night or Day** with the moon or sun button: Night for a real star, Day for an artificial one.
 
 ## 1. Set up the scope camera
 
@@ -230,7 +230,9 @@ Both devices must run the same version of Collimation Buddy.
 
 **Day** mode is for an artificial star. It uses normal colors and turns off the mount's tracking when connecting.
 
-Set it in **Settings › Observing**. Night is the default.
+Switch with the moon or sun button beside **Coarse** and **Fine**, or in **Settings › Observing**. The app starts in Day mode the first time, and then remembers your choice.
+
+For a real star, switch to Night before connecting the mount, so that its tracking stays on. If Day mode turned tracking off, turn it back on at the hand control.
 
 <br clear="right">
 

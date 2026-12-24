@@ -236,6 +236,10 @@ public class CameraModelsTests
         Assert.Equal("moon.stars", ObservingMode.Night.SystemImage());
         Assert.Equal("day", ObservingMode.Day.Id());
         Assert.StartsWith("Artificial star", ObservingMode.Day.Summary());
+        Assert.Equal(ObservingMode.Day, ObservingMode.Night.Other());
+        Assert.Equal(ObservingMode.Night, ObservingMode.Day.Other());
+        Assert.Equal("Switch to Day", ObservingMode.Night.SwitchTitle());
+        Assert.Equal("Switch to Night", ObservingMode.Day.SwitchTitle());
         Assert.Equal("Wide (1\u00D7)", CameraLens.Wide.Title());
         Assert.Equal("Telephoto", CameraLens.Telephoto.Title());
     }
