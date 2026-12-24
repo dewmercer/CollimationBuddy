@@ -816,6 +816,7 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     private var sent: [String] = []
     private var opened = 0
     private var closed = 0
+    private var stopsFail = false
 
     /// A mount that passes calls on and can hold a goto back.
     /// - Parameter inner: The simulated mount.
@@ -831,6 +832,10 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     var connects: Int { lock.withLock { opened } }
     /// Calls of `disconnect()`.
     var disconnects: Int { lock.withLock { closed } }
+
+    /// Makes every `stop(_:)` go unanswered, or answers them again.
+    /// - Parameter fail: Whether they fail.
+    func failStops(_ fail: Bool) { lock.withLock { stopsFail = fail } }
 
     /// Lets the held goto go ahead.
     func release() {
@@ -889,9 +894,13 @@ final class GatedGotoMount: MountController, @unchecked Sendable {
     }
     /// Notes the call and passes it on.
     /// - Parameter axis: The axis.
-    /// - Throws: Whatever the simulated mount throws.
+    /// - Throws: `MountError.timeout` while stops fail; whatever the simulated mount throws.
     func stop(_ axis: MountAxis) async throws {
-        lock.withLock { sent.append("stop") }
+        let fails = lock.withLock {
+            sent.append("stop")
+            return stopsFail
+        }
+        if fails { throw MountError.timeout("stop") }
         try await inner.stop(axis)
     }
     /// Notes the call and passes it on.

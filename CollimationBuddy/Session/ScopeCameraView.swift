@@ -47,6 +47,7 @@ struct ScopeCameraView: View {
             ))
             #if os(macOS)
             .environment(\.installedCameraSoftwareKey, InstalledLibrary.allowedKey)
+            .onSystemSleep({ [session] in await session.prepareForSleep() }, didWake: { [session] in session.wake() })
             #endif
             .keepsDisplayAwake()
             .onAppear { session.activate() }
