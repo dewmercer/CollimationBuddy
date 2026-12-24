@@ -934,29 +934,6 @@ final class LocalSession: ControlSurface {
         Task { await coordinator.disconnect() }
     }
 
-    /// Moves the star with the mount while called repeatedly.
-    /// - Parameter direction: Where the star should go on the screen, or nil to stop.
-    func jog(_ direction: JogDirection?) { coordinator.jog(direction) }
-
-    /// Sets the speed of the arrows, and remembers it.
-    /// - Parameter rate: Hand-control rate. Valid range: 1 to 9; other values are clamped.
-    func setJogRate(_ rate: Int) {
-        coordinator.setJogRate(rate)
-        UserDefaults.standard.set(coordinator.state.jogRate, forKey: Keys.jogRate)
-    }
-
-    /// Stops all movement of the mount.
-    func stopMount() { coordinator.stop() }
-    /// Learns how the mount moves the star.
-    func calibrateMount() { coordinator.calibrate() }
-    /// Forgets how the mount moves the star.
-    func clearMountCalibration() { coordinator.clearCalibration() }
-    /// Moves the star to the middle with the mount.
-    func recenter() { coordinator.recenter() }
-    /// Turns keeping the star centered on or off.
-    /// - Parameter enabled: Whether it is on.
-    func setKeepCentered(_ enabled: Bool) { coordinator.setKeepCentered(enabled) }
-
     /// Reads the mount's positions into the log.
     func probeMount() {
         let coordinator = self.coordinator!
@@ -1095,6 +1072,33 @@ final class LocalSession: ControlSurface {
         UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
     }
+}
+
+// MARK: - Mount controls
+
+extension LocalSession {
+    /// Moves the star with the mount while called repeatedly.
+    /// - Parameter direction: Where the star should go on the screen, or nil to stop.
+    func jog(_ direction: JogDirection?) { coordinator.jog(direction) }
+
+    /// Sets the speed of the arrows, and remembers it.
+    /// - Parameter rate: Hand-control rate. Valid range: 1 to 9; other values are clamped.
+    func setJogRate(_ rate: Int) {
+        coordinator.setJogRate(rate)
+        UserDefaults.standard.set(coordinator.state.jogRate, forKey: Keys.jogRate)
+    }
+
+    /// Stops all movement of the mount.
+    func stopMount() { coordinator.stop() }
+    /// Learns how the mount moves the star.
+    func calibrateMount() { coordinator.calibrate() }
+    /// Forgets how the mount moves the star.
+    func clearMountCalibration() { coordinator.clearCalibration() }
+    /// Moves the star to the middle with the mount.
+    func recenter() { coordinator.recenter() }
+    /// Turns keeping the star centered on or off.
+    /// - Parameter enabled: Whether it is on.
+    func setKeepCentered(_ enabled: Bool) { coordinator.setKeepCentered(enabled) }
 }
 
 // MARK: - Camera interruptions
