@@ -91,12 +91,15 @@ final class MountFlowUITests: XCTestCase {
         // Hold the arrow, then swipe up to the app switcher with the finger still down.
         let moving = app.staticTexts["Moving…"]
         var movedWhileHeld = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            MainActor.assumeIsolated { movedWhileHeld = moving.exists }
+        // Several checks, because on a slow machine the touch begins more than a second late.
+        for delay in [1.5, 2, 2.5, 3, 3.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                MainActor.assumeIsolated { movedWhileHeld = movedWhileHeld || moving.exists }
+            }
         }
         let start = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: arrow.frame.midX, dy: min(arrow.frame.maxY - 6, bottom - 3)))
-        start.press(forDuration: 3, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.4 * bottom)),
+        start.press(forDuration: 4, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -0.4 * bottom)),
                     withVelocity: 600, thenHoldForDuration: 1)
         snapshot(app, "1-app-switcher")
         // Without the app switcher the press was not cancelled but released, which proves nothing.
