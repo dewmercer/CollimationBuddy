@@ -359,6 +359,7 @@ struct HostListView: View {
             } footer: {
                 Text("Connects without WiFi when the scope camera has Allow Bluetooth Remotes on (Settings › Remote Control). Bluetooth is slower: the image is smaller and updates less often. Stay within about 10 m.")
             }
+            Section { AboutButton() }
         }
         .navigationTitle("Connect to Remote")
     }

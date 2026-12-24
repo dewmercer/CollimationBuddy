@@ -415,6 +415,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                         Label("How to Collimate", systemImage: "questionmark.circle")
                     }
                 }
+                AboutButton()
                 if let onDisconnect {
                     Button(role: .destructive) {
                         close()
@@ -432,7 +433,7 @@ struct SettingsPanel<S: ControlSurface>: View {
                     }
                 }
             } footer: {
-                Text("Collimation Buddy \(Self.version)").foregroundStyle(.secondaryText)
+                Text(AboutContent.version).foregroundStyle(.secondaryText)
             }
         }
         .formStyle(.grouped)
@@ -497,13 +498,5 @@ struct SettingsPanel<S: ControlSurface>: View {
         #else
         "Bluetooth lets a remote (an iPad, a Mac or another iPhone) connect without WiFi, for example while this iPhone is on the SkyPortal WiFi; its image is smaller and updates less often. Remotes that have entered this iPhone's PIN connect without one."
         #endif
-    }
-
-    /// The app's version, for display.
-    static var version: String {
-        let info = Bundle.main.infoDictionary
-        let v = info?["CFBundleShortVersionString"] as? String ?? "?"
-        let b = info?["CFBundleVersion"] as? String ?? "?"
-        return "\(v) (\(b))"
     }
 }

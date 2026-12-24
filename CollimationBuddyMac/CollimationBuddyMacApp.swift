@@ -1,13 +1,15 @@
 // CollimationBuddyMac/CollimationBuddyMacApp.swift
 //
 // Purpose:
-//   The Mac app's entry point: its one window, and quitting when that closes.
+//   The Mac app's entry point: its main window and About window, and quitting when the main one
+//   closes.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
 import AppKit
 import CollimationCore
+import CollimationUI
 import SwiftUI
 
 /// The Mac is a remote control for a scope camera, or the scope camera itself with a ZWO camera.
@@ -32,12 +34,14 @@ struct CollimationBuddyMacApp: App {
     }
 
     var body: some Scene {
-        // One window, not a WindowGroup: there is one camera and one mount, so no File > New Window.
+        // One main window, not a WindowGroup: there is one camera and one mount, so no File > New Window.
         Window("Collimation Buddy", id: "main") {
             ContentView(chosenRole: $chosenRole)
                 .frame(minWidth: 720, minHeight: 480)
+                .closesAboutWindow()
         }
         .commands {
+            AboutCommands()
             // The app offers nothing to other apps' services.
             CommandGroup(replacing: .systemServices) {}
             // The standard item needs a help book, which the app doesn't have.
@@ -46,6 +50,7 @@ struct CollimationBuddyMacApp: App {
                     .keyboardShortcut("?")
             }
         }
+        AboutWindow()
     }
 }
 

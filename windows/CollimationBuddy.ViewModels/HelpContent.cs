@@ -77,13 +77,6 @@ public static class HelpContent
             "**Find a Star to Collimate On** in the Mount panel lists bright single stars that are up now, between the lowest and highest altitudes you set (20° and 70° to start), from this PC's location and clock, which are shown at the bottom. To let the app point the telescope, first sync: put one of the stars in the camera's view (the hand control's GOTO is quickest) and tap **Sync**. Then tap **Go** on any star. The mount slews, and if it is calibrated, recenters or searches for the star. Sync on a second star in another part of the sky to confirm which way each motor turns. Slewing assumes the telescope is aligned and level; stay with it while it moves. It is off while the Sun is up.",
             "If a command fails, the **Protocol Log** in the Mount panel shows what was sent and received.",
         }),
-        new("Acknowledgements", new[]
-        {
-            "The positions and brightness of the stars in **Find a Star to Collimate On** are from the **Hipparcos Catalogue** (ESA, 1997, The Hipparcos and Tycho Catalogues, ESA SP-1200), obtained through the VizieR service of the CDS, Strasbourg, France.",
-            "The app uses the **.NET Community Toolkit** (CommunityToolkit.Mvvm), Copyright (c) .NET Foundation and Contributors. All rights reserved, used under the MIT licence.",
-            "ZWO cameras are driven by the **ZWO ASI Camera SDK**, Copyright (c) 2015, ZWO Company, used under the MIT licence.",
-            "It includes **.NET** and the **Windows App SDK**, Copyright (c) Microsoft Corporation. All rights reserved.",
-        }),
         new("Day Mode and Artificial Stars", new[]
         {
             "**Day** mode is for an artificial star: a tiny point of light (a pinhole or a sunlit ball bearing) far enough away to focus on. It uses normal colors, and turns off the mount's tracking when connecting, since the star doesn't move across the sky.",
