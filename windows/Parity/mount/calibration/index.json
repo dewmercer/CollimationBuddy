@@ -6,5 +6,9 @@
   "search-gives-up",
   "parallel",
   "slew",
-  "slew-calibrated"
+  "slew-calibrated",
+  "backlash",
+  "backlash-long",
+  "backlash-tracking",
+  "backlash-slew"
 ]
