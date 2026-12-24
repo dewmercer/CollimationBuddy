@@ -79,6 +79,28 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done should close the sheet")
     }
 
+    /// On an upright iPhone, the half-height mount sheet shows the up, left and right arrows without scrolling.
+    @MainActor
+    func testHalfHeightMountSheetShowsArrows() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "An iPad's sheet has another height")
+        XCUIDevice.shared.orientation = .portrait
+        let app = launchInDayMode()
+        app.buttons["Mount"].tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        connect.tap()
+        XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10), "Should connect")
+        sleep(1) // the rows slide in
+        snapshot(app, "half-height-mount-arrows")
+        let grabber = app.descendants(matching: .any)["Sheet Grabber"].firstMatch
+        XCTAssertGreaterThan(grabber.frame.minY, app.frame.height * 0.3, "The sheet should be at half height")
+        for direction in ["up", "left", "right"] {
+            let arrow = app.collectionViews.buttons["Move star \(direction)"] // the sheet's pad
+            XCTAssertTrue(arrow.exists, "The \(direction) arrow should show")
+            XCTAssertLessThanOrEqual(arrow.frame.maxY, app.frame.maxY, "The whole \(direction) arrow should be on the screen")
+        }
+    }
+
     /// On a sideways iPhone, which is lower than any sheet's size on the Mac, Done stays on the screen.
     @MainActor
     func testSheetsShowDoneOnSidewaysPhone() throws {
