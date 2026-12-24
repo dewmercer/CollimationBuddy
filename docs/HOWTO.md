@@ -230,7 +230,7 @@ Both devices must run the same version of Collimation Buddy.
 
 **Day** mode is for an artificial star. It uses normal colors and turns off the mount's tracking when connecting.
 
-Switch with the moon or sun button beside **Coarse** and **Fine**, or in **Settings › Observing**. The app starts in Day mode the first time, and then remembers your choice.
+Switch with the moon or sun button beside **Coarse** and **Fine**, or in **Settings › Observing**. The app starts in Day mode the first time, and then remembers your choice. After Night mode, the screen that asks for the role is red too.
 
 For a real star, switch to Night before connecting the mount, so that its tracking stays on. If Day mode turned tracking off, turn it back on at the hand control.
 

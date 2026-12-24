@@ -127,7 +127,7 @@ final class LocalSession: ControlSurface {
         /// Whether the simulated star is used.
         static let simulated = "useSimulatedStar"
         /// Night or day mode.
-        static let observingMode = "observingMode"
+        static let observingMode = LocalSession.observingModeKey
         /// Whether remotes may connect over Bluetooth.
         static let bluetoothRemotes = "bluetoothRemotes"
         /// Whether sounds are on.
@@ -223,19 +223,22 @@ final class LocalSession: ControlSurface {
         startRemoteHost()
         start()
         logger.startSession(profileID: profileStore.activeID)
+        FinishingWork.shared.whenQuitting(self) { self.deactivate() }
     }
 
-    /// Stops the camera and disconnects remotes (screen gone or app in the background).
+    /// Stops the camera and disconnects remotes (screen gone, app in the background or quitting).
     func deactivate() {
+        FinishingWork.shared.whenQuitting(self, do: nil)
         logger.endSession()
         setRecording(false)
         let coordinator = self.coordinator!
         let time = BackgroundTime("Stop the mount") // iOS may suspend the app before the stop is sent
-        Task {
+        FinishingWork.shared.run {
             await coordinator.disconnect() // stops the motors
             time.end()
         }
         stop()
+        FinishingWork.shared.run { [stopTask] in await stopTask?.value } // lets go of the camera
         stopRemoteHost()
     }
 
@@ -893,7 +896,7 @@ final class LocalSession: ControlSurface {
         } else if let recorder {
             self.recorder = nil
             recordedFrames = nil
-            Task { await recorder.finish() }
+            FinishingWork.shared.run { await recorder.finish() }
         }
         publishState()
     }
@@ -1133,4 +1136,9 @@ extension LocalSession {
         lastFrameTime = nil
         publishState()
     }
+}
+
+extension LocalSession {
+    /// Where the mode is saved; the role choice reads it too, for its colors.
+    nonisolated static let observingModeKey = "observingMode"
 }

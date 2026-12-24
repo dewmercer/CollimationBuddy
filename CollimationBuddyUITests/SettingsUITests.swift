@@ -150,6 +150,55 @@ final class SettingsUITests: XCTestCase {
         snapshot(app, "role-choice-after-relaunch")
     }
 
+    /// The role choice is red after the app was left in night mode, and not before.
+    /// - Throws: `XCTSkip` on an iPad, which is always a remote and never asks.
+    @MainActor
+    func testRoleChoiceIsRedAfterNightMode() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "An iPad is always a remote")
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-useSimulatedStar", "YES"]
+        app.launch()
+        let scopeCamera = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Scope Camera'")).firstMatch
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 10))
+        snapshot(app, "role-choice-day")
+        XCTAssertGreaterThan(try brightestGreen(app), 100, "The first start should be in day mode")
+        scopeCamera.tap()
+        let toNight = app.buttons["Switch to Night"]
+        XCTAssertTrue(toNight.waitForExistence(timeout: 30))
+        toNight.tap()
+        XCTAssertTrue(app.buttons["Switch to Day"].waitForExistence(timeout: 5), "Should switch to night mode")
+
+        app.terminate()
+        app.launchArguments.removeFirst() // keep the settings this time
+        app.launch()
+        XCTAssertTrue(scopeCamera.waitForExistence(timeout: 10), "The app should ask for the role again")
+        sleep(1) // the launch animation ends
+        snapshot(app, "role-choice-night")
+        XCTAssertLessThan(try brightestGreen(app), 60, "Everything should be red after night mode")
+    }
+
+    /// Finds the most green on the screen. White has 255; the deep red of night mode has at most 31.
+    /// - Parameter app: The running app.
+    /// - Returns: The highest green value, 0 to 255, leaving out the system's status bar and home indicator.
+    /// - Throws: When the screenshot can't be read.
+    @MainActor
+    private func brightestGreen(_ app: XCUIApplication) throws -> UInt8 {
+        let image = try XCTUnwrap(app.screenshot().image.cgImage)
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        var brightest: UInt8 = 0
+        for y in stride(from: height / 12, to: height - height / 20, by: 2) {
+            for x in stride(from: 0, to: width, by: 2) { brightest = max(brightest, pixels[(y * width + x) * 4 + 1]) }
+        }
+        return brightest
+    }
+
     /// Attaches a screenshot to the test's report.
     /// - Parameters:
     ///   - app: The running app.

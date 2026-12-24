@@ -26,15 +26,12 @@ public class AboutContentTests
         new[] { FilePrefix + "USING.md", FilePrefix + "PRIVACY.md", "https://github.com/dewmercer/CollimationBuddy", FilePrefix + "LICENSE" },
         AboutContent.Links.Select(l => l.Url.ToString()));
 
-    /// <summary>
-    /// Links are secure, and those to the project's own files name files that exist. USING.md is left out: it is
-    /// written in a pull request of its own.
-    /// </summary>
+    /// <summary>Links are secure, and those to the project's own files name files that exist.</summary>
     [Fact]
     public void LinksLeadSomewhere() => Assert.All(Urls, url =>
     {
         Assert.Equal("https", url.Scheme);
-        if (url.ToString().StartsWith(FilePrefix, StringComparison.Ordinal) && !url.ToString().EndsWith("/USING.md", StringComparison.Ordinal))
+        if (url.ToString().StartsWith(FilePrefix, StringComparison.Ordinal))
             Assert.True(File.Exists(Path.Combine(Root(), url.ToString()[FilePrefix.Length..])), $"{url} is not in the project");
     });
 

@@ -66,7 +66,7 @@ ToupTek's and QHYCCD's SDKs come without a licence that allows redistributing th
 
 The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 
-**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures.
+**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures. [USING.md](USING.md) explains how to use an iPhone, iPad or Mac as the scope camera or a remote, and how to connect them.
 
 ### Remote control
 
@@ -80,7 +80,7 @@ Without a ZWO camera, the Mac uses the first external USB (UVC) camera: a webcam
 
 ### SkyPortal
 
-With SkyPortal in Direct mode and the scope camera (iPhone or Mac) on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. **Recenter While Collimating** (on by default) recenters before each screw-calibration measurement and whenever the star wanders off center while you adjust the screws, since an off-center star shows coma that skews the reading. If the SkyPortal connection drops (or the mount stops answering), the app reconnects by itself and turns tracking off and Keep Centered back on as before. When a Mac that is the scope camera goes to sleep, the app first stops a mount that it is moving and turns Keep Centered off. The Mount panel's protocol log shows every command sent and received.
+With SkyPortal in Direct mode and the scope camera (iPhone or Mac) on its WiFi, the arrows button connects to the mount (`1.2.3.4:2000`, Celestron AUX protocol). Hold the arrows to move the scope; **Calibrate Mount** learns how each axis moves the star, after which **Recenter** and **Keep Centered** keep the star in the middle. **Recenter While Collimating** (on by default) recenters before each screw-calibration measurement and whenever the star wanders off center while you adjust the screws, since an off-center star shows coma that skews the reading. If the SkyPortal connection drops (or the mount stops answering), the app reconnects by itself and turns tracking off and Keep Centered back on as before. When a Mac that is the scope camera goes to sleep, the app first stops a mount that it is moving and turns Keep Centered off. Closing the Mac app's window quits the app, which also stops the mount. The Mount panel's protocol log shows every command sent and received.
 
 ### Night and Day
 
