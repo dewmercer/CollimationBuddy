@@ -62,6 +62,9 @@ public sealed partial class ScopeSession
     /// <summary>With a calibrated mount, recenter around screw steps and while collimating.</summary>
     public bool AutoRecenter => preferences.AutoRecenter;
 
+    /// <summary>Calibrating the mount measures its backlash, and the app's own moves make up for it on each reversal.</summary>
+    public bool CompensatesBacklash => preferences.CompensatesBacklash;
+
     /// <summary>The error that counts as collimated now.</summary>
     private double Threshold => CollimationThresholds.Threshold(AnalysisMode, Tolerance);
 
@@ -162,6 +165,16 @@ public sealed partial class ScopeSession
         services.Ui.VerifyAccess();
         UpdatePreferences(p => p with { AutoRecenter = enabled });
         OnPropertyChanged(nameof(AutoRecenter));
+    }
+
+    /// <summary>Turns measuring the mount's backlash and making up for it on or off.</summary>
+    /// <param name="enabled">Whether it is on.</param>
+    public void SetCompensatesBacklash(bool enabled)
+    {
+        services.Ui.VerifyAccess();
+        UpdatePreferences(p => p with { CompensatesBacklash = enabled });
+        coordinator.CompensatesBacklash = enabled;
+        OnPropertyChanged(nameof(CompensatesBacklash));
     }
 
     /// <summary>Forgets the best focus, for example after the seeing changed.</summary>

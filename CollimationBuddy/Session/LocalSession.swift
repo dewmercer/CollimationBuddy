@@ -50,6 +50,7 @@ final class LocalSession: ControlSurface {
     private(set) var tolerance: CollimationTolerance
     private(set) var recordedFrames: Int?
     private(set) var autoRecenter: Bool
+    private(set) var compensatesBacklash = UserDefaults.standard.bool(forKey: Keys.compensatesBacklash)
     private(set) var focus: FocusReading?
     private(set) var seeing: SeeingReading?
     /// Stars to collimate on; see LocalSession+Stars.swift.
@@ -138,6 +139,8 @@ final class LocalSession: ControlSurface {
         static let tolerance = "collimationTolerance"
         /// Whether the star is recentered while collimating.
         static let autoRecenter = "autoRecenter"
+        /// Whether the mount's backlash is measured and made up for.
+        static let compensatesBacklash = "compensatesBacklash"
     }
 
     /// Loads the saved settings and profiles; the camera isn't started yet.
@@ -172,6 +175,7 @@ final class LocalSession: ControlSurface {
             optics: { [weak self] in (self?.cameraSettings.zoom ?? 1, self?.cameraSettings.lens ?? .wide) }
         )
         if let rate = defaults.object(forKey: Keys.jogRate) as? Int { coordinator.setJogRate(rate) }
+        coordinator.compensatesBacklash = compensatesBacklash
         coordinator.onChange = { [weak self] in self?.mountChanged() }
         mount = coordinator.state
         setUpStarGuide()
@@ -1108,6 +1112,13 @@ extension LocalSession {
     /// Turns keeping the star centered on or off.
     /// - Parameter enabled: Whether it is on.
     func setKeepCentered(_ enabled: Bool) { coordinator.setKeepCentered(enabled) }
+    /// Turns measuring the mount's backlash and making up for it on or off, and remembers it.
+    /// - Parameter enabled: Whether it is on.
+    func setCompensatesBacklash(_ enabled: Bool) {
+        compensatesBacklash = enabled
+        coordinator.compensatesBacklash = enabled
+        UserDefaults.standard.set(enabled, forKey: Keys.compensatesBacklash)
+    }
 }
 
 // MARK: - Camera interruptions

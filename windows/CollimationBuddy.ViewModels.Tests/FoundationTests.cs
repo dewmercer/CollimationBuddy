@@ -39,7 +39,7 @@ public class FoundationTests
         var saved = new SessionPreferences
         {
             AutoExposure = false, UsesSimulatedStar = true, ObservingMode = ObservingMode.Day, SoundCues = false, JogRate = 7,
-            Tolerance = CollimationTolerance.Strict, AutoRecenter = false, SimulatedCamera = new CameraSettings { Iso = 123 },
+            Tolerance = CollimationTolerance.Strict, AutoRecenter = false, CompensatesBacklash = true, SimulatedCamera = new CameraSettings { Iso = 123 },
             StarMinAltitude = 30, StarMaxAltitude = 60, Location = new GeoLocation(51.5, -0.1), ShowStarInset = false,
         };
         Assert.True(saved.Save(store));

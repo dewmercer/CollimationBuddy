@@ -26,6 +26,10 @@ public actor SimulatedMount: MountController {
     /// non-orthogonal, like a phone at an arbitrary angle behind a star diagonal.
     private let axisVectors: [MountAxis: Point2]
     private let pixelsPerArcsec: Double
+    /// Slack in the gears of each axis, arcseconds, and where in it they stand: 0 when they push the
+    /// negative way, up to the full slack the positive way. The star moves only at either end.
+    private let backlash: [MountAxis: Double]
+    private var play: [MountAxis: Double] = [:]
     private let clock: any MountClock
     /// Seconds between updates while moving, so the star glides on screen; nil moves it only
     /// at commands and `sync()` (tests).
@@ -53,6 +57,8 @@ public actor SimulatedMount: MountController {
     ///   - pixelsPerArcsec: How far the star moves in the image per arcsecond. Valid range: above 0.
     ///   - azimuthAngle: The direction in the image in which azimuth moves the star, in radians.
     ///   - altitudeAngle: The same for altitude.
+    ///   - backlash: How far each axis turns after a reversal before the star follows, in arcseconds; an
+    ///     axis that is missing has none. Valid range: 0 or more.
     ///   - clock: The time it moves on.
     ///   - tickInterval: Seconds between updates of the star, or nil to update it only when a command
     ///     arrives (virtual time). Valid range: above 0.
@@ -61,12 +67,14 @@ public actor SimulatedMount: MountController {
         pixelsPerArcsec: Double = 0.25,
         azimuthAngle: Double = 200 * .pi / 180,
         altitudeAngle: Double = 115 * .pi / 180,
+        backlash: [MountAxis: Double] = [:],
         clock: any MountClock = SystemMountClock(),
         tickInterval: Double? = 0.02,
         moveStar: @escaping @Sendable (Point2) async -> Void
     ) {
         self.moveStar = moveStar
         self.pixelsPerArcsec = pixelsPerArcsec
+        self.backlash = backlash
         self.clock = clock
         self.tickInterval = tickInterval
         axisVectors = [
@@ -216,7 +224,11 @@ public actor SimulatedMount: MountController {
                 }
             }
             angles[axis, default: 0] += turn
-            image = image + axisVectors[axis]! * (pixelsPerArcsec * turn)
+            // The gears cross their slack first; only the rest of the turn moves the star.
+            let before = play[axis] ?? 0
+            let after = (before + turn).clamped(to: 0...(backlash[axis] ?? 0))
+            play[axis] = after
+            image = image + axisVectors[axis]! * (pixelsPerArcsec * (turn - (after - before)))
         }
         guard image != .zero else { return }
         await moveStar(image)

@@ -70,6 +70,8 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var recordedFrames: Int?
     /// Recenter automatically around screw steps when the mount is calibrated.
     public var autoRecenter: Bool
+    /// Measure the mount's backlash and make up for it; nil from a scope camera that can't.
+    public var compensatesBacklash: Bool?
     /// Fine mode focus helper.
     public var focus: FocusReading?
     /// How steady the air is, from the frame-to-frame wobble of the measurement.
@@ -108,6 +110,7 @@ public struct SessionState: Codable, Sendable, Equatable {
     ///   - profiles: The telescope profiles.
     ///   - activeProfileID: The profile in use.
     ///   - historyRevision: Changes whenever the history does.
+    ///   - compensatesBacklash: Whether the mount's backlash is measured and made up for.
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
         cameraCapabilities: CameraCapabilities?, autoExposure: Bool, usesSimulatedStar: Bool,
@@ -117,8 +120,9 @@ public struct SessionState: Codable, Sendable, Equatable {
         tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
         autoRecenter: Bool = true, focus: FocusReading? = nil, starGuide: StarGuideState = StarGuideState(),
         seeing: SeeingReading? = nil, profiles: [ProfileSummary] = [], activeProfileID: UUID? = nil,
-        historyRevision: Int = 0
+        historyRevision: Int = 0, compensatesBacklash: Bool? = nil
     ) {
+        self.compensatesBacklash = compensatesBacklash
         self.historyRevision = historyRevision
         self.profiles = profiles
         self.activeProfileID = activeProfileID
@@ -193,6 +197,7 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case setTolerance(CollimationTolerance)
     case setRecording(Bool)
     case setAutoRecenter(Bool)
+    case setCompensatesBacklash(Bool)
     case resetFocus
     // Star guide
     case setStarAltitudes(min: Double, max: Double)

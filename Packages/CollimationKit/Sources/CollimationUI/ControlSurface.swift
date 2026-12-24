@@ -126,6 +126,11 @@ public protocol ControlSurface: AnyObject, Observable {
     /// Turns recentering the star while collimating on or off.
     /// - Parameter enabled: Whether it is on.
     func setAutoRecenter(_ enabled: Bool)
+    /// Calibrating the mount measures its backlash, and the app's own moves make up for it on each reversal.
+    var compensatesBacklash: Bool { get }
+    /// Turns measuring the mount's backlash and making up for it on or off.
+    /// - Parameter enabled: Whether it is on.
+    func setCompensatesBacklash(_ enabled: Bool)
     /// Fine mode: star size now and the best seen, for focusing.
     var focus: FocusReading? { get }
     /// Forgets the best focus (e.g. after the seeing changed).

@@ -299,6 +299,17 @@ struct SettingsPanel<S: ControlSurface>: View {
             }
 
             Section {
+                Toggle(isOn: Binding(get: { surface.compensatesBacklash }, set: { surface.setCompensatesBacklash($0) })) {
+                    Label("Compensate for Backlash", systemImage: "gearshape.2")
+                }
+            } header: {
+                Text("Mount")
+            } footer: {
+                Text("Backlash is slack in the mount's gears: after a change of direction, the motor turns a little before the telescope follows. With this on, Calibrate Mount measures it, and the app's own moves make up for it. Calibrate the mount again after turning this on. The arrows are not changed.")
+                    .foregroundStyle(.secondaryText)
+            }
+
+            Section {
                 Toggle(isOn: $speakInstructions) {
                     Label("Speak Instructions", systemImage: "speaker.wave.2.bubble")
                 }

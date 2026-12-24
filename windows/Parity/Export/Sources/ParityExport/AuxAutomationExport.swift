@@ -225,6 +225,11 @@ struct AuxCalibrationFixture: Encodable {
     let measurements: [AuxMeasurement]
     /// The calibration at the end: [azimuth x, y, altitude x, y], or absent.
     let responses: [Double]?
+    /// The simulated mount's backlash in arcseconds as [azimuth, altitude]; absent when it has none and the
+    /// coordinator doesn't compensate.
+    let backlash: [Double]?
+    /// The measured backlash in arcseconds as [azimuth, altitude], or absent.
+    let measuredBacklash: [Double]?
     /// The calibration rate, or absent.
     let rate: Int?
     /// `state.isCalibrated` at the end.
@@ -237,18 +242,23 @@ struct AuxCalibrationFixture: Encodable {
     let finalStar: [Double]
 }
 
-/// The scripts: operations are `connect`, `disconnect`, `calibrate`, `recenter`, `observe` (feeds what the
+/// The scripts: operations are `connect`, `connect-day` (with tracking turned off), `disconnect`, `calibrate`, `recenter`, `observe` (feeds what the
 /// camera sees to `observe`), `move dx dy` (moves the star), `place x y` (moves the star so a fix reads x, y)
-/// and `slew az alt name`.
-let auxCalibrationScripts: [(id: String, altitudeAngle: Double, script: [String])] = [
-    ("calibrate", 115, ["connect", "calibrate", "disconnect"]),
-    ("calibrate-recenter", 115, ["connect", "calibrate", "move -180 90", "recenter", "disconnect"]),
-    ("search-edge", 115, ["connect", "calibrate", "place 400 0", "observe", "move 300 50", "recenter", "disconnect"]),
-    ("search-no-clue", 115, ["connect", "calibrate", "observe", "place -330 330", "recenter", "disconnect"]),
-    ("search-gives-up", 115, ["connect", "calibrate", "place 420 0", "observe", "move 5000 5000", "recenter", "disconnect"]),
-    ("parallel", 200, ["connect", "calibrate", "disconnect"]),
-    ("slew", 115, ["connect", "slew 0.1 0.95 Vega", "disconnect"]),
-    ("slew-calibrated", 115, ["connect", "calibrate", "slew 0.02 0.01 Altair", "disconnect"]),
+/// and `slew az alt name`. With a backlash (azimuth and altitude, arcseconds) the simulated mount has it and the
+/// coordinator compensates for it.
+let auxCalibrationScripts: [(id: String, altitudeAngle: Double, script: [String], backlash: [Double]?)] = [
+    ("calibrate", 115, ["connect", "calibrate", "disconnect"], nil),
+    ("calibrate-recenter", 115, ["connect", "calibrate", "move -180 90", "recenter", "disconnect"], nil),
+    ("search-edge", 115, ["connect", "calibrate", "place 400 0", "observe", "move 300 50", "recenter", "disconnect"], nil),
+    ("search-no-clue", 115, ["connect", "calibrate", "observe", "place -330 330", "recenter", "disconnect"], nil),
+    ("search-gives-up", 115, ["connect", "calibrate", "place 420 0", "observe", "move 5000 5000", "recenter", "disconnect"], nil),
+    ("parallel", 200, ["connect", "calibrate", "disconnect"], nil),
+    ("slew", 115, ["connect", "slew 0.1 0.95 Vega", "disconnect"], nil),
+    ("slew-calibrated", 115, ["connect", "calibrate", "slew 0.02 0.01 Altair", "disconnect"], nil),
+    ("backlash", 115, ["connect-day", "calibrate", "move -180 90", "recenter", "move 60 -40", "recenter", "disconnect"], [300, 180]),
+    ("backlash-long", 115, ["connect-day", "calibrate", "move 50 30", "recenter", "disconnect"], [900, 0]),
+    ("backlash-tracking", 115, ["connect", "calibrate", "place 400 0", "observe", "move 300 50", "recenter", "disconnect"], [240, 240]),
+    ("backlash-slew", 115, ["connect-day", "calibrate", "slew 0.02 0.01 Altair", "move 40 -30", "recenter", "disconnect"], [300, 300]),
 ]
 
 /// Waits in real time until the coordinator is idle (virtual time is not touched).
@@ -267,13 +277,15 @@ func auxWaitIdle(_ coordinator: MountCoordinator) async throws {
 ///   - id: Script name.
 ///   - altitudeAngle: Altitude axis direction, degrees.
 ///   - script: The operations.
+///   - backlash: The mount's backlash as [azimuth, altitude] in arcseconds, or nil for none and no compensation.
 /// - Returns: The fixture.
 /// - Throws: When an operation hangs.
 @MainActor
-func runAuxScript(_ id: String, altitudeAngle: Double, _ script: [String]) async throws -> AuxCalibrationFixture {
+func runAuxScript(_ id: String, altitudeAngle: Double, _ script: [String], backlash: [Double]?) async throws -> AuxCalibrationFixture {
     let clock = VirtualMountClock()
     let field = AuxStarField(Point2(150, -80))
     let mount = SimulatedMount(azimuthAngle: 200 * .pi / 180, altitudeAngle: altitudeAngle * .pi / 180,
+                               backlash: backlash.map { [.azimuth: $0[0], .altitude: $0[1]] } ?? [:],
                                clock: clock, tickInterval: nil) { delta in await field.move(delta) }
     let recorder = AuxCommandRecorder(mount, clock: clock)
     var measurements: [AuxMeasurement] = []
@@ -289,11 +301,13 @@ func runAuxScript(_ id: String, altitudeAngle: Double, _ script: [String]) async
         clock: clock
     )
     coordinator.tuning.heartbeat = nil
+    coordinator.compensatesBacklash = backlash != nil
     var messages: [String?] = []
     for op in script {
         let parts = op.split(separator: " ").map(String.init)
         switch parts[0] {
         case "connect": await coordinator.connect(recorder, simulated: true, stopTracking: false)
+        case "connect-day": await coordinator.connect(recorder, simulated: true, stopTracking: true)
         case "disconnect": await coordinator.disconnect()
         case "calibrate": coordinator.calibrate()
         case "recenter": coordinator.recenter()
@@ -320,6 +334,8 @@ func runAuxScript(_ id: String, altitudeAngle: Double, _ script: [String]) async
     let recorded = recorder.recorded
     return AuxCalibrationFixture(id: id, altitudeAngle: altitudeAngle, script: script, commands: recorded.calls,
                                  commandTimes: recorded.times, measurements: measurements, responses: responses,
+                                 backlash: backlash,
+                                 measuredBacklash: coordinator.calibration?.backlash.map { b in MountAxis.allCases.compactMap { b[$0] } },
                                  rate: coordinator.calibration?.rate, isCalibrated: coordinator.state.isCalibrated,
                                  messages: messages, activityLog: own, finalStar: [field.position.x, field.position.y])
 }
@@ -351,7 +367,7 @@ func exportAuxAutomation(to root: URL) async throws {
     try FileManager.default.createDirectory(at: calibrationDir, withIntermediateDirectories: true)
     index = []
     for s in auxCalibrationScripts {
-        let fixture = try await runAuxScript(s.id, altitudeAngle: s.altitudeAngle, s.script)
+        let fixture = try await runAuxScript(s.id, altitudeAngle: s.altitudeAngle, s.script, backlash: s.backlash)
         try encoder.encode(fixture).fixtureWrite(to: calibrationDir.appendingPathComponent("\(s.id).json"))
         index.append(s.id)
     }

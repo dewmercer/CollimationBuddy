@@ -516,12 +516,14 @@ public class MountCoordinatorTests
         /// <param name="scheduler">The coordinator's scheduler, or null for its own.</param>
         /// <param name="altitudeAngle">Direction the altitude axis moves the star, degrees (115 by default; 200 makes it parallel to azimuth).</param>
         /// <param name="measure">Replaces the coordinator's star measurement; gets the 1-based call number. Null measures what the camera sees.</param>
-        public Rig(double? heartbeat = null, TaskScheduler? scheduler = null, double altitudeAngle = 115, Func<int, Task<StarFix?>>? measure = null)
+        /// <param name="backlash">The slack in the mount's gears, arcseconds by axis, or null for none.</param>
+        public Rig(double? heartbeat = null, TaskScheduler? scheduler = null, double altitudeAngle = 115, Func<int, Task<StarFix?>>? measure = null,
+            IReadOnlyDictionary<MountAxis, double>? backlash = null)
         {
             Field = new StarField(new Point2(150, -80));
             StarField field = Field;
             Mount = new SimulatedMount(delta => { field.Move(delta); return Task.CompletedTask; },
-                altitudeAngle: altitudeAngle * Math.PI / 180, clock: Clock, tickInterval: null);
+                altitudeAngle: altitudeAngle * Math.PI / 180, clock: Clock, tickInterval: null, backlash: backlash);
             Controller = new RecordingController(Mount);
             CheckedClock = new CheckedClock(Clock);
             Coordinator = new MountCoordinator(

@@ -48,6 +48,12 @@ public sealed class SimulatedMount : IMountController
     /// <summary>Image pixels per arcsecond of axis turn; 0.25 by default.</summary>
     private readonly double pixelsPerArcsec;
 
+    /// <summary>Slack in the gears per axis, arcseconds, indexed by <see cref="MountAxis"/>.</summary>
+    private readonly double[] backlash;
+
+    /// <summary>Where in the slack the gears stand: 0 when they push the negative way, the full slack the positive way.</summary>
+    private readonly double[] play = new double[2];
+
     /// <summary>Time source.</summary>
     private readonly IMountClock clock;
 
@@ -91,6 +97,7 @@ public sealed class SimulatedMount : IMountController
     /// <param name="altitudeAngle">Direction of the altitude axis in the image, radians; default 115 degrees.</param>
     /// <param name="clock">The time source; null means <see cref="SystemMountClock"/>.</param>
     /// <param name="tickInterval">Seconds between background updates (default 0.02), or null for none (tests). The ticker waits in real time.</param>
+    /// <param name="backlash">How far each axis turns after a reversal before the star follows, arcseconds, 0 or more; an axis that is missing has none.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="moveStar"/> is null.</exception>
     public SimulatedMount(
         Func<Point2, Task> moveStar,
@@ -98,12 +105,14 @@ public sealed class SimulatedMount : IMountController
         double azimuthAngle = 200 * Math.PI / 180,
         double altitudeAngle = 115 * Math.PI / 180,
         IMountClock? clock = null,
-        double? tickInterval = 0.02)
+        double? tickInterval = 0.02,
+        IReadOnlyDictionary<MountAxis, double>? backlash = null)
     {
         this.moveStar = moveStar ?? throw new ArgumentNullException(nameof(moveStar));
         this.pixelsPerArcsec = pixelsPerArcsec;
         this.clock = clock ?? new SystemMountClock();
         this.tickInterval = tickInterval;
+        this.backlash = AllAxes.Select(axis => backlash?.GetValueOrDefault(axis) ?? 0).ToArray();
         axisVectors = new[]
         {
             new Point2(Math.Cos(azimuthAngle), Math.Sin(azimuthAngle)),
@@ -448,7 +457,10 @@ public sealed class SimulatedMount : IMountController
             }
             if (!double.IsFinite(turn)) turn = 0;
             angles[i] += turn;
-            image = image + axisVectors[i] * (pixelsPerArcsec * turn);
+            // The gears cross their slack first; only the rest of the turn moves the star.
+            double before = play[i];
+            play[i] = Math.Clamp(before + turn, 0, backlash[i]);
+            image = image + axisVectors[i] * (pixelsPerArcsec * (turn - (play[i] - before)));
         }
         return image;
     }

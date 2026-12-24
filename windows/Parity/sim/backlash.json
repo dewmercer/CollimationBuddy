@@ -1,0 +1,250 @@
+{
+  "backlash" : 300,
+  "id" : "backlash",
+  "kind" : "sim",
+  "observations" : [
+    {
+      "calls" : 0,
+      "log" : [
+        "Simulated mount connected"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "connect"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+        "AZ + rate 3"
+      ],
+      "positions" : [
+        0,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : 1,
+        "op" : "move",
+        "rate" : 3
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "positions" : [
+        9.259259259259259e-05,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "sync"
+      }
+    },
+    {
+      "calls" : 0,
+      "log" : [
+
+      ],
+      "starX" : 0,
+      "starY" : 0,
+      "step" : {
+        "op" : "advance",
+        "value" : 4
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "AZ − rate 3"
+      ],
+      "positions" : [
+        0.000462962962962963,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -70.47694655894313,
+      "starY" : -25.65151074942515,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 3
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "starX" : -70.47694655894313,
+      "starY" : -25.65151074942515,
+      "step" : {
+        "op" : "advance",
+        "value" : 2
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "AZ stop"
+      ],
+      "positions" : [
+        0.0002777777777777778,
+        0
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -70.47694655894313,
+      "starY" : -25.65151074942515,
+      "step" : {
+        "axis" : "azimuth",
+        "op" : "stop"
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+        "ALT goto 0.0010"
+      ],
+      "positions" : [
+        0.0002777777777777778,
+        0
+      ],
+      "slewDone" : [
+        true,
+        false
+      ],
+      "starX" : -70.47694655894313,
+      "starY" : -25.65151074942515,
+      "step" : {
+        "axis" : "altitude",
+        "op" : "goto",
+        "position" : 0.001
+      }
+    },
+    {
+      "calls" : 1,
+      "log" : [
+
+      ],
+      "starX" : -70.47694655894313,
+      "starY" : -25.65151074942515,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 2,
+      "log" : [
+        "AZ − rate 3"
+      ],
+      "positions" : [
+        0.0002777777777777778,
+        0.001
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -175.70889373237725,
+      "starY" : 200.01912822270072,
+      "step" : {
+        "axis" : "azimuth",
+        "direction" : -1,
+        "op" : "move",
+        "rate" : 3
+      }
+    },
+    {
+      "calls" : 2,
+      "log" : [
+
+      ],
+      "starX" : -175.70889373237725,
+      "starY" : 200.01912822270072,
+      "step" : {
+        "op" : "advance",
+        "value" : 1
+      }
+    },
+    {
+      "calls" : 3,
+      "log" : [
+        "Stop all"
+      ],
+      "positions" : [
+        0.00018518518518518518,
+        0.001
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -161.6135044205886,
+      "starY" : 205.14943037258575,
+      "step" : {
+        "op" : "stopAll"
+      }
+    },
+    {
+      "calls" : 3,
+      "log" : [
+
+      ],
+      "positions" : [
+        0.00018518518518518518,
+        0.001
+      ],
+      "slewDone" : [
+        true,
+        true
+      ],
+      "starX" : -161.6135044205886,
+      "starY" : 205.14943037258575,
+      "step" : {
+        "op" : "sync"
+      }
+    }
+  ]
+}

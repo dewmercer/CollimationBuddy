@@ -75,6 +75,9 @@ public struct MountCalibration: Codable, Sendable, Equatable {
     public var zoom: Double
     public var lens: CameraLens
     public var date: Date
+    /// How far each axis turns after a reversal before the star follows, in arcseconds at the speeds of
+    /// `SlewRate`; 0 when too little to matter. An axis that is missing, or nil: not measured.
+    public var backlash: [MountAxis: Double]?
 
     /// How each axis moves the star in the image.
     /// - Parameters:
@@ -83,12 +86,15 @@ public struct MountCalibration: Codable, Sendable, Equatable {
     ///   - zoom: The camera's zoom while measuring. Valid range: above 0.
     ///   - lens: The lens used.
     ///   - date: When it was measured.
-    public init(responses: [MountAxis: Point2], rate: Int, zoom: Double, lens: CameraLens, date: Date = Date()) {
+    ///   - backlash: The slack of each axis in arcseconds, or nil when not measured. Valid range: 0 or more.
+    public init(responses: [MountAxis: Point2], rate: Int, zoom: Double, lens: CameraLens, date: Date = Date(),
+                backlash: [MountAxis: Double]? = nil) {
         self.responses = responses
         self.rate = rate
         self.zoom = zoom
         self.lens = lens
         self.date = date
+        self.backlash = backlash
     }
 
     /// Responses scaled to the current zoom, or nil if the lens changed (unknown scale).
@@ -123,6 +129,66 @@ public struct MountCalibration: Codable, Sendable, Equatable {
         let la = a.length, lb = b.length
         guard la > 0, lb > 0 else { return false }
         return abs(a.cross(b)) / (la * lb) > 0.3 // > ~17° apart
+    }
+}
+
+/// Where an axis's gears stand within their slack (backlash), worked out from the moves that were sent.
+///
+/// After a reversal the motor first turns through the slack, and only then does the star follow. The
+/// place is kept as a range, because it is unknown until a move has been long enough to cross the slack.
+public struct GearPlay: Sendable, Equatable {
+    /// How fast a tracking mount may turn an axis by itself, in arcseconds per second (the sky's speed).
+    static let trackingSpeed = 15.041
+
+    /// The slack in arcseconds, 0 or more.
+    public let width: Double
+    /// The place is between these: 0 when the gears push the negative way, `width` the positive way.
+    private var low = 0.0
+    private var high: Double
+    /// The speed the motor is driven at, in arcseconds per second (negative the negative way).
+    private var speed = 0.0
+    /// The time up to which `low` and `high` are worked out.
+    private var time: Double
+
+    /// Gears that may stand anywhere in their slack.
+    /// - Parameters:
+    ///   - width: The slack in arcseconds. Anything but a finite number above 0 (a damaged file) counts as none.
+    ///   - time: The time now, in seconds.
+    public init(width: Double, time: Double) {
+        self.width = width.isFinite && width > 0 ? width : 0
+        high = self.width
+        self.time = time
+    }
+
+    /// Whether the place is too uncertain to rely on the slack that `slack(toward:)` gives.
+    public var isUncertain: Bool { high - low > width / 2 }
+
+    /// Brings the place up to date and notes the motor's new speed.
+    /// - Parameters:
+    ///   - newSpeed: Arcseconds per second from now on, negative the negative way; 0 is stopped.
+    ///   - now: The time, in seconds.
+    ///   - tracking: Whether the mount may be tracking, which slowly turns the axis either way.
+    public mutating func drive(at newSpeed: Double, now: Double, tracking: Bool) {
+        let elapsed = max(now - time, 0)
+        let drift = tracking ? Self.trackingSpeed * elapsed : 0
+        low = (low + speed * elapsed - drift).clamped(to: 0...width)
+        high = (high + speed * elapsed + drift).clamped(to: 0...width)
+        speed = newSpeed
+        time = now
+    }
+
+    /// The gears are known to push one way, because the star followed a move that way.
+    /// - Parameter direction: The way of that move.
+    public mutating func engage(_ direction: MoveDirection) {
+        low = direction == .positive ? width : 0
+        high = low
+    }
+
+    /// How far the axis certainly has to turn before the star follows.
+    /// - Parameter direction: The way it is about to turn.
+    /// - Returns: Arcseconds, 0 to `width`.
+    public func slack(toward direction: MoveDirection) -> Double {
+        direction == .positive ? width - high : low
     }
 }
 

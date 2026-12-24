@@ -39,6 +39,9 @@ public sealed record SessionPreferences
     /// <summary>Recenter the star around screw steps when the mount is calibrated.</summary>
     public bool AutoRecenter { get; init; } = true;
 
+    /// <summary>Measure the mount's backlash when calibrating, and make up for it when the app's own moves reverse.</summary>
+    public bool CompensatesBacklash { get; init; }
+
     /// <summary>
     /// The simulated star's own camera settings, kept outside the profiles: a real camera's settings can leave it
     /// too dim to see, and its changes must not leak back.

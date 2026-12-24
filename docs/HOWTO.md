@@ -193,6 +193,8 @@ Once the mount is calibrated:
 - **Keep Centered** recenters automatically when the star drifts, which helps when the mount isn't tracking. If the star leaves the view by an edge, the app waits a few seconds, then searches for it: first just past that edge, then in widening squares. If it doesn't find the star nearby, the scope goes back to where it started. A star that disappears from the middle of the view is more likely hidden by a cloud or a hand, so the app doesn't search for it.
 - **Recenter While Collimating** (on by default) recenters before each calibration measurement and whenever the star wanders while you turn the screws.
 
+If recentering takes many small moves, or stops with "Recentering is not converging", the mount's gears may have a lot of **backlash**: slack that the motor turns through after each change of direction before the scope follows. Turn on **Settings › Compensate for Backlash**, then calibrate the mount again with the star in view. The app measures the slack of each axis, shows it when calibration ends, and makes up for it when it recenters or searches for the star. The arrows work as before.
+
 **Find a Star to Collimate On** lists bright single stars that are up now, between the lowest and highest altitudes you set (20° and 70° to start), from the iPhone's location. To let the app point the telescope:
 
 1. Put one of the listed stars in the camera's view (the hand control's GOTO is quickest) and tap **Sync**.
@@ -242,6 +244,7 @@ For a real star, switch to Night before connecting the mount, so that its tracki
 
 - **Observing:** Night or Day.
 - **Collimation:** **Tolerance** (Strict, Standard or Relaxed), **Calibrate Screws** or **Clear Screw Calibration**, and **Sound When Collimated**.
+- **Mount:** **Compensate for Backlash** (off by default); see [Moving the telescope](#moving-the-telescope).
 - **Voice:** **Speak Instructions** and **Say "Done"**, each on this device only. Speech plays even when the device is set to silent.
 - **Recording:** **Record Frames**; see below.
 - **Display:** **Zoomed Star** (the close-up in the corner), plus rotating and flipping the image.

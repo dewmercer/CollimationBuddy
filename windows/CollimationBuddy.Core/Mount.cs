@@ -159,9 +159,12 @@ public sealed record MountCalibration
     /// <param name="zoom">Camera zoom at calibration time; positive.</param>
     /// <param name="lens">Camera lens at calibration time.</param>
     /// <param name="date">When it was calibrated.</param>
+    /// <param name="backlash">The slack of each axis in arcseconds, 0 or more, or null when not measured; copied.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="responses"/> is null.</exception>
-    public MountCalibration(Dictionary<MountAxis, Point2> responses, int rate, double zoom, CameraLens lens, DateTimeOffset date)
+    public MountCalibration(Dictionary<MountAxis, Point2> responses, int rate, double zoom, CameraLens lens, DateTimeOffset date,
+        IReadOnlyDictionary<MountAxis, double>? backlash = null)
     {
+        Backlash = backlash;
         Responses = responses;
         Rate = rate;
         Zoom = zoom;
@@ -212,6 +215,21 @@ public sealed record MountCalibration
     [JsonRequired]
     public DateTimeOffset Date { get; init; }
 
+    /// <summary>Backs <see cref="Backlash"/>: a read-only wrapper around a private copy, or null.</summary>
+    private readonly IReadOnlyDictionary<MountAxis, double>? backlash;
+
+    /// <summary>
+    /// How far each axis turns after a reversal before the star follows, in arcseconds at the speeds of
+    /// <see cref="SlewRate"/>; 0 when too little to matter. An axis that is missing, or null: not measured. Copied on set.
+    /// </summary>
+    [JsonConverter(typeof(MountBacklashJsonConverter))]
+    public IReadOnlyDictionary<MountAxis, double>? Backlash
+    {
+        get => backlash;
+        init => backlash = value is null ? null
+            : new System.Collections.ObjectModel.ReadOnlyDictionary<MountAxis, double>(new Dictionary<MountAxis, double>(value));
+    }
+
     /// <summary>
     /// Responses scaled to the current zoom (Swift's <c>responses(zoom:lens:)</c>; renamed because C#
     /// cannot overload a property name).
@@ -256,13 +274,15 @@ public sealed record MountCalibration
         }
     }
 
-    /// <summary>Value equality that compares the responses by content, as Swift's dictionary equality does.</summary>
+    /// <summary>Value equality that compares the responses and the backlash by content, as Swift's dictionary equality does.</summary>
     /// <param name="other">The other calibration.</param>
-    /// <returns>True when all fields are equal and the responses hold the same entries.</returns>
+    /// <returns>True when all fields are equal and both dictionaries hold the same entries.</returns>
     public bool Equals(MountCalibration? other) =>
         other is not null && Rate == other.Rate && Zoom.Equals(other.Zoom) && Lens == other.Lens && Date == other.Date
         && Responses.Count == other.Responses.Count
-        && Responses.All(kv => other.Responses.TryGetValue(kv.Key, out var v) && v == kv.Value);
+        && Responses.All(kv => other.Responses.TryGetValue(kv.Key, out var v) && v == kv.Value)
+        && Backlash?.Count == other.Backlash?.Count
+        && (Backlash is null || Backlash.All(kv => other.Backlash!.TryGetValue(kv.Key, out double v) && v.Equals(kv.Value)));
 
     /// <summary>Hash consistent with <see cref="Equals(MountCalibration?)"/>.</summary>
     /// <returns>The hash code.</returns>
@@ -297,6 +317,96 @@ public sealed class MountResponsesJsonConverter : JsonConverter<IReadOnlyDiction
     /// <param name="options">Options used for keys and values.</param>
     public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<MountAxis, Point2> value, JsonSerializerOptions options) =>
         Inner.Write(writer, new Dictionary<MountAxis, Point2>(value), options);
+}
+
+/// <summary>Reads and writes the backlash as Swift's flat array <c>[axis, arcseconds, ...]</c>.</summary>
+public sealed class MountBacklashJsonConverter : JsonConverter<IReadOnlyDictionary<MountAxis, double>>
+{
+    /// <summary>The flat-array reader and writer shared with other Swift dictionaries.</summary>
+    private static readonly SwiftDictionaryConverter<MountAxis, double> Inner = new();
+
+    /// <summary>Reads <c>[k1, v1, k2, v2]</c>.</summary>
+    /// <param name="reader">The reader, positioned at the array start.</param>
+    /// <param name="typeToConvert">Ignored.</param>
+    /// <param name="options">Options used for keys and values.</param>
+    /// <returns>The backlash by axis (empty for <c>[]</c>).</returns>
+    /// <exception cref="JsonException">When the value is not an array, the array has an odd length, or an element is invalid.</exception>
+    public override IReadOnlyDictionary<MountAxis, double> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        Inner.Read(ref reader, typeof(Dictionary<MountAxis, double>), options);
+
+    /// <summary>Writes axes and arcseconds alternately.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="value">The backlash by axis.</param>
+    /// <param name="options">Options used for keys and values.</param>
+    public override void Write(Utf8JsonWriter writer, IReadOnlyDictionary<MountAxis, double> value, JsonSerializerOptions options) =>
+        Inner.Write(writer, new Dictionary<MountAxis, double>(value), options);
+}
+
+/// <summary>
+/// Where an axis's gears stand within their slack (backlash), worked out from the moves that were sent. After a
+/// reversal the motor first turns through the slack, and only then does the star follow. The place is kept as a
+/// range, because it is unknown until a move has been long enough to cross the slack. Mutable, unlike Swift's struct;
+/// not thread-safe.
+/// </summary>
+public sealed class GearPlay
+{
+    /// <summary>How fast a tracking mount may turn an axis by itself, in arcseconds per second (the sky's speed).</summary>
+    private const double TrackingSpeed = 15.041;
+
+    /// <summary>The place is at least this: 0 when the gears push the negative way, <see cref="Width"/> the positive way.</summary>
+    private double low;
+
+    /// <summary>The place is at most this, 0 to <see cref="Width"/>.</summary>
+    private double high;
+
+    /// <summary>The speed the motor is driven at, arcseconds per second (negative the negative way).</summary>
+    private double speed;
+
+    /// <summary>The time up to which the range is worked out, seconds.</summary>
+    private double time;
+
+    /// <summary>Gears that may stand anywhere in their slack.</summary>
+    /// <param name="width">The slack in arcseconds; anything but a finite number above 0 (a damaged file) counts as none.</param>
+    /// <param name="time">The time now, seconds.</param>
+    public GearPlay(double width, double time)
+    {
+        Width = double.IsFinite(width) && width > 0 ? width : 0;
+        high = Width;
+        this.time = time;
+    }
+
+    /// <summary>The slack in arcseconds, 0 or more.</summary>
+    public double Width { get; }
+
+    /// <summary>Whether the place is too uncertain to rely on the slack that <see cref="Slack"/> gives.</summary>
+    public bool IsUncertain => high - low > Width / 2;
+
+    /// <summary>Brings the place up to date and notes the motor's new speed.</summary>
+    /// <param name="newSpeed">Arcseconds per second from now on, negative the negative way; 0 is stopped.</param>
+    /// <param name="now">The time, seconds.</param>
+    /// <param name="tracking">Whether the mount may be tracking, which slowly turns the axis either way.</param>
+    public void Drive(double newSpeed, double now, bool tracking)
+    {
+        double elapsed = Math.Max(now - time, 0);
+        double drift = tracking ? TrackingSpeed * elapsed : 0;
+        low = Math.Clamp(low + speed * elapsed - drift, 0, Width);
+        high = Math.Clamp(high + speed * elapsed + drift, 0, Width);
+        speed = newSpeed;
+        time = now;
+    }
+
+    /// <summary>The gears are known to push one way, because the star followed a move that way.</summary>
+    /// <param name="direction">The way of that move.</param>
+    public void Engage(MoveDirection direction)
+    {
+        low = direction == MoveDirection.Positive ? Width : 0;
+        high = low;
+    }
+
+    /// <summary>How far the axis certainly has to turn before the star follows.</summary>
+    /// <param name="direction">The way it is about to turn.</param>
+    /// <returns>Arcseconds, 0 to <see cref="Width"/>.</returns>
+    public double Slack(MoveDirection direction) => direction == MoveDirection.Positive ? Width - high : low;
 }
 
 /// <summary>One timed axis move.</summary>

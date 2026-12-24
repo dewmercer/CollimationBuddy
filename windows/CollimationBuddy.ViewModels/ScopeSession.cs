@@ -66,6 +66,7 @@ public sealed partial class ScopeSession : ObservableObject
         savedMountCalibration = profileStore.Active.MountCalibration;
         coordinator = new MountCoordinator(savedMountCalibration, MeasureStarAsync, () => (CameraSettings.Zoom, CameraSettings.Lens),
             services.MountClock, services.Ui.Scheduler);
+        coordinator.CompensatesBacklash = preferences.CompensatesBacklash;
         coordinator.OnChange += MountChanged;
         mount = coordinator.State;
         _ = coordinator.SetJogRate(preferences.JogRate);
