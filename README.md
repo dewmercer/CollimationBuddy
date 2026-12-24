@@ -66,7 +66,7 @@ ToupTek's and QHYCCD's SDKs come without a licence that allows redistributing th
 
 The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 
-**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures.
+**How to Collimate** in Settings explains each step in the app. [docs/HOWTO.md](docs/HOWTO.md) is a fuller guide with pictures. **About Collimation Buddy**, in Settings and on the first screen, says what the app is for, links to this project and the privacy policy, and credits the software and data the app uses.
 
 ### Remote control
 
@@ -109,7 +109,7 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
-* `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support, and ZWO's Windows library for the Windows app; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Help › Acknowledgements.
+* `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support, and ZWO's Windows library for the Windows app; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Settings › About Collimation Buddy.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
 * `Tools/testflight.sh [ios|mac|all]` archives the apps and uploads them to App Store Connect for TestFlight (the build number is the date and time; `ARCHIVE_ONLY=1` skips the upload). The privacy policy for the App Store listing is [PRIVACY.md](PRIVACY.md).
 * Git hooks live in `.githooks`; enable them once per clone with `git config core.hooksPath .githooks`. `pre-commit` stops commits that contain signing material or secrets, large files outside `Vendor/`, or conflict markers. `pre-push` runs the package tests before a push to `main` (skip them with `SKIP_TESTS=1 git push`).

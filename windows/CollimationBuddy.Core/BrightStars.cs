@@ -4,7 +4,7 @@
 //   catalogue. The table was copied mechanically from the Swift file (same rows, order and values; the
 //   commit message records how) and the sky parity test checks every row against Swift. Positions and
 //   magnitudes are those of the Hipparcos Catalogue (ESA, 1997, SP-1200; VizieR I/239), as the Swift file
-//   explains. The app credits it in Help, under Acknowledgements.
+//   explains. The app credits it in its About box.
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 

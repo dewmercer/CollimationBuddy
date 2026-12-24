@@ -249,6 +249,7 @@ For a real star, switch to Night before connecting the mount, so that its tracki
 - **Simulated Star:** practise with a computer-generated star, and a simulated mount when you connect.
 - **Change Role:** switch between Scope Camera and Remote Control.
 - **How to Collimate:** the in-app version of this guide.
+- **About Collimation Buddy:** the version, links to the user guide, privacy policy and source code, and credit for the software and data the app uses. It is also on the app's first screen.
 
 <br clear="right">
 

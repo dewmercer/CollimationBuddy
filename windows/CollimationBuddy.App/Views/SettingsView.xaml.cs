@@ -155,6 +155,11 @@ public sealed partial class SettingsView : UserControl
     /// <param name="e">Unused.</param>
     private async void OnHelp(object sender, RoutedEventArgs e) => await Dialogs.ShowPanelAsync("How to Collimate", new HelpView(), this);
 
+    /// <summary>Shows the About box.</summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">Unused.</param>
+    private async void OnAbout(object sender, RoutedEventArgs e) => await Dialogs.ShowPanelAsync("About", new AboutView(Settings.Version), this);
+
     /// <summary>A text for a dialog.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The element.</returns>

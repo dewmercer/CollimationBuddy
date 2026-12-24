@@ -60,6 +60,23 @@ final class SettingsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
+        // The About box opens over the settings, names the open source software and closes again.
+        let about = app.buttons["About Collimation Buddy"]
+        for _ in 0..<4 where !about.isHittable { app.swipeUp() }
+        about.tap()
+        let aboutBar = app.navigationBars["About"]
+        XCTAssertTrue(aboutBar.waitForExistence(timeout: 5), "The About box should open")
+        for name in ["User Guide", "Privacy Policy", "Source Code on GitHub"] {
+            XCTAssertTrue(app.descendants(matching: .any)[name].firstMatch.exists, "\(name) should be in the About box")
+        }
+        snapshot(app, "4-about")
+        let libusb = app.staticTexts["libusb"]
+        for _ in 0..<4 where !libusb.exists { app.swipeUp() }
+        XCTAssertTrue(libusb.exists, "libusb should be credited")
+        snapshot(app, "5-about-credits")
+        aboutBar.buttons["Done"].tap()
+        XCTAssertTrue(aboutBar.waitForNonExistence(timeout: 5), "The About box should close")
+
         // Change Role returns to the role choice.
         let changeRole = app.buttons["Change Role"]
         for _ in 0..<4 where !changeRole.isHittable { app.swipeUp() }

@@ -152,6 +152,7 @@ struct RoleSelectionView: View {
             } header: {
                 Text("Use this device as")
             }
+            Section { AboutButton() }
         }
         .navigationTitle("Collimation Buddy")
     }

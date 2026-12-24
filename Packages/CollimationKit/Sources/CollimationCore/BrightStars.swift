@@ -3,8 +3,8 @@
 // Purpose:
 //   The built-in catalogue of bright stars that the star guide suggests. Positions and magnitudes
 //   are those of the Hipparcos Catalogue (ESA, 1997, SP-1200; VizieR I/239), rounded, with the
-//   positions moved from epoch J1991.25 to J2000 by proper motion. The app credits it in Help,
-//   under Acknowledgements.
+//   positions moved from epoch J1991.25 to J2000 by proper motion. The app credits it in
+//   its About box.
 //
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT

@@ -36,7 +36,7 @@ public class HelpContentTests
     public void TopicsMatchTheAppleApps() => Assert.Equal(new[]
     {
         "Getting Started", "Coarse and Fine", "Calibrating the Screws", "Telescope Profiles", "History", "Following the Instructions",
-        "Seeing", "Moving the Telescope", "Acknowledgements", "Day Mode and Artificial Stars", "Recording Frames",
+        "Seeing", "Moving the Telescope", "Day Mode and Artificial Stars", "Recording Frames",
     }, HelpContent.Topics.Select(t => t.Title));
 
     /// <summary>Nothing speaks of devices or features the Windows app does not have.</summary>

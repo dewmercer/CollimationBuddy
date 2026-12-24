@@ -29,6 +29,8 @@ public struct SessionView<S: ControlSurface>: View {
     #endif
     @State private var layoutWidth: CGFloat = 0
     @State private var sidebarTab: SessionSidebarTab = .mount
+    /// The mode shown, kept for the Mac's About window.
+    @AppStorage(ShownObservingMode.key) private var shownMode: ObservingMode = .day
 
     /// Wide enough for the image beside a sidebar of controls (iPad in landscape, a wide Mac window).
     static var sidebarThreshold: CGFloat { 900 }
@@ -68,6 +70,7 @@ public struct SessionView<S: ControlSurface>: View {
             if wide { showControls = false; showMount = false; showSettings = false }
         }
         .observingTheme(surface.observingMode)
+        .onChange(of: surface.observingMode, initial: true) { _, mode in shownMode = mode }
         .focusable()
         .focusEffectDisabled()
         .focused($focused)

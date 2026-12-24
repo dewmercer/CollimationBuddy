@@ -6,6 +6,7 @@
 // Copyright (c) 2026 David Mercer
 // SPDX-License-Identifier: MIT
 
+import CollimationUI
 import SwiftUI
 
 /// The Mac is a remote control for a scope camera, or the scope camera itself with a ZWO camera.
@@ -28,6 +29,9 @@ struct CollimationBuddyMacApp: App {
         WindowGroup {
             ContentView(chosenRole: $chosenRole)
                 .frame(minWidth: 720, minHeight: 480)
+                .closesAboutWindow()
         }
+        .commands { AboutCommands() }
+        AboutWindow()
     }
 }

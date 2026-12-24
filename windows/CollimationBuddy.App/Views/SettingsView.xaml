@@ -68,6 +68,7 @@
             <TextBlock Text="{x:Bind panels:SettingsViewModel.SimulatedText}" Style="{StaticResource SectionNote}" />
 
             <Button Content="How to Collimate" Style="{StaticResource WideButton}" Margin="0,8,0,0" Click="OnHelp" />
+            <Button Content="About Collimation Buddy" Style="{StaticResource WideButton}" Click="OnAbout" />
             <TextBlock Text="{x:Bind Settings.Version}" Style="{StaticResource SectionNote}" />
         </StackPanel>
     </ScrollViewer>

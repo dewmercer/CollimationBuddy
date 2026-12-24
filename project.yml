@@ -108,7 +108,7 @@ targets:
       # The scope-camera role (role picker and session), shared with the iPhone app.
       - CollimationBuddy/ContentView.swift
       - CollimationBuddy/Session
-      # Licence texts shown in Help › Acknowledgements.
+      # Licence texts that Settings › About Collimation Buddy points to.
       - path: Vendor/ZWO/LICENSE.txt
         buildPhase: resources
       - path: Vendor/libusb/COPYING
