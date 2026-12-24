@@ -27,6 +27,17 @@ extension View {
             .colorMultiply(mode.tint)
     }
 
+    /// The night colors for a screen outside a session. By day such a screen follows the system's
+    /// light or dark appearance, unlike a session, which is always dark.
+    /// - Parameter isNight: Whether to use the night colors.
+    /// - Returns: The view, red on black at night and unchanged by day.
+    public func nightColors(_ isNight: Bool) -> some View {
+        tint(isNight ? .white : nil)
+            .environment(\.isNightMode, isNight)
+            .colorMultiply((isNight ? ObservingMode.night : .day).tint)
+            .preferredColorScheme(isNight ? .dark : nil)
+    }
+
     /// `.borderedProminent`, except in night mode where it would be unreadable.
     /// - Returns: The view with the button style.
     func prominentButton() -> some View {
@@ -51,5 +62,5 @@ private struct ProminentButton: ViewModifier {
 
 extension ShapeStyle where Self == Color {
     /// Explanations and captions: brighter than `.secondary`, which is too dim once tinted red.
-    static var secondaryText: Color { Color(white: 0.74) }
+    public static var secondaryText: Color { Color(white: 0.74) }
 }

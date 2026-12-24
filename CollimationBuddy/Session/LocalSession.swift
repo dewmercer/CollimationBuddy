@@ -127,7 +127,7 @@ final class LocalSession: ControlSurface {
         /// Whether the simulated star is used.
         static let simulated = "useSimulatedStar"
         /// Night or day mode.
-        static let observingMode = "observingMode"
+        static let observingMode = LocalSession.observingModeKey
         /// Whether remotes may connect over Bluetooth.
         static let bluetoothRemotes = "bluetoothRemotes"
         /// Whether sounds are on.
@@ -1133,4 +1133,9 @@ extension LocalSession {
         lastFrameTime = nil
         publishState()
     }
+}
+
+extension LocalSession {
+    /// Where the mode is saved; the role choice reads it too, for its colors.
+    nonisolated static let observingModeKey = "observingMode"
 }
