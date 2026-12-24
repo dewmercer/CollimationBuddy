@@ -1,0 +1,208 @@
+{
+  "activityLog" : [
+    "Found the star at search step 1"
+  ],
+  "altitudeAngle" : 115,
+  "backlash" : [
+    240,
+    240
+  ],
+  "commandTimes" : [
+    0,
+    0,
+    0.8,
+    1.3,
+    3.7,
+    4.2,
+    8.2,
+    8.7,
+    13.891271962144973,
+    14.391271962144973,
+    15.191271962144974,
+    15.691271962144974,
+    18.091271962144972,
+    18.591271962144972,
+    22.591271962144972,
+    23.091271962144972,
+    28.305991366823733,
+    28.805991366823733,
+    30.814500248235973,
+    30.814500248235973,
+    32.22879421881177,
+    32.72879421881177,
+    34.245009974297425,
+    34.245009974297425,
+    36.47665692456014,
+    36.97665692456014,
+    41.059050892942125,
+    41.559050892942125,
+    43.06171275225369,
+    43.56171275225369,
+    47.56171275225369,
+    48.06171275225369,
+    48.44629522239885,
+    48.94629522239885,
+    50.56033201545209,
+    51.06033201545209,
+    51.21142812684113,
+    51.71142812684113,
+    51.71142812684113
+  ],
+  "commands" : [
+    "connect",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth -1 3",
+    "stop azimuth",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude -1 3",
+    "stop altitude",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move altitude 1 3",
+    "stop altitude",
+    "move altitude 1 3",
+    "stop altitude",
+    "move azimuth 1 5",
+    "stop azimuth",
+    "move altitude 1 5",
+    "stop altitude",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move altitude 1 3",
+    "stop altitude",
+    "move azimuth 1 3",
+    "stop azimuth",
+    "move altitude 1 1",
+    "stop altitude",
+    "stopAll",
+    "disconnect"
+  ],
+  "finalStar" : [
+    -0.5823390618629789,
+    -0.0613955309530374
+  ],
+  "id" : "backlash-tracking",
+  "isCalibrated" : true,
+  "kind" : "calibration",
+  "measuredBacklash" : [
+    241.0210657694688,
+    240.94876835503078
+  ],
+  "measurements" : [
+    {
+      "time" : 0,
+      "x" : 150.43160468332442,
+      "y" : -79.86625058568771
+    },
+    {
+      "time" : 1.3,
+      "x" : 149.56421211379322,
+      "y" : -80.42844437668447
+    },
+    {
+      "time" : 4.2,
+      "x" : 116.17947260194946,
+      "y" : -92.67569131182415
+    },
+    {
+      "time" : 8.7,
+      "x" : 3.8352506114424414,
+      "y" : -133.1208840231541
+    },
+    {
+      "time" : 14.391271962144973,
+      "x" : 92.93254468987043,
+      "y" : -100.12246972941993
+    },
+    {
+      "time" : 14.391271962144973,
+      "x" : 93.38920409346683,
+      "y" : -100.58378583200262
+    },
+    {
+      "time" : 15.691271962144974,
+      "x" : 93.79526598542773,
+      "y" : -101.0846243433495
+    },
+    {
+      "time" : 18.591271962144972,
+      "x" : 77.71435163040033,
+      "y" : -68.26417533767818
+    },
+    {
+      "time" : 23.091271962144972,
+      "x" : 27.469155082210577,
+      "y" : 41.09704940476039
+    },
+    {
+      "time" : 28.805991366823733,
+      "x" : 68.62024536125821,
+      "y" : -46.178782261786985
+    },
+    {
+      "time" : 28.805991366823733,
+      "x" : 67.75432385808034,
+      "y" : -46.71356287076194
+    },
+    {
+      "time" : 36.97665692456014,
+      "x" : 5.965240398920672,
+      "y" : -14.20536409921672
+    },
+    {
+      "time" : 36.97665692456014
+    },
+    {
+      "time" : 43.56171275225369,
+      "x" : 163.0785836540577,
+      "y" : 46.45637252074149
+    },
+    {
+      "time" : 48.94629522239885,
+      "x" : 45.80641780830525,
+      "y" : 15.28725379734596
+    },
+    {
+      "time" : 51.71142812684113,
+      "x" : -1.037172397779743,
+      "y" : -0.5584362964176683
+    }
+  ],
+  "messages" : [
+    null,
+    "Mount calibrated. Backlash: azimuth 4.0 arcmin, altitude 4.0 arcmin.",
+    "Mount calibrated. Backlash: azimuth 4.0 arcmin, altitude 4.0 arcmin.",
+    "Mount calibrated. Backlash: azimuth 4.0 arcmin, altitude 4.0 arcmin.",
+    "Mount calibrated. Backlash: azimuth 4.0 arcmin, altitude 4.0 arcmin.",
+    null,
+    null
+  ],
+  "rate" : 3,
+  "responses" : [
+    -28.086055497626752,
+    -10.111298177832488,
+    -12.561299137047438,
+    27.34030618560964
+  ],
+  "script" : [
+    "connect",
+    "calibrate",
+    "place 400 0",
+    "observe",
+    "move 300 50",
+    "recenter",
+    "disconnect"
+  ]
+}
