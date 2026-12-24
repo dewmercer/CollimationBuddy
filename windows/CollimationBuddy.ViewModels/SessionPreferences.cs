@@ -25,7 +25,7 @@ public sealed record SessionPreferences
     public bool? UsesSimulatedStar { get; init; }
 
     /// <summary>Night sky or artificial star.</summary>
-    public ObservingMode ObservingMode { get; init; } = ObservingMode.Night;
+    public ObservingMode ObservingMode { get; init; } = ObservingMode.Day;
 
     /// <summary>Play a sound when the scope becomes collimated.</summary>
     public bool SoundCues { get; init; } = true;

@@ -37,4 +37,12 @@ public enum ObservingMode: String, Codable, Sendable, CaseIterable, Identifiable
         case .day: "sun.max"
         }
     }
+
+    /// The mode that the day/night button switches to.
+    public var other: ObservingMode {
+        self == .night ? .day : .night
+    }
+
+    /// What the day/night button does in this mode, e.g. "Switch to Night".
+    public var switchTitle: String { "Switch to \(other.title)" }
 }

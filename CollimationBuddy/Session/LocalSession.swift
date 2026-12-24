@@ -149,7 +149,7 @@ final class LocalSession: ControlSurface {
         let simulated = defaults.bool(forKey: Keys.simulated)
         #endif
         usesSimulatedStar = simulated
-        observingMode = defaults.string(forKey: Keys.observingMode).flatMap(ObservingMode.init) ?? .night
+        observingMode = defaults.string(forKey: Keys.observingMode).flatMap(ObservingMode.init) ?? .day
         autoExposure = defaults.object(forKey: Keys.autoExposure) as? Bool ?? true
         let profileStore = ProfilePersistence.load(from: defaults, defaultOrientation: Self.defaultOrientation)
         self.profileStore = profileStore
