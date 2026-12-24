@@ -36,11 +36,6 @@
             </StackPanel>
             <TextBlock Text="{x:Bind Mount.ConnectionHint, Mode=OneWay}" Style="{StaticResource SectionNote}" />
 
-            <StackPanel Style="{StaticResource Card}" Margin="0,8,0,0">
-                <Button Content="Find a Star to Collimate On" Click="OnFindStar" Style="{StaticResource WideButton}" />
-            </StackPanel>
-            <TextBlock Text="{x:Bind panels:MountViewModel.StarsText}" Style="{StaticResource SectionNote}" />
-
             <StackPanel Spacing="8" Margin="0,8,0,0" Visibility="{x:Bind Mount.IsConnected, Mode=OneWay}">
                 <Grid>
                     <TextBlock Text="Move" Style="{StaticResource SectionTitle}" />
@@ -52,7 +47,14 @@
                 </StackPanel>
                 <TextBlock Text="{x:Bind Mount.MoveHint, Mode=OneWay}" Style="{StaticResource SectionNote}" />
                 <TextBlock Text="With the keyboard: hold an arrow key to move, press Space to stop and R to recenter." Style="{StaticResource SectionNote}" />
+            </StackPanel>
 
+            <StackPanel Style="{StaticResource Card}" Margin="0,8,0,0">
+                <Button Content="Find a Star to Collimate On" Click="OnFindStar" Style="{StaticResource WideButton}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind panels:MountViewModel.StarsText}" Style="{StaticResource SectionNote}" />
+
+            <StackPanel Spacing="8" Visibility="{x:Bind Mount.IsConnected, Mode=OneWay}">
                 <TextBlock Text="Centering" Style="{StaticResource SectionTitle}" Margin="4,8,0,0" />
                 <StackPanel Style="{StaticResource Card}">
                     <Button Content="{x:Bind Mount.CalibrateTitle, Mode=OneWay}" Style="{StaticResource WideButton}" Command="{x:Bind Mount.CalibrateCommand}" />
