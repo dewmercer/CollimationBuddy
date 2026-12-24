@@ -13,6 +13,9 @@ import SwiftUI
 /// The Mac is a remote control for a scope camera, or the scope camera itself with a ZWO camera.
 @main
 struct CollimationBuddyMacApp: App {
+    /// The user guide, USING.md.
+    private static let guide = URL(string: "https://github.com/dewmercer/CollimationBuddy/blob/main/USING.md")!
+
     /// Quits the app when its window closes.
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     /// What this device is used as; nil asks. Not saved, so every start asks.
@@ -35,10 +38,13 @@ struct CollimationBuddyMacApp: App {
                 .frame(minWidth: 720, minHeight: 480)
         }
         .commands {
-            // The app offers nothing to other apps' services, and has no help book: its item only says
-            // that help isn't available. The app's own help is in the window.
+            // The app offers nothing to other apps' services.
             CommandGroup(replacing: .systemServices) {}
-            CommandGroup(replacing: .help) {}
+            // The standard item needs a help book, which the app doesn't have.
+            CommandGroup(replacing: .help) {
+                Link("Collimation Buddy Help", destination: Self.guide)
+                    .keyboardShortcut("?")
+            }
         }
     }
 }
