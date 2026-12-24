@@ -133,7 +133,7 @@ struct MountPanel<S: ControlSurface>: View {
             .observingTheme(surface.observingMode)
             .presentationBackground(.black)
             .presentationDetents([.large])
-            .frame(minWidth: 420, minHeight: 560)
+            .macSheetSize(minWidth: 420, minHeight: 560)
         }
     }
 

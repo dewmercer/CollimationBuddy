@@ -40,7 +40,7 @@ final class MountFlowUITests: XCTestCase {
 
         // Uncalibrated jog: right drives azimuth.
         let right = app.collectionViews.buttons["Move star right"] // the sheet's pad
-        XCTAssertTrue(right.waitForExistence(timeout: 5))
+        reveal(right, in: app) // below the edge of a low half-height sheet
         right.press(forDuration: 1.5)
         snapshot(app, "1-connected")
 
@@ -163,7 +163,9 @@ final class MountFlowUITests: XCTestCase {
         connect.tap()
         XCTAssertTrue(app.staticTexts["Simulated mount"].waitForExistence(timeout: 10), "Should connect")
         if !onPad {
-            app.navigationBars["Scope Connection"].swipeUp() // expand the iPhone sheet
+            // Expand the iPhone sheet: drag it to the top, because a short swipe can fall back.
+            let title = app.navigationBars["Scope Connection"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            title.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
             sleep(1)
         }
         return app
