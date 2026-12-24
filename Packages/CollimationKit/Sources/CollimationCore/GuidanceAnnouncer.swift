@@ -54,6 +54,8 @@ public struct GuidanceAnnouncer: Sendable {
     private var started = false
     private var mode: AnalysisMode = .coarse
     private var phase: CalibrationPhase?
+    /// The doubt about the calibration in the last update.
+    private var doubt: CalibrationDoubt?
     private var collimated = false
     /// The instruction currently on screen, and since when.
     private var candidate: Heard?
@@ -81,6 +83,7 @@ public struct GuidanceAnnouncer: Sendable {
             started = true
             mode = g.mode
             phase = nil
+            doubt = nil
             collimated = false
             forgetInstruction()
             starMissingSince = nil
@@ -88,6 +91,7 @@ public struct GuidanceAnnouncer: Sendable {
         }
         if let s = phaseChange(g) { return s }
         if let s = collimationChange(g) { return s }
+        if let s = doubtChange(g) { return s }
         if let s = starCheck(g, starMissing: starMissing, time: time) { return s }
         return instruction(g, time: time)
     }
@@ -145,6 +149,22 @@ public struct GuidanceAnnouncer: Sendable {
         return g.mode == .coarse
             ? "Collimated. For the final touch, focus close to the star and switch to Fine mode."
             : "Collimated. The rings are even."
+    }
+
+    // MARK: Doubt
+
+    /// What to say when the calibration may no longer fit.
+    /// - Parameter g: The guidance now.
+    /// - Returns: The phrase, or nil.
+    private mutating func doubtChange(_ g: GuidanceState) -> String? {
+        guard g.calibrationDoubt != doubt else { return nil }
+        doubt = g.calibrationDoubt
+        forgetInstruction() // say the instruction afresh when it comes back
+        return switch doubt {
+        case .mayHaveMoved?: "Has the phone or camera moved since you calibrated the screws? Answer on the screen."
+        case .gotWorse?: "The reading got worse. If you turned the screw as shown, calibrate the screws again."
+        case nil: nil
+        }
     }
 
     // MARK: Star

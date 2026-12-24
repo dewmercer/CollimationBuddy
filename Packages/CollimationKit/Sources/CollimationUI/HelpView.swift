@@ -68,6 +68,8 @@ struct HelpTopic: Identifiable {
             "During calibration the app measures the pattern, then asks you to tighten each screw by a small amount (1/8 turn in Coarse, 1/16 in Fine). Turn it, keep your hand clear of the light path, tap **Done**, and wait while it measures. Recenter the star if it moved.",
             "To keep your hands on the screws, turn on **Say \u{201C}Done\u{201D}** in Settings on the device you're near (the iPhone with AirPods, or the remote) and say \u{201C}done\u{201D} instead of tapping Done. It listens only while a step waits for a turn, answers \u{201C}OK\u{201D}, and ignores its own voice. The first time, allow the microphone and speech recognition.",
             "Recalibrate after rotating the phone on the eyepiece, changing the diagonal, the lens, or a large zoom change.",
+            "The app can't see whether the phone or camera has moved, so it asks before it uses an earlier calibration: when you start the app, change telescopes, or have had no star for 10 minutes. Tap **It Hasn\u{2019}t Moved** only if it is just as it was when you calibrated; otherwise tap **Recalibrate**.",
+            "If the app says **The reading got worse**, check that you turned the right screw the right way. If you did, tap **Recalibrate**. If you didn't, tap **Keep Going** and follow the new instruction.",
         ]),
         HelpTopic(title: "Telescope Profiles", systemImage: "binoculars", paragraphs: [
             "Each telescope keeps its own profile: the screw calibrations, image orientation, camera settings and mount calibration. Your first setup is in **My Telescope**.",

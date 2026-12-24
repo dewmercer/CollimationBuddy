@@ -87,6 +87,37 @@ final class GuidanceFlowUITests: XCTestCase {
         snapshot(app, "4-collimated")
     }
 
+    /// The app asks before it uses a saved calibration, and when following one that no longer fits
+    /// makes the reading worse, it suggests recalibrating.
+    @MainActor
+    func testOutdatedCalibrationIsNoticed() throws {
+        let app = XCUIApplication()
+        // A saved calibration in which every screw does the opposite of what it really does. UserDefaults reads
+        // `<hex>` in a launch argument as data.
+        let json = #"[{"mode":"coarse","date":0,"responses":["a",{"x":0.04,"y":-0.225},"b",{"x":0.175,"y":0.147},"c",{"x":-0.215,"y":0.078}]}]"#
+        let hex = json.utf8.map { String(format: "%02x", $0) }.joined()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES",
+                               "-screwCalibrations", "<\(hex)>"]
+        app.launch()
+
+        let hasNotMoved = app.buttons["It Hasn\u{2019}t Moved"]
+        XCTAssertTrue(hasNotMoved.waitForExistence(timeout: 30), "The app should ask about a saved calibration")
+        let apply = app.buttons["Apply"].firstMatch
+        XCTAssertFalse(apply.exists, "No instructions before the answer")
+        snapshot(app, "has-the-phone-moved")
+        hasNotMoved.tap()
+
+        XCTAssertTrue(apply.waitForExistence(timeout: 30), "Instructions should follow the answer")
+        sleep(8) // the reading before the turn has to settle
+        apply.tap()
+        let keepGoing = app.buttons["Keep Going"]
+        XCTAssertTrue(keepGoing.waitForExistence(timeout: 60), "The app should notice that the turn made it worse")
+        XCTAssertFalse(apply.exists, "No instructions from a calibration in doubt")
+        snapshot(app, "reading-got-worse")
+        keepGoing.tap()
+        XCTAssertTrue(apply.waitForExistence(timeout: 30), "Keep Going should bring the instructions back")
+    }
+
     /// Attaches a screenshot to the test's report.
     /// - Parameters:
     ///   - app: The running app.

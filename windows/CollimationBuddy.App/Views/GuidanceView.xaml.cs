@@ -33,8 +33,8 @@ public sealed partial class GuidanceView : UserControl
         bool calibrating = Guidance.Panel == GuidancePanel.Calibrating;
         Diagram.Visibility = Show.If(calibrating);
         if (calibrating) Diagram.ShowTurn(Guidance.Screw, tightens: true);
-        Calibrate.Visibility = Show.If(Guidance.Panel == GuidancePanel.Uncalibrated || Guidance.HasFailed);
-        Calibrate.Content = Guidance.HasFailed ? "Try Again" : "Calibrate";
+        Calibrate.Visibility = Show.If(Guidance.Panel is GuidancePanel.Uncalibrated or GuidancePanel.Doubtful || Guidance.HasFailed);
+        Keep.Visibility = Show.If(Guidance.KeepCommand.CanExecute(null));
         Done.Visibility = Show.If(Guidance.DoneCommand.CanExecute(null));
         Fine.Visibility = Show.If(Guidance.SwitchToFineCommand.CanExecute(null));
         Cancel.Visibility = Show.If(calibrating);

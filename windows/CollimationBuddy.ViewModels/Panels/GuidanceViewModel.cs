@@ -19,6 +19,9 @@ public enum GuidancePanel
     /// <summary>The calibration wizard.</summary>
     Calibrating,
 
+    /// <summary>The question whether the calibration still fits.</summary>
+    Doubtful,
+
     /// <summary>Screw instructions.</summary>
     Instructions,
 
@@ -67,6 +70,7 @@ public sealed class GuidanceViewModel : PanelViewModel
         : base(session, nameof(ScopeSession.Guidance), nameof(ScopeSession.UsesSimulatedStar), nameof(ScopeSession.AnalysisMode))
     {
         CalibrateCommand = Command(session.StartScrewCalibration);
+        KeepCommand = Command(session.KeepScrewCalibration, () => Panel == GuidancePanel.Doubtful);
         DoneCommand = Command(session.ConfirmScrewTurned, () => Phase?.Kind == CalibrationPhaseKind.AwaitingTurn);
         CancelCommand = Command(session.CancelScrewCalibration, () => Phase is not null);
         SwitchToFineCommand = Command(() => session.SetAnalysisMode(AnalysisMode.Fine),
@@ -78,6 +82,7 @@ public sealed class GuidanceViewModel : PanelViewModel
     /// <summary>Which panel is shown.</summary>
     public GuidancePanel Panel => Phase is not null ? GuidancePanel.Calibrating
         : Guidance.IsCollimated ? GuidancePanel.Collimated
+        : Guidance.CalibrationDoubt is not null ? GuidancePanel.Doubtful
         : Guidance.IsCalibrated ? GuidancePanel.Instructions : GuidancePanel.Uncalibrated;
 
     /// <summary>The panel's title.</summary>
@@ -85,6 +90,7 @@ public sealed class GuidanceViewModel : PanelViewModel
     {
         GuidancePanel.Calibrating => "Calibrating screws",
         GuidancePanel.Collimated => "Collimated",
+        GuidancePanel.Doubtful => Guidance.CalibrationDoubt == CalibrationDoubt.GotWorse ? "The reading got worse" : "Has the camera moved?",
         GuidancePanel.Instructions => Guidance.Instructions.Count == 0 ? "Measuring…" : "Adjust the secondary",
         _ => "Screws not calibrated",
     };
@@ -112,6 +118,9 @@ public sealed class GuidanceViewModel : PanelViewModel
             _ => null,
         },
         GuidancePanel.Collimated => CollimatedHint(Guidance.Mode),
+        GuidancePanel.Doubtful => Guidance.CalibrationDoubt == CalibrationDoubt.GotWorse
+            ? "If you turned the screw as shown, the calibration no longer fits. The camera may have turned."
+            : "The screws were calibrated earlier. If the camera has been taken off or turned since then, the app can name the wrong screw.",
         GuidancePanel.Instructions => Guidance.Instructions.Count == 0 ? null : Advice(Guidance.Instructions),
         _ => Guidance.Mode == AnalysisMode.Coarse
             ? "The arrow points to the thin side of the ring. Calibrate to get screw-by-screw instructions."
@@ -146,8 +155,17 @@ public sealed class GuidanceViewModel : PanelViewModel
     /// <summary>True when the app can turn the screws itself (the simulated star).</summary>
     public bool CanApply => Session.UsesSimulatedStar;
 
+    /// <summary>The text of the button for <see cref="CalibrateCommand"/>.</summary>
+    public string CalibrateLabel => HasFailed ? "Try Again" : Panel == GuidancePanel.Doubtful ? "Recalibrate" : "Calibrate";
+
+    /// <summary>The text of the button for <see cref="KeepCommand"/>.</summary>
+    public string KeepLabel => Guidance.CalibrationDoubt == CalibrationDoubt.GotWorse ? "Keep Going" : "It Hasn't Moved";
+
     /// <summary>Starts the wizard, also after a failure.</summary>
     public IRelayCommand CalibrateCommand { get; }
+
+    /// <summary>Goes on with a calibration that may not fit.</summary>
+    public IRelayCommand KeepCommand { get; }
 
     /// <summary>The user has turned the screw.</summary>
     public IRelayCommand DoneCommand { get; }

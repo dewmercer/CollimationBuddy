@@ -245,4 +245,66 @@ public class SessionGuidanceTests
         s = await f.CreateAsync();
         Assert.Equal((false, false, CollimationTolerance.Strict), (s.SoundCues, s.AutoRecenter, s.Tolerance));
     });
+
+    /// <summary>What the screws do, as a saved calibration has it: star radii per turn.</summary>
+    /// <param name="factor">1 for the truth, -1 for a camera turned half around.</param>
+    /// <returns>The responses.</returns>
+    private static Dictionary<ScrewID, Point2> Saved(double factor = 1) => Responses.ToDictionary(r => r.Key, r => r.Value * (factor / 60));
+
+    /// <summary>A saved calibration gives instructions only after the user says that the camera hasn't moved.</summary>
+    [Fact]
+    public Task ASavedCalibrationIsAskedAbout() => Run(async f =>
+    {
+        SessionMountTests.Prepare(f, p => p with { Calibrations = new[] { new ScrewCalibration(AnalysisMode.Coarse, Saved()) } });
+        ScopeSession s = await f.StartAsync();
+        Assert.Equal(CalibrationDoubt.MayHaveMoved, s.Guidance.CalibrationDoubt);
+        await f.Feed(s, 6, new Point2(8, 0));
+        Assert.Empty(s.Guidance.Instructions);
+
+        s.StartScrewCalibration();
+        Assert.Null(s.Guidance.CalibrationDoubt); // the wizard comes first
+        s.CancelScrewCalibration();
+        Assert.Equal(CalibrationDoubt.MayHaveMoved, s.Guidance.CalibrationDoubt);
+
+        s.KeepScrewCalibration();
+        Assert.Null(s.Guidance.CalibrationDoubt);
+        await f.Feed(s, 6, new Point2(8, 0)); // the wizard started the measurement over
+        Assert.NotEmpty(s.Guidance.Instructions);
+        s.CreateProfile("Other");
+        Assert.Null(s.Guidance.CalibrationDoubt); // nothing to doubt
+        s.SelectProfile(s.Profiles[0].Id);
+        Assert.Equal(CalibrationDoubt.MayHaveMoved, s.Guidance.CalibrationDoubt);
+    });
+
+    /// <summary>A calibration just made is used at once, also after a short stop, but not for another camera.</summary>
+    [Fact]
+    public Task AFreshCalibrationIsNotAskedAbout() => Run(async f =>
+    {
+        ScopeSession s = await f.StartAsync();
+        Point2 shadow = await CalibrateScrews(f, s, new Point2(5, 0));
+        Assert.Null(s.Guidance.CalibrationDoubt);
+        s.RotateImage(); // the calibration turns with the picture
+        Assert.Null(s.Guidance.CalibrationDoubt);
+        s.SetUsesSimulatedStar(true);
+        Assert.Equal(CalibrationDoubt.MayHaveMoved, s.Guidance.CalibrationDoubt);
+    });
+
+    /// <summary>Following a calibration that no longer fits makes the reading worse, and the app says so.</summary>
+    [Fact]
+    public Task AWorseReadingSuggestsRecalibrating() => Run(async f =>
+    {
+        SessionMountTests.Prepare(f, p => p with { Calibrations = new[] { new ScrewCalibration(AnalysisMode.Coarse, Saved(-1)) } });
+        ScopeSession s = await f.StartAsync();
+        s.KeepScrewCalibration();
+        var shadow = new Point2(8, 0);
+        await f.Feed(s, 45, shadow);
+        ScrewInstruction first = s.Guidance.Instructions[0];
+        shadow += Responses[first.Screw] * first.Turns;
+        await f.Feed(s, 60, shadow);
+        Assert.Equal(CalibrationDoubt.GotWorse, s.Guidance.CalibrationDoubt);
+        Assert.Empty(s.Guidance.Instructions);
+        s.KeepScrewCalibration();
+        Assert.Null(s.Guidance.CalibrationDoubt);
+        Assert.NotEmpty(s.Guidance.Instructions);
+    });
 }

@@ -95,6 +95,8 @@ final class LocalSession: ControlSurface {
     @ObservationIgnored private var calibrations: [AnalysisMode: ScrewCalibration]
     @ObservationIgnored private var calibrator: ScrewCalibrator?
     @ObservationIgnored private var detector = CollimationDetector()
+    /// Notices when a screw calibration may no longer fit.
+    @ObservationIgnored private var calibrationMonitor = CalibrationMonitor()
     @ObservationIgnored private let feedback = FeedbackPlayer()
     // Remote control
     @ObservationIgnored private var remoteHost: RemoteHost?
@@ -442,6 +444,7 @@ final class LocalSession: ControlSurface {
         estimate = nil
         detector.reset()
         calibrator = nil // calibrations are per mode
+        calibrationMonitor.restart()
         guidance = makeGuidance()
         resetFocus()
         resetSeeing()
@@ -523,6 +526,8 @@ final class LocalSession: ControlSurface {
         cameraCapabilities = nil
         coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
+        calibrationMonitor.doubtAll() // a calibration for the simulated star doesn't fit the real one
+        guidance = makeGuidance()
         watchForInterruptions()
         if wasRunning { start() }
     }
@@ -591,6 +596,12 @@ final class LocalSession: ControlSurface {
         guidance = makeGuidance()
     }
 
+    /// Goes on with the calibration that `GuidanceState.calibrationDoubt` is about.
+    func keepScrewCalibration() {
+        calibrationMonitor.keep(analysisMode, of: calibrations.values)
+        guidance = makeGuidance()
+    }
+
     /// Forgets the screw calibration of the present mode.
     func clearScrewCalibration() {
         calibrations[analysisMode] = nil
@@ -626,6 +637,7 @@ final class LocalSession: ControlSurface {
                 calibrations[result.mode] = result
                 persistCalibrations()
                 calibrator = nil
+                calibrationMonitor.calibrated(result.mode)
                 feedback.calibrationFinished()
             } else {
                 calibrator = cal
@@ -641,6 +653,8 @@ final class LocalSession: ControlSurface {
                 measured: measured
             )
             if became { feedback.collimated(withSound: soundCues) }
+            calibrationMonitor.observe(estimate, measured: measured, isCalibrated: calibrations[analysisMode] != nil,
+                                       isCollimated: detector.isCollimated, time: Date().timeIntervalSinceReferenceDate)
         }
         logHistory()
         guidance = makeGuidance()
@@ -706,7 +720,8 @@ final class LocalSession: ControlSurface {
             return g
         }
         g.isCollimated = detector.isCollimated
-        if !g.isCollimated, let c = calibrations[analysisMode], let e = estimate, e.mode == analysisMode, e.sampleCount >= 5 {
+        if !g.isCollimated, g.isCalibrated { g.calibrationDoubt = calibrationMonitor.doubt(for: analysisMode) }
+        if !g.isCollimated, g.calibrationDoubt == nil, let c = calibrations[analysisMode], let e = estimate, e.mode == analysisMode, e.sampleCount >= 5 {
             g.instructions = GuidanceSolver.solve(error: GuidanceSolver.errorVector(e), calibration: c)
         }
         return g
@@ -786,6 +801,7 @@ final class LocalSession: ControlSurface {
         let profile = profileStore.active
         logger.startSession(profileID: profile.id) // a new telescope: a new history entry
         calibrator = nil
+        calibrationMonitor.doubtAll() // the camera goes from one telescope to another
         calibrations = Self.byMode(profile.calibrations)
         imageOrientation = profile.orientation
         // Camera first: whether the mount calibration is usable depends on the zoom and lens.
@@ -840,6 +856,7 @@ final class LocalSession: ControlSurface {
         // Measurements in the old orientation no longer apply.
         if mount.activity != .idle { coordinator.stop() }
         calibrator = nil
+        calibrationMonitor.restart()
         estimator.reset()
         estimate = nil
         detector.reset()

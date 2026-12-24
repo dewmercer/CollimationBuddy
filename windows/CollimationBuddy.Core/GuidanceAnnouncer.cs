@@ -58,6 +58,9 @@ public sealed class GuidanceAnnouncer
     /// <summary>The calibration phase of the last update.</summary>
     private CalibrationPhase? phase;
 
+    /// <summary>The doubt about the calibration in the last update.</summary>
+    private CalibrationDoubt? doubt;
+
     /// <summary>Whether the last update was collimated.</summary>
     private bool collimated;
 
@@ -113,12 +116,13 @@ public sealed class GuidanceAnnouncer
             started = true;
             mode = g.Mode;
             phase = null;
+            doubt = null;
             collimated = false;
             ForgetInstruction();
             starMissingSince = null;
             starLostSaid = false;
         }
-        return PhaseChange(g) ?? CollimationChange(g) ?? StarCheck(g, starMissing, time) ?? Instruction(g, time);
+        return PhaseChange(g) ?? CollimationChange(g) ?? DoubtChange(g) ?? StarCheck(g, starMissing, time) ?? Instruction(g, time);
     }
 
     /// <summary>An independent copy, the equivalent of copying the Swift struct.</summary>
@@ -176,6 +180,22 @@ public sealed class GuidanceAnnouncer
         return g.Mode == AnalysisMode.Coarse
             ? "Collimated. For the final touch, focus close to the star and switch to Fine mode."
             : "Collimated. The rings are even.";
+    }
+
+    /// <summary>Speaks when the calibration may no longer fit.</summary>
+    /// <param name="g">The guidance.</param>
+    /// <returns>A phrase, or null.</returns>
+    private string? DoubtChange(GuidanceState g)
+    {
+        if (g.CalibrationDoubt == doubt) return null;
+        doubt = g.CalibrationDoubt;
+        ForgetInstruction(); // say the instruction afresh when it comes back
+        return doubt switch
+        {
+            CalibrationDoubt.MayHaveMoved => "Has the phone or camera moved since you calibrated the screws? Answer on the screen.",
+            CalibrationDoubt.GotWorse => "The reading got worse. If you turned the screw as shown, calibrate the screws again.",
+            _ => null,
+        };
     }
 
     /// <summary>Speaks when the star has been lost for long enough.</summary>

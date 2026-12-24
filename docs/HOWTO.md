@@ -108,6 +108,8 @@ After screw C, the app knows how each screw moves the pattern. If calibration fa
 
 **Recalibrate** after you rotate the phone on the eyepiece, change the diagonal or lens, or make a large zoom change. Coarse and Fine keep separate calibrations. **Settings › Clear Screw Calibration** forgets the one for the current mode.
 
+**Has the phone or camera moved?** The app can't see this, so it asks before it uses an earlier calibration: when you start the app, change telescopes, or have had no star for 10 minutes. Tap **It Hasn't Moved** only if it is just as it was when you calibrated. Otherwise tap **Recalibrate**.
+
 <br clear="right">
 
 ## 4. Follow the instructions
@@ -120,6 +122,8 @@ After calibration, the guidance panel shows one or two screws and how far to tur
 2. **Recenter the star** if it moved.
 3. **Wait for the reading to settle.** The Steadiness bar fills as the measurements agree. Then follow the next instruction.
 4. Repeat. The turns get smaller as you get close.
+
+If the app says **The reading got worse**, check that you turned the right screw the right way. If you did, the phone or camera has probably turned: tap **Recalibrate**. If you didn't, tap **Keep Going** and follow the new instruction.
 
 With the simulated star, an **Apply** button next to each instruction turns the simulated screw for you. With a real telescope you turn the screw yourself.
 

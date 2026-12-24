@@ -725,7 +725,7 @@ public sealed class CollimationDetector
 
 /// <summary>
 /// Everything the UI needs to show guidance. Immutable (<c>with</c> gives a copy); the instruction list is
-/// copied on set. Like Swift, every key but <c>calibrationPhase</c> is required when decoding.
+/// copied on set. Like Swift, every key but <c>calibrationPhase</c> and <c>calibrationDoubt</c> is required when decoding.
 /// </summary>
 public sealed record GuidanceState
 {
@@ -739,6 +739,9 @@ public sealed record GuidanceState
     /// <summary>A calibration exists for <see cref="Mode"/>.</summary>
     [JsonRequired]
     public bool IsCalibrated { get; init; }
+
+    /// <summary>Why the calibration may no longer fit, so there are no instructions; null otherwise (omitted from JSON).</summary>
+    public CalibrationDoubt? CalibrationDoubt { get; init; }
 
     /// <summary>Present while the calibration wizard runs; null otherwise (omitted from JSON).</summary>
     public CalibrationPhase? CalibrationPhase { get; init; }
@@ -770,12 +773,12 @@ public sealed record GuidanceState
     public bool Equals(GuidanceState? other) =>
         other is not null && Mode == other.Mode && IsCalibrated == other.IsCalibrated && Equals(CalibrationPhase, other.CalibrationPhase)
         && CalibrationStep.Equals(other.CalibrationStep) && MeasurementProgress.Equals(other.MeasurementProgress)
-        && Instructions.SequenceEqual(other.Instructions) && IsCollimated == other.IsCollimated;
+        && Instructions.SequenceEqual(other.Instructions) && IsCollimated == other.IsCollimated && CalibrationDoubt == other.CalibrationDoubt;
 
     /// <summary>Hash consistent with <see cref="Equals(GuidanceState?)"/>.</summary>
     /// <returns>The hash code.</returns>
     public override int GetHashCode() =>
-        HashCode.Combine(Mode, IsCalibrated, CalibrationPhase, CalibrationStep, MeasurementProgress, Instructions.Count, IsCollimated);
+        HashCode.Combine(Mode, IsCalibrated, CalibrationPhase, CalibrationStep, MeasurementProgress, Instructions.Count, IsCollimated, CalibrationDoubt);
 }
 
 /// <summary>Swift's <c>min</c> and <c>max</c> semantics, which differ from .NET's for NaN.</summary>

@@ -28,6 +28,8 @@ public struct GuidancePanel<S: ControlSurface>: View {
                 calibrationView(phase)
             } else if g.isCollimated {
                 collimatedView
+            } else if let doubt = g.calibrationDoubt {
+                doubtView(doubt)
             } else if g.isCalibrated {
                 instructionsView
             } else {
@@ -119,6 +121,29 @@ public struct GuidancePanel<S: ControlSurface>: View {
                     Text("Make the first adjustment, recenter the star if needed, and let the reading settle.")
                         .font(.caption).foregroundStyle(.secondaryText)
                 }
+            }
+        }
+    }
+
+    /// Asks whether to go on with a calibration that may no longer fit.
+    /// - Parameter doubt: Why it may not fit.
+    /// - Returns: The view.
+    private func doubtView(_ doubt: CalibrationDoubt) -> some View {
+        let worse = doubt == .gotWorse
+        return VStack(alignment: .leading, spacing: 8) {
+            Label(worse ? "The reading got worse" : "Has the phone or camera moved?",
+                  systemImage: worse ? "exclamationmark.triangle.fill" : "questionmark.circle")
+                .font(.headline)
+            Text(worse
+                 ? "If you turned the screw as shown, the calibration no longer fits. The phone or camera may have turned."
+                 : "The screws were calibrated earlier. If it has been taken off or turned since then, the app can name the wrong screw.")
+                .font(.caption).foregroundStyle(.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Button("Recalibrate") { surface.startScrewCalibration() }
+                    .prominentButton()
+                Button(worse ? "Keep Going" : "It Hasn\u{2019}t Moved") { surface.keepScrewCalibration() }
+                    .buttonStyle(.bordered)
             }
         }
     }

@@ -69,6 +69,19 @@ struct GuidanceAnnouncerTests {
         return said
     }
 
+    /// A doubt about the calibration is spoken once, and the instruction again after it.
+    @Test func doubtsAreSpokenOnce() {
+        var a = GuidanceAnnouncer()
+        var asking = GuidanceState(isCalibrated: true, calibrationDoubt: .mayHaveMoved)
+        #expect(Self.run(&a, asking, from: 0, to: 40).map(\.1)
+            == ["Has the phone or camera moved since you calibrated the screws? Answer on the screen."])
+        #expect(Self.run(&a, Self.guiding(Self.bQuarter), from: 40.5, to: 45).map(\.1) == ["Screw B, tighten a quarter turn."])
+        asking.calibrationDoubt = .gotWorse
+        #expect(Self.run(&a, asking, from: 45.5, to: 60).map(\.1)
+            == ["The reading got worse. If you turned the screw as shown, calibrate the screws again."])
+        #expect(Self.run(&a, Self.guiding(Self.bQuarter), from: 60.5, to: 65).map(\.1) == ["Screw B, tighten a quarter turn."])
+    }
+
     /// An instruction is spoken once it has been the same for a while.
     @Test func instructionIsSpokenOnceItSettles() {
         var a = GuidanceAnnouncer()

@@ -72,6 +72,9 @@ final class ProfilesUITests: XCTestCase {
         scrollTo(flip, in: app)
         XCTAssertEqual(flip.value as? String, "1", "Orientation is kept per profile")
         closeSettings(app)
+        let hasNotMoved = app.buttons["It Hasn\u{2019}t Moved"]
+        XCTAssertTrue(hasNotMoved.waitForExistence(timeout: 30), "Another telescope: the app asks before using its calibration")
+        hasNotMoved.tap()
         XCTAssertTrue(app.buttons["Apply"].firstMatch.waitForExistence(timeout: 30), "Calibration comes back with its profile")
         XCTAssertFalse(notCalibrated.exists)
         settings.tap()

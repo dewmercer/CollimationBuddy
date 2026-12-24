@@ -65,6 +65,8 @@ public protocol ControlSurface: AnyObject, Observable {
     func cancelScrewCalibration()
     /// Forgets the calibration for the current analysis mode.
     func clearScrewCalibration()
+    /// Goes on with the calibration that `GuidanceState.calibrationDoubt` is about.
+    func keepScrewCalibration()
     /// Turns the sounds on or off.
     /// - Parameter enabled: Whether it is on.
     func setSoundCues(_ enabled: Bool)
