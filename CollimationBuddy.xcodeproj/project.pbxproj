@@ -135,6 +135,7 @@
 		F0A1AD6A72D87C43F66D419E /* InstalledLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledLibrary.swift; sourceTree = "<group>"; };
 		FB77569D772447B6F72E0A3D /* QHYCameraDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QHYCameraDriver.swift; sourceTree = "<group>"; };
 		FDCBEDBA1F7CC72043E1768E /* LICENSE-PlayerOne.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-PlayerOne.txt"; sourceTree = "<group>"; };
+		FEED76D087BAC186813454B6 /* CollimationBuddy.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CollimationBuddy.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -202,6 +203,7 @@
 		48AD7EEB58A8E410B5D7588C /* Support */ = {
 			isa = PBXGroup;
 			children = (
+				FEED76D087BAC186813454B6 /* CollimationBuddy.entitlements */,
 				27B613CEA15375DDD82D4D95 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Support;
@@ -608,6 +610,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CollimationBuddy/Support/CollimationBuddy.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
@@ -627,6 +630,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -744,6 +748,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CollimationBuddy/Support/CollimationBuddy.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CollimationBuddy/Support/Info.plist;
@@ -763,6 +768,7 @@
 					"@executable_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -798,6 +804,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/Camera-Bridging-Header.h";
 			};
@@ -831,6 +838,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = org.davemercer.CollimationBuddy;
 				PRODUCT_NAME = CollimationBuddy;
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "CollimationBuddyMac/Camera/Camera-Bridging-Header.h";
 			};
