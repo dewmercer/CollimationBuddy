@@ -1,6 +1,6 @@
 # Collimation Buddy Privacy Policy
 
-_Effective 7 December 2026_
+_Effective 25 December 2026_
 
 Collimation Buddy helps you collimate a Schmidt-Cassegrain telescope with an iPhone at the
 eyepiece and, optionally, an iPad, Mac or second iPhone as a remote. This policy explains what
@@ -67,8 +67,14 @@ Pairings are kept in the Keychain, or with the settings on a Mac that gives the 
 of its own. iOS can keep Keychain items after an app is deleted; if you install the app again, it
 erases them and starts unpaired.
 
+Other apps by the same developer, installed on the same device, can read your telescopes' names,
+calibrations and image orientation, so that you don't have to calibrate again in each app. No other
+app can, and nothing leaves the device.
+
 Delete individual history sessions, recordings or profiles in the app or the Files app, or delete
-everything by deleting the app.
+everything by deleting the app. The calibrations shared with the developer's other apps go with the last
+of those apps on an iPhone; on a Mac, delete the folder
+`~/Library/Group Containers/group.org.davemercer.telescope`.
 
 ## Children
 
