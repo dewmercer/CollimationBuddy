@@ -157,11 +157,23 @@ public struct ScrewPlacement: Codable, Sendable, Equatable {
     /// ends before that.
     /// - Parameters:
     ///   - star: The star's radius in points. Valid range: 0 or more.
-    ///   - room: The distance from the star's middle to the nearest edge of the picture, in points.
+    ///   - room: The distance from the star's middle to the nearest edge of the picture, or of a panel over it,
+    ///     in points.
     ///   - mark: A mark's radius in points. Valid range: above 0.
     /// - Returns: The distance in points.
     public static func markDistance(star: Double, room: Double, mark: Double) -> Double {
         min(star + 2 * mark, max(room - mark, 2.5 * mark))
+    }
+
+    /// How far sideways from a mark's middle the middle of its text goes, so that the text runs away
+    /// from the star instead of over the ring.
+    /// - Parameters:
+    ///   - angle: The mark's direction from the star's middle, in radians.
+    ///   - textWidth: The text's width in points. Valid range: 0 or more.
+    ///   - mark: The mark's radius in points. Valid range: above 0.
+    /// - Returns: The distance in points; negative is left.
+    public static func textShift(angle: Double, textWidth: Double, mark: Double) -> Double {
+        cos(angle) * max(0, textWidth / 2 - mark)
     }
 
     /// The placement that fits the simulated star, whose screws pull the shadow toward themselves.

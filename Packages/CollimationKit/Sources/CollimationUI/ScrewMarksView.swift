@@ -18,21 +18,37 @@ struct ScrewMarksView: View {
     let outline: CollimationCore.Circle
     /// The image's size in pixels.
     let imageSize: CGSize
+    /// The global bottom edge of the panels above, and top edge of the panels below, which the marks
+    /// stay clear of.
+    var topPanelsBottom: CGFloat = 0
+    var bottomPanelsTop: CGFloat = .infinity
 
     /// A mark's radius in points.
     private static let radius: CGFloat = 13
 
     var body: some View {
+        GeometryReader { geo in
+            let origin = geo.frame(in: .global).minY
+            canvas(clear: (topPanelsBottom - origin)...max(topPanelsBottom, bottomPanelsTop) - origin)
+        }
+    }
+
+    /// The drawing.
+    /// - Parameter clear: The heights in the view that no panel covers.
+    /// - Returns: The view.
+    private func canvas(clear: ClosedRange<CGFloat>) -> some View {
         Canvas { ctx, size in
             let rect = LiveStarView.fitRect(width: Int(imageSize.width), height: Int(imageSize.height), in: size)
             guard rect.width > 0 else { return }
             let center = Self.map(outline.center, imageSize: imageSize, rect: rect)
-            let room = min(center.x - rect.minX, rect.maxX - center.x, center.y - rect.minY, rect.maxY - center.y)
+            let visible = max(rect.minY, clear.lowerBound)...max(rect.minY, clear.lowerBound, min(rect.maxY, clear.upperBound))
+            let room = min(center.x - rect.minX, rect.maxX - center.x,
+                           center.y - visible.lowerBound, visible.upperBound - center.y)
             let distance = ScrewPlacement.markDistance(star: outline.radius * rect.width / imageSize.width,
                                                        room: room, mark: Self.radius)
             for mark in marks {
                 draw(mark, at: CGPoint(x: center.x + distance * cos(mark.angle), y: center.y + distance * sin(mark.angle)),
-                     in: ctx, rect: rect)
+                     in: ctx, rect: rect, visible: visible)
             }
         }
         .allowsHitTesting(false)
@@ -48,7 +64,9 @@ struct ScrewMarksView: View {
     ///   - p: Its middle.
     ///   - ctx: Where to draw.
     ///   - rect: Where the image is; the text stays inside it.
-    private func draw(_ mark: ScrewMark, at p: CGPoint, in ctx: GraphicsContext, rect: CGRect) {
+    ///   - visible: The heights of the image that no panel covers; the text stays there if it can.
+    private func draw(_ mark: ScrewMark, at p: CGPoint, in ctx: GraphicsContext, rect: CGRect,
+                      visible: ClosedRange<CGFloat>) {
         let r = Self.radius
         let tighten = (mark.turns ?? 1) > 0
         let disc = Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
@@ -59,9 +77,13 @@ struct ScrewMarksView: View {
         ScrewDiagram.drawTurn(in: ctx, around: p, radius: r + 6, head: 6, tighten: tighten)
         let label = ctx.resolve(Text(text).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white))
         let size = label.measure(in: rect.size)
-        let x = min(max(p.x, rect.minX + size.width / 2 + 6), rect.maxX - size.width / 2 - 6)
+        let middle = p.x + ScrewPlacement.textShift(angle: mark.angle, textWidth: size.width + 10, mark: r)
+        let x = min(max(middle, rect.minX + size.width / 2 + 6), rect.maxX - size.width / 2 - 6)
         // Away from the star's middle: above a screw in the upper half, below one in the lower half.
-        let y = p.y + (sin(mark.angle) < 0 ? -1 : 1) * (r + 10 + size.height)
+        // On the other side where a panel or the image's edge is in the way.
+        let distance = r + 10 + size.height, half = size.height / 2 + 2
+        let above = sin(mark.angle) < 0 ? p.y - distance - half >= visible.lowerBound : p.y + distance + half > visible.upperBound
+        let y = above ? p.y - distance : p.y + distance
         let box = CGRect(x: x - size.width / 2 - 5, y: y - size.height / 2 - 2, width: size.width + 10, height: size.height + 4)
         ctx.fill(Path(roundedRect: box, cornerRadius: 6), with: .color(.black.opacity(0.6)))
         ctx.draw(label, at: CGPoint(x: x, y: y))
@@ -90,6 +112,9 @@ struct ScrewPlacementView<S: ControlSurface>: View {
     let surface: S
     /// The image's size in pixels.
     let imageSize: CGSize
+    /// The global bottom edge of the panels above, and top edge of the panels below.
+    let topPanelsBottom: CGFloat
+    let bottomPanelsTop: CGFloat
     /// Where screw A is while the finger is down; nil otherwise.
     @State private var dragged: Double?
     @AppStorage(ScrewPlacementSettings.mirroredKey) private var mirrored = ScrewPlacementSettings.mirroredAtFirst
@@ -112,7 +137,8 @@ struct ScrewPlacementView<S: ControlSurface>: View {
     var body: some View {
         GeometryReader { geo in
             let rect = LiveStarView.fitRect(width: Int(imageSize.width), height: Int(imageSize.height), in: geo.size)
-            ScrewMarksView(marks: placement?.marks(for: GuidanceState()) ?? [], outline: outline, imageSize: imageSize)
+            ScrewMarksView(marks: placement?.marks(for: GuidanceState()) ?? [], outline: outline, imageSize: imageSize,
+                           topPanelsBottom: topPanelsBottom, bottomPanelsTop: bottomPanelsTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .gesture(

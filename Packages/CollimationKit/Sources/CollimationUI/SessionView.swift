@@ -215,10 +215,13 @@ private struct SessionImageArea<S: ControlSurface>: View {
                          tolerance: surface.tolerance)
                 .ignoresSafeArea()
             if placingScrews {
-                ScrewPlacementView(surface: surface, imageSize: imageSize)
+                ScrewPlacementView(surface: surface, imageSize: imageSize,
+                                   topPanelsBottom: topPanelsBottom, bottomPanelsTop: bottomPanelsTop)
                     .ignoresSafeArea()
             } else if let placement = surface.screwPlacement, let outline = surface.latestResult?.outline {
-                ScrewMarksView(marks: placement.marks(for: surface.guidance), outline: outline, imageSize: imageSize)
+                ScrewMarksView(marks: placement.marks(for: surface.guidance), outline: outline, imageSize: imageSize,
+                               topPanelsBottom: topPanelsBottom,
+                               bottomPanelsTop: withSidebar ? .infinity : bottomPanelsTop)
                     .ignoresSafeArea() // same frame as the image
             }
             // While placing the screws, the arrows would be in the way; a mount that moves keeps them.
@@ -264,6 +267,7 @@ private struct SessionImageArea<S: ControlSurface>: View {
                 if placingScrews {
                     ScrewPlacementPanel(surface: surface) { placingScrews = false }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { bottomPanelsTop = $0 }
                 } else if !withSidebar {
                     VStack {
                         GuidancePanel(surface: surface) { placingScrews = true }

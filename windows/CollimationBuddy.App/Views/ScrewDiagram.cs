@@ -93,7 +93,8 @@ public sealed partial class ScrewDiagram : Canvas
         TextBlock label = Label(text, white);
         var box = new Border { Child = label, Padding = new Thickness(5, 2, 5, 2), CornerRadius = new CornerRadius(6), Background = Brush(black with { A = 153 }) };
         box.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double left = Math.Max(picture.X, Math.Min(figure.TextCenter.X - box.DesiredSize.Width / 2, picture.X + picture.Width - box.DesiredSize.Width));
+        double middle = figure.TextCenter.X + ScrewPlacement.TextShift(mark.Angle, box.DesiredSize.Width, r);
+        double left = Math.Max(picture.X, Math.Min(middle - box.DesiredSize.Width / 2, picture.X + picture.Width - box.DesiredSize.Width));
         Put(canvas, box, left, figure.TextCenter.Y - box.DesiredSize.Height / 2);
     }
 

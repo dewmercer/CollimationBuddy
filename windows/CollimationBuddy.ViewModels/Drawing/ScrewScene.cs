@@ -11,7 +11,7 @@ namespace CollimationBuddy.ViewModels.Drawing;
 /// <summary>A screw drawn over the picture.</summary>
 /// <param name="Mark">The screw and its turn.</param>
 /// <param name="Center">Its middle, in the view.</param>
-/// <param name="TextCenter">The middle of the text about its turn, before it is kept inside the picture.</param>
+/// <param name="TextCenter">The middle of the text about its turn, before it is moved sideways away from the star and kept inside the picture.</param>
 public sealed record ScrewFigure(ScrewMark Mark, Point2 Center, Point2 TextCenter);
 
 /// <summary>Works out where the screws go.</summary>

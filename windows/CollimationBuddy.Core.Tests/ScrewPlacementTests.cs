@@ -167,6 +167,16 @@ public class ScrewPlacementTests
         Assert.Equal(25, ScrewPlacement.MarkDistance(100, 5, 10));
     }
 
+    /// <summary>A text beside the star ends at its mark, and one above or below the star is centered on it.</summary>
+    [Fact]
+    public void TextRunsAwayFromTheStar()
+    {
+        Assert.Equal(40, ScrewPlacement.TextShift(0, 100, 10));
+        Assert.Equal(-40, ScrewPlacement.TextShift(Math.PI, 100, 10));
+        Assert.Equal(0, ScrewPlacement.TextShift(Math.PI / 2, 100, 10), 9);
+        Assert.Equal(0, ScrewPlacement.TextShift(0, 10, 10));
+    }
+
     /// <summary>A profile without a placement is saved as before, and a placement survives saving, with Swift's names.</summary>
     [Fact]
     public void SavesInTheProfile()

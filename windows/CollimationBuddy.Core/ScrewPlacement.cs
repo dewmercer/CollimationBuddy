@@ -124,6 +124,13 @@ public sealed record ScrewPlacement
     /// <returns>The distance in view units.</returns>
     public static double MarkDistance(double star, double room, double mark) => Math.Min(star + 2 * mark, Math.Max(room - mark, 2.5 * mark));
 
+    /// <summary>How far sideways from a mark's middle the middle of its text goes, so that the text runs away from the star instead of over the ring.</summary>
+    /// <param name="angle">The mark's direction from the star's middle, in radians.</param>
+    /// <param name="textWidth">The text's width in view units. Valid range: 0 or more.</param>
+    /// <param name="mark">The mark's radius in view units. Valid range: above 0.</param>
+    /// <returns>The distance in view units; negative is left.</returns>
+    public static double TextShift(double angle, double textWidth, double mark) => Math.Cos(angle) * Math.Max(0, textWidth / 2 - mark);
+
     /// <summary>The placement that fits the simulated star, whose screws pull the shadow toward themselves.</summary>
     /// <param name="orientation">How the picture is turned and mirrored.</param>
     /// <returns>The placement.</returns>

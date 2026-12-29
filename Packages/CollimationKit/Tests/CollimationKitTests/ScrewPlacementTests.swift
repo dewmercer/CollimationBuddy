@@ -150,6 +150,14 @@ struct ScrewPlacementTests {
         #expect(ScrewPlacement.markDistance(star: 100, room: 5, mark: 10) == 25)
     }
 
+    /// A text beside the star ends at its mark, and one above or below the star is centered on it.
+    @Test func textRunsAwayFromTheStar() {
+        #expect(ScrewPlacement.textShift(angle: 0, textWidth: 100, mark: 10) == 40)
+        #expect(ScrewPlacement.textShift(angle: .pi, textWidth: 100, mark: 10) == -40)
+        #expect(abs(ScrewPlacement.textShift(angle: .pi / 2, textWidth: 100, mark: 10)) < 1e-9)
+        #expect(ScrewPlacement.textShift(angle: 0, textWidth: 10, mark: 10) == 0)
+    }
+
     /// Profiles saved before this can still be read, and a placement survives saving.
     @Test func savesInTheProfile() throws {
         var profile = SetupProfile(name: "A")
