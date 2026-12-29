@@ -114,6 +114,8 @@ After screw C, the app knows how each screw moves the pattern. If calibration fa
 
 ### Mark the screws on the picture
 
+<img src="images/screw-placing.png" width="260" align="right" alt="Placing screw A: the picture with marks A, B and C around the star, and the question Where is screw A?">
+
 The app can draw screws A, B and C around the star, in the directions they have on the real telescope. It needs your help once:
 
 1. Choose **Settings › Mark Screws on the Picture**.
@@ -129,6 +131,8 @@ The marks belong to the telescope profile. If you turn the phone on the eyepiece
 <img src="images/instructions.png" width="260" align="right" alt="Screw instructions: Screw B tighten 1/2 turn, Screw A tighten 7/16 turn">
 
 After calibration, the guidance panel shows one or two screws and how far to turn each, for example **Screw B: tighten 1/2 turn**. The app prefers tightening, as Celestron recommends keeping the screws snug.
+
+If you marked the screws on the picture, the screws to turn are pointed out there too, each with a curved arrow and how far to turn it ([example](images/screw-marks.png)).
 
 1. **Make the first adjustment.** If the app says the correction is big, do about half of it, then check again.
 2. **Recenter the star** if it moved.
