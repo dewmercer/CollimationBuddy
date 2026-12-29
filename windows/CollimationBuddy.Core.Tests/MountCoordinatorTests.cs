@@ -1142,9 +1142,9 @@ public class MountCoordinatorTests
         Assert.Equal(MountLogEntry.LineKind.Info, line.Kind);
         rig.Controller.FailPositions = true;
         await c.ProbeAsync();
-        MountLogEntry error = c.Log[^1];
+        // Not the last line: the controller's own lines come through a background reader and can arrive later.
+        MountLogEntry error = Assert.Single(c.Log, e => e.Kind == MountLogEntry.LineKind.Error);
         Assert.Equal("The mount did not answer (position).", error.Text);
-        Assert.Equal(MountLogEntry.LineKind.Error, error.Kind);
         await c.DisconnectAsync();
     }
 
