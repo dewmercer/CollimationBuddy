@@ -201,7 +201,9 @@ struct ScrewPlacementPanel<S: ControlSurface>: View {
                      : "The calibration shows that the picture is not mirrored.")
                     .font(.caption).foregroundStyle(.secondaryText)
             } else {
-                Toggle("Picture Is Mirrored", isOn: Binding(get: { surface.screwPlacement?.isMirrored ?? mirrored }, set: setMirrored))
+                // A closure, because Swift 6.3 (Xcode 26.6) crashes on "set: setMirrored".
+                Toggle("Picture Is Mirrored", isOn: Binding(get: { surface.screwPlacement?.isMirrored ?? mirrored },
+                                                            set: { setMirrored($0) }))
                 Text("On with a star diagonal, off without one. If you flipped the image in Settings, the other way around. Calibrating the screws checks this.")
                     .font(.caption).foregroundStyle(.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
