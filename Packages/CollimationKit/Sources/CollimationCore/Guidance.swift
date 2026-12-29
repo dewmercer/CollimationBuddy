@@ -396,6 +396,8 @@ public struct GuidanceState: Codable, Sendable, Equatable {
     public var isCollimated: Bool
     /// Why the calibration may no longer fit, so there are no instructions; nil otherwise.
     public var calibrationDoubt: CalibrationDoubt?
+    /// Whether the picture is mirrored, as the calibration shows; nil when it can't tell or may not fit.
+    public var pictureIsMirrored: Bool?
 
     /// The guidance shown to the user.
     /// - Parameters:
@@ -407,10 +409,11 @@ public struct GuidanceState: Codable, Sendable, Equatable {
     ///   - instructions: The screw turns to make, largest first.
     ///   - isCollimated: Whether the telescope is collimated.
     ///   - calibrationDoubt: Why the calibration may no longer fit, or nil.
+    ///   - pictureIsMirrored: Whether the calibration shows a mirrored picture, or nil when unknown.
     public init(mode: AnalysisMode = .coarse, isCalibrated: Bool = false, calibrationPhase: CalibrationPhase? = nil,
                 calibrationStep: Double = 1.0 / 8, measurementProgress: Double = 0,
                 instructions: [ScrewInstruction] = [], isCollimated: Bool = false,
-                calibrationDoubt: CalibrationDoubt? = nil) {
+                calibrationDoubt: CalibrationDoubt? = nil, pictureIsMirrored: Bool? = nil) {
         self.mode = mode
         self.isCalibrated = isCalibrated
         self.calibrationPhase = calibrationPhase
@@ -419,5 +422,6 @@ public struct GuidanceState: Codable, Sendable, Equatable {
         self.instructions = instructions
         self.isCollimated = isCollimated
         self.calibrationDoubt = calibrationDoubt
+        self.pictureIsMirrored = pictureIsMirrored
     }
 }

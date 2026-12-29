@@ -7,6 +7,7 @@
 using CollimationBuddy.App.Themes;
 using CollimationBuddy.Core;
 using CollimationBuddy.ViewModels;
+using CollimationBuddy.ViewModels.Drawing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -50,7 +51,7 @@ public sealed partial class ScrewDiagram : Canvas
         AutomationProperties.SetName(this, screw is { } s ? $"Screw {s.Label()}" : "Secondary screws");
         double r = Math.Min(Width, Height) / 2;
         if (!double.IsFinite(r)) return;
-        Rgba white = new(255, 255, 255), turn = tighten ? new Rgba(255, 214, 10) : new Rgba(255, 159, 10);
+        Rgba white = new(255, 255, 255), turn = TurnColor(tighten);
         Add(new Ellipse { Width = 2 * r - 2, Height = 2 * r - 2, Stroke = Brush(white with { A = 128 }), StrokeThickness = 1.5 }, 1, 1);
         foreach (ScrewID id in Enum.GetValues<ScrewID>())
         {
@@ -66,16 +67,59 @@ public sealed partial class ScrewDiagram : Canvas
             };
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Add(label, at.X - label.DesiredSize.Width / 2, at.Y - label.DesiredSize.Height / 2);
-            if (on) AddTurn(at, dot * 1.9, 0.12 * r, turn);
+            if (on) AddTurn(this, at, dot * 1.9, 0.12 * r, tighten);
         }
     }
 
-    /// <summary>Draws the curved arrow around a screw.</summary>
+    /// <summary>Draws a screw over the camera picture, with its turn when there is one.</summary>
+    /// <param name="canvas">Where to draw.</param>
+    /// <param name="figure">The screw.</param>
+    /// <param name="picture">Where the picture is; the text stays inside it.</param>
+    internal static void DrawMark(Canvas canvas, ScrewFigure figure, PictureLayout picture)
+    {
+        const double r = ScrewScene.Radius;
+        ScrewMark mark = figure.Mark;
+        bool tightens = (mark.Turns ?? 1) > 0;
+        Rgba white = new(255, 255, 255), black = new(0, 0, 0);
+        Put(canvas, new Ellipse
+        {
+            Width = 2 * r, Height = 2 * r, Fill = Brush(mark.IsActive ? TurnColor(tightens) : black with { A = 140 }),
+            Stroke = Brush(white with { A = 204 }), StrokeThickness = 1,
+        }, figure.Center.X - r, figure.Center.Y - r);
+        TextBlock letter = Label(mark.Screw.Label(), mark.IsActive ? black : white);
+        Put(canvas, letter, figure.Center.X - letter.DesiredSize.Width / 2, figure.Center.Y - letter.DesiredSize.Height / 2);
+        if (mark.Text is not { } text) return;
+        AddTurn(canvas, new Point(figure.Center.X, figure.Center.Y), r + 6, 6, tightens);
+        TextBlock label = Label(text, white);
+        var box = new Border { Child = label, Padding = new Thickness(5, 2, 5, 2), CornerRadius = new CornerRadius(6), Background = Brush(black with { A = 153 }) };
+        box.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double left = Math.Max(picture.X, Math.Min(figure.TextCenter.X - box.DesiredSize.Width / 2, picture.X + picture.Width - box.DesiredSize.Width));
+        Put(canvas, box, left, figure.TextCenter.Y - box.DesiredSize.Height / 2);
+    }
+
+    /// <summary>A bold text, measured.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="color">Its day color.</param>
+    /// <returns>The element.</returns>
+    private static TextBlock Label(string text, Rgba color)
+    {
+        var label = new TextBlock { Text = text, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = Brush(color) };
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return label;
+    }
+
+    /// <summary>The color of a screw to turn.</summary>
+    /// <param name="tightens">Whether to tighten it.</param>
+    /// <returns>Yellow for tightening, orange for loosening.</returns>
+    private static Rgba TurnColor(bool tightens) => tightens ? new Rgba(255, 214, 10) : new Rgba(255, 159, 10);
+
+    /// <summary>Draws the curved arrow around a screw, as seen from the front.</summary>
+    /// <param name="canvas">Where to draw.</param>
     /// <param name="center">The screw.</param>
     /// <param name="radius">The arrow's distance from its middle.</param>
     /// <param name="head">The length of the arrow's head.</param>
-    /// <param name="color">Its color.</param>
-    private void AddTurn(Point center, double radius, double head, Rgba color)
+    /// <param name="tighten">Whether to turn it clockwise.</param>
+    private static void AddTurn(Canvas canvas, Point center, double radius, double head, bool tighten)
     {
         double one = (-150 - 60) * Math.PI / 180, other = 0; // 210 degrees, turned with the diagram
         (double start, double end) = tighten ? (one, other) : (other, one);
@@ -97,18 +141,25 @@ public sealed partial class ScrewDiagram : Canvas
             line.Segments.Add(new LineSegment { Point = new Point(tip.X - head * Math.Cos(way + side), tip.Y - head * Math.Sin(way + side)) });
             shape.Figures.Add(line);
         }
-        Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = shape, Stroke = Brush(color), StrokeThickness = 1.5 });
+        canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = shape, Stroke = Brush(TurnColor(tighten)), StrokeThickness = 1.5 });
     }
 
     /// <summary>Adds an element.</summary>
     /// <param name="element">The element.</param>
     /// <param name="left">Its left edge.</param>
     /// <param name="top">Its top edge.</param>
-    private void Add(FrameworkElement element, double left, double top)
+    private void Add(FrameworkElement element, double left, double top) => Put(this, element, left, top);
+
+    /// <summary>Adds an element to a canvas.</summary>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="element">The element.</param>
+    /// <param name="left">Its left edge.</param>
+    /// <param name="top">Its top edge.</param>
+    private static void Put(Canvas canvas, FrameworkElement element, double left, double top)
     {
         SetLeft(element, left);
         SetTop(element, top);
-        Children.Add(element);
+        canvas.Children.Add(element);
     }
 
     /// <summary>A brush for now.</summary>

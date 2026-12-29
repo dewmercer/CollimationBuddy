@@ -83,6 +83,8 @@ public struct SessionState: Codable, Sendable, Equatable {
     public var activeProfileID: UUID?
     /// Goes up whenever the collimation history changes, so an open History screen reloads.
     public var historyRevision: Int
+    /// Where the screws are on the picture; nil until the user has shown it.
+    public var screwPlacement: ScrewPlacement?
 
     /// The state of the session on the scope camera.
     /// - Parameters:
@@ -111,6 +113,7 @@ public struct SessionState: Codable, Sendable, Equatable {
     ///   - activeProfileID: The profile in use.
     ///   - historyRevision: Changes whenever the history does.
     ///   - compensatesBacklash: Whether the mount's backlash is measured and made up for.
+    ///   - screwPlacement: Where the screws are on the picture, or nil.
     public init(
         analysisMode: AnalysisMode, observingMode: ObservingMode, cameraSettings: CameraSettings,
         cameraCapabilities: CameraCapabilities?, autoExposure: Bool, usesSimulatedStar: Bool,
@@ -120,8 +123,10 @@ public struct SessionState: Codable, Sendable, Equatable {
         tolerance: CollimationTolerance = .standard, recordedFrames: Int? = nil,
         autoRecenter: Bool = true, focus: FocusReading? = nil, starGuide: StarGuideState = StarGuideState(),
         seeing: SeeingReading? = nil, profiles: [ProfileSummary] = [], activeProfileID: UUID? = nil,
-        historyRevision: Int = 0, compensatesBacklash: Bool? = nil
+        historyRevision: Int = 0, compensatesBacklash: Bool? = nil,
+        screwPlacement: ScrewPlacement? = nil
     ) {
+        self.screwPlacement = screwPlacement
         self.compensatesBacklash = compensatesBacklash
         self.historyRevision = historyRevision
         self.profiles = profiles
@@ -180,6 +185,8 @@ public enum RemoteCommand: Codable, Sendable, Equatable {
     case clearScrewCalibration
     /// The answer to `GuidanceState.calibrationDoubt`: go on with the calibration.
     case keepScrewCalibration
+    /// Where the screws are on the picture; nil to stop marking them.
+    case setScrewPlacement(ScrewPlacement?)
     case setSoundCues(Bool)
     case simulateScrewTurn(ScrewInstruction)
     // Mount (SkyPortal)

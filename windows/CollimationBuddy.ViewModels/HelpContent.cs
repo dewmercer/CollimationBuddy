@@ -39,6 +39,8 @@ public static class HelpContent
             "Recalibrate after rotating the camera in the telescope, changing the diagonal, the lens, or a large zoom change.",
             "The app can't see whether the camera has moved, so it asks before it uses an earlier calibration: when you start the app, change telescopes, or have had no star for 10 minutes. Tap **It Hasn't Moved** only if it is just as it was when you calibrated; otherwise tap **Recalibrate**.",
             "If the app says **The reading got worse**, check that you turned the right screw the right way. If you did, tap **Recalibrate**. If you didn't, tap **Keep Going** and follow the new instruction.",
+            "To see the screws on the picture, choose **Mark Screws on the Picture** in Settings. Then hold a finger in front of the telescope, reaching in from the tube's edge toward screw A, and click the side of the ring that goes dark. **Picture Is Mirrored** tells the app how the optics flip the view: on with a star diagonal, off without one. A calibration checks this, and corrects it if needed.",
+            "The marks stay right when you turn the camera and recalibrate. Place screw A again if you go to the other side of focus, because the shadows then change sides. The marks are hidden while the app doesn't know whether the camera has moved.",
         }),
         new("Telescope Profiles", new[]
         {
@@ -58,6 +60,7 @@ public static class HelpContent
         {
             "After calibration the app names one or two screws and how far to turn them, for example \"Screw B: tighten 1/4 turn\". It prefers tightening, as Celestron recommends keeping the screws snug.",
             "Make the first adjustment, recenter the star if needed, and wait for the reading to settle (the steadiness bar). Then follow the next instruction. Turns shrink as you get close.",
+            "The screw to turn is also marked on the image, with how far and which way: yellow to tighten, orange to loosen. Clockwise is as you face the front of the telescope.",
             "The yellow arrow on the image points toward the thin side of the ring. It turns green, and the app chimes, when the scope stays collimated for 3 seconds.",
             "**Tolerance** in Settings sets how close counts as collimated. Strict asks for more; Relaxed suits nights of poor seeing.",
         }),

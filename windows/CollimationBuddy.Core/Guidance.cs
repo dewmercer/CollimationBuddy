@@ -767,13 +767,17 @@ public sealed record GuidanceState
     [JsonRequired]
     public bool IsCollimated { get; init; }
 
+    /// <summary>Whether the picture is mirrored, as the calibration shows; null when it can't tell or may not fit (omitted from JSON).</summary>
+    public bool? PictureIsMirrored { get; init; }
+
     /// <summary>Value equality that compares the instructions element by element.</summary>
     /// <param name="other">The other state.</param>
     /// <returns>True when every field is equal.</returns>
     public bool Equals(GuidanceState? other) =>
         other is not null && Mode == other.Mode && IsCalibrated == other.IsCalibrated && Equals(CalibrationPhase, other.CalibrationPhase)
         && CalibrationStep.Equals(other.CalibrationStep) && MeasurementProgress.Equals(other.MeasurementProgress)
-        && Instructions.SequenceEqual(other.Instructions) && IsCollimated == other.IsCollimated && CalibrationDoubt == other.CalibrationDoubt;
+        && Instructions.SequenceEqual(other.Instructions) && IsCollimated == other.IsCollimated && CalibrationDoubt == other.CalibrationDoubt
+        && PictureIsMirrored == other.PictureIsMirrored;
 
     /// <summary>Hash consistent with <see cref="Equals(GuidanceState?)"/>.</summary>
     /// <returns>The hash code.</returns>

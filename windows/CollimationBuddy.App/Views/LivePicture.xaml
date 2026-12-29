@@ -9,6 +9,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsTabStop="False"
     SizeChanged="OnSizeChanged"
+    PointerPressed="OnPointerPressed"
     AutomationProperties.Name="Camera picture">
     <Grid Background="{ThemeResource AppBackground}">
         <Canvas>

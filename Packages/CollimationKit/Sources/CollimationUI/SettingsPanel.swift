@@ -166,6 +166,8 @@ private struct RecordingRows<S: ControlSurface>: View {
 /// Session settings. A sheet rather than a system menu so night mode can tint it red.
 struct SettingsPanel<S: ControlSurface>: View {
     let surface: S
+    /// Lets the user show where the screws are on the picture.
+    let placeScrews: () -> Void
     /// Remote only.
     var onDisconnect: (() -> Void)?
     /// In the wide-layout sidebar rather than a sheet: nothing to dismiss, and help opens in a sheet
@@ -289,6 +291,12 @@ struct SettingsPanel<S: ControlSurface>: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 ScrewCalibrationRows(surface: surface, close: close)
+                Button {
+                    close()
+                    placeScrews()
+                } label: {
+                    Label("Mark Screws on the Picture", systemImage: "circle.hexagongrid")
+                }
                 Toggle(isOn: Binding(get: { surface.soundCues }, set: { surface.setSoundCues($0) })) {
                     Label("Sound When Collimated", systemImage: "speaker.wave.2")
                 }

@@ -1,0 +1,23 @@
+<!-- windows/CollimationBuddy.App/Views/ScrewPlacementPanel.xaml -->
+<!-- Purpose: -->
+<!--   What to do to show where the screws are, and how the picture is flipped. -->
+<!-- Copyright (c) 2026 David Mercer -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl
+    x:Class="CollimationBuddy.App.Views.ScrewPlacementPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:panels="using:CollimationBuddy.ViewModels.Panels"
+    IsTabStop="False">
+    <StackPanel Style="{StaticResource Card}">
+        <TextBlock Text="{x:Bind panels:ScrewPlacementViewModel.Title}" Style="{StaticResource HeadlineText}" />
+        <TextBlock Text="{x:Bind panels:ScrewPlacementViewModel.Text}" Style="{StaticResource BodyText}" />
+        <CheckBox Content="Picture Is Mirrored" IsChecked="{x:Bind Placement.IsMirrored, Mode=TwoWay}"
+                  IsEnabled="{x:Bind Placement.CanChooseMirrored, Mode=OneWay}" />
+        <TextBlock Text="{x:Bind Placement.MirroredText, Mode=OneWay}" Style="{StaticResource SecondaryText}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Done" Style="{StaticResource AccentButtonStyle}" Click="OnDone" />
+            <Button Content="Remove Marks" Command="{x:Bind Placement.RemoveCommand}" Click="OnDone" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

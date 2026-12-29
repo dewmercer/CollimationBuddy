@@ -228,6 +228,7 @@ public sealed partial class ScopeSession
                 PersistCalibrations();
                 calibrator = null;
                 calibrationMonitor.Calibrated(result.Mode);
+                MoveScrews(result);
                 services.Feedback.CalibrationFinished();
             }
             else services.Feedback.Step();
@@ -261,7 +262,11 @@ public sealed partial class ScopeSession
             };
             return;
         }
-        g = g with { IsCollimated = detector.IsCollimated };
+        g = g with
+        {
+            IsCollimated = detector.IsCollimated,
+            PictureIsMirrored = TrustedCalibration(AnalysisMode) is { } trusted ? Core.ScrewPlacement.IsMirroredIn(trusted) : null,
+        };
         if (!g.IsCollimated && calibration is not null) g = g with { CalibrationDoubt = calibrationMonitor.Doubt(AnalysisMode) };
         if (!g.IsCollimated && g.CalibrationDoubt is null && calibration is not null && Estimate is { SampleCount: >= 5 } e && e.Mode == AnalysisMode)
             g = g with { Instructions = GuidanceSolver.Solve(GuidanceSolver.ErrorVector(e), calibration) };

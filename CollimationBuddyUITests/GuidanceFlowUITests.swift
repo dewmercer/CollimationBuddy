@@ -72,6 +72,9 @@ final class GuidanceFlowUITests: XCTestCase {
         let collimated = app.staticTexts["Collimated"].firstMatch
         let apply = app.buttons["Apply"].firstMatch
         XCTAssertTrue(apply.waitForExistence(timeout: 90), "Instructions should appear after calibration")
+        let marks = app.descendants(matching: .any)["screwMarks"].firstMatch
+        XCTAssertTrue(marks.waitForExistence(timeout: 10), "The screws should be marked on the picture")
+        XCTAssertTrue(marks.label.contains("Tighten") || marks.label.contains("Loosen"), "The marks should say what to turn: \(marks.label)")
         snapshot(app, "3-instructions")
         for _ in 0..<12 where !collimated.exists {
             // Apply disappears while the reading re-measures, so tap where it was rather than
@@ -85,6 +88,28 @@ final class GuidanceFlowUITests: XCTestCase {
         }
         XCTAssertTrue(collimated.waitForExistence(timeout: 60), "Should reach Collimated")
         snapshot(app, "4-collimated")
+    }
+
+    /// The user can show where screw A is, say how the picture is flipped, and remove the marks.
+    @MainActor
+    func testScrewsCanBeMarkedOnThePicture() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-appRole", "scopeCamera", "-observingMode", "day", "-useSimulatedStar", "YES"]
+        app.launch()
+
+        let marks = app.descendants(matching: .any)["screwMarks"].firstMatch
+        XCTAssertTrue(marks.waitForExistence(timeout: 30), "The simulated star's screws are known")
+        app.buttons["Settings"].firstMatch.tap()
+        let place = app.buttons["Mark Screws on the Picture"]
+        for _ in 0..<4 where !(place.exists && place.isHittable) { app.swipeUp() }
+        place.tap()
+        XCTAssertTrue(app.staticTexts["Where is screw A?"].waitForExistence(timeout: 10))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45)).tap()
+        let mirrored = app.switches["Picture Is Mirrored"].firstMatch
+        XCTAssertTrue(mirrored.exists, "Without a calibration the user says how the picture is flipped")
+        snapshot(app, "screws-placing")
+        app.buttons["Remove Marks"].tap()
+        XCTAssertTrue(marks.waitForNonExistence(timeout: 10), "The marks should be gone")
     }
 
     /// The app asks before it uses a saved calibration, and when following one that no longer fits

@@ -62,6 +62,7 @@ public sealed partial class ScopeSession : ObservableObject
         cameraSettings = usesSimulatedStar ? preferences.SimulatedCamera : profileStore.Active.CameraSettings;
         source = MakeSource();
         LoadCalibrations();
+        LoadScrewPlacement();
         PublishProfiles();
         savedMountCalibration = profileStore.Active.MountCalibration;
         coordinator = new MountCoordinator(savedMountCalibration, MeasureStarAsync, () => (CameraSettings.Zoom, CameraSettings.Lens),

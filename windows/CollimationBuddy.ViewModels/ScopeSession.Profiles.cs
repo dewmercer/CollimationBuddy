@@ -61,7 +61,9 @@ public sealed partial class ScopeSession
         if (orientation == ImageOrientation) return;
         VectorTransform delta = orientation.Change(ImageOrientation);
         foreach (AnalysisMode mode in calibrations.Keys.ToArray()) calibrations[mode] = calibrations[mode].Transformed(delta);
-        UpdateActiveProfile(p => p with { Orientation = orientation });
+        ScrewPlacement? placement = ScrewPlacement?.Transformed(delta);
+        UpdateActiveProfile(p => p with { Orientation = orientation, ScrewPlacement = p.ScrewPlacement?.Transformed(delta) });
+        ScrewPlacement = placement;
         PersistCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
         if (!MountIsIdle) StopMount(); // it is moving by the old directions
@@ -108,6 +110,7 @@ public sealed partial class ScopeSession
         calibrationMonitor.DoubtAll(); // the camera goes from one telescope to another
         LoadCalibrations();
         OnPropertyChanged(nameof(ImageOrientation));
+        LoadScrewPlacement();
         if (!UsesSimulatedStar) SetCameraSettings(profileStore.Active.CameraSettings);
         MountCalibration? calibration = profileStore.Active.MountCalibration;
         _ = ChangeMountCalibrationAsync(calibration, () => coordinator.SetCalibration(calibration)); // also stops the mount

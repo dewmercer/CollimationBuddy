@@ -56,6 +56,7 @@ public final class RemoteSession: ControlSurface {
     public private(set) var profiles: [ProfileSummary] = []
     public private(set) var activeProfileID: UUID?
     public private(set) var historyRevision = 0
+    public private(set) var screwPlacement: ScrewPlacement?
 
     struct PictureKey: Hashable {
         let entryID: UUID
@@ -176,6 +177,7 @@ public final class RemoteSession: ControlSurface {
         profiles = s.profiles
         activeProfileID = s.activeProfileID
         historyRevision = s.historyRevision
+        screwPlacement = s.screwPlacement
         if !s.isCapturing {
             latestImage = nil
             latestResult = nil
@@ -230,6 +232,13 @@ public final class RemoteSession: ControlSurface {
     public func clearScrewCalibration() { client.send(.clearScrewCalibration) }
     /// Tells the scope camera that the calibration still fits.
     public func keepScrewCalibration() { client.send(.keepScrewCalibration) }
+
+    /// Tells the scope camera where the screws are on the picture.
+    /// - Parameter placement: Where they are, or nil to stop marking them.
+    public func setScrewPlacement(_ placement: ScrewPlacement?) {
+        screwPlacement = placement
+        client.send(.setScrewPlacement(placement))
+    }
 
     /// Turns the scope camera's sounds on or off.
     /// - Parameter enabled: Whether it is on.
@@ -378,6 +387,7 @@ extension ControlSurface {
         case .cancelScrewCalibration: cancelScrewCalibration()
         case .clearScrewCalibration: clearScrewCalibration()
         case .keepScrewCalibration: keepScrewCalibration()
+        case .setScrewPlacement(let p): setScrewPlacement(p)
         case .setSoundCues(let on): setSoundCues(on)
         case .simulateScrewTurn(let i): simulateScrewTurn(i)
         case .connectMount: connectMount()
@@ -421,7 +431,8 @@ extension ControlSurface {
             tolerance: tolerance, recordedFrames: recordedFrames,
             autoRecenter: autoRecenter, focus: focus, starGuide: starGuide,
             seeing: seeing, profiles: profiles, activeProfileID: activeProfileID,
-            historyRevision: historyRevision, compensatesBacklash: compensatesBacklash
+            historyRevision: historyRevision, compensatesBacklash: compensatesBacklash,
+            screwPlacement: screwPlacement
         )
     }
 }
