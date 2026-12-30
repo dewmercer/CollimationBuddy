@@ -67,6 +67,11 @@ public protocol ControlSurface: AnyObject, Observable {
     func clearScrewCalibration()
     /// Goes on with the calibration that `GuidanceState.calibrationDoubt` is about.
     func keepScrewCalibration()
+    /// Where the screws are on the picture; nil until the user has shown it.
+    var screwPlacement: ScrewPlacement? { get }
+    /// Marks the screws on the picture.
+    /// - Parameter placement: Where they are, or nil to stop marking them.
+    func setScrewPlacement(_ placement: ScrewPlacement?)
     /// Turns the sounds on or off.
     /// - Parameter enabled: Whether it is on.
     func setSoundCues(_ enabled: Bool)

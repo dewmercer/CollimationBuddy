@@ -26,6 +26,7 @@
                 <local:LivePicture x:Name="Live" />
                 <Border x:Name="JogPlace" />
                 <Border x:Name="StatusPlace" MaxWidth="460" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                <Border x:Name="PlacingPlace" MaxWidth="460" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed" />
                 <local:StarInset x:Name="Inset" Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top" />
             </Grid>
 

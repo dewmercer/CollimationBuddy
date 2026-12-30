@@ -33,6 +33,9 @@ public sealed partial class SettingsView : UserControl
         Update();
     }
 
+    /// <summary>Raised when the user wants to show where the screws are on the picture.</summary>
+    internal event Action? PlaceScrewsAsked;
+
     /// <summary>What the panel shows.</summary>
     internal SettingsViewModel Settings { get; }
 
@@ -139,6 +142,11 @@ public sealed partial class SettingsView : UserControl
             await Dialogs.TellAsync("Recordings", "The folder could not be opened. " + error.Message, this);
         }
     }
+
+    /// <summary>Lets the user show where the screws are.</summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">Unused.</param>
+    private void OnPlaceScrews(object sender, RoutedEventArgs e) => PlaceScrewsAsked?.Invoke();
 
     /// <summary>Shows the history.</summary>
     /// <param name="sender">The button.</param>

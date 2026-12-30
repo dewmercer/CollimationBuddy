@@ -36,6 +36,7 @@ final class LocalSession: ControlSurface {
     private(set) var framesPerSecond: Double = 0
     private(set) var statusMessage: String?
     private(set) var guidance = GuidanceState()
+    private(set) var screwPlacement: ScrewPlacement?
     private(set) var soundCues: Bool
     private(set) var remoteViewers = 0
     /// Remotes waiting to pair; their PINs are shown on screen.
@@ -166,6 +167,7 @@ final class LocalSession: ControlSurface {
         autoRecenter = defaults.object(forKey: Keys.autoRecenter) as? Bool ?? true
         calibrations = Self.byMode(profile.calibrations)
         imageOrientation = profile.orientation
+        screwPlacement = simulated ? .simulated(orientation: profile.orientation) : profile.screwPlacement
         let mountCalibration = profile.mountCalibration
         source = Self.makeSource(simulated: simulated)
         guidance = makeGuidance()
@@ -538,6 +540,7 @@ final class LocalSession: ControlSurface {
         coordinator.refreshCalibrationState() // zoom and lens may differ
         source = Self.makeSource(simulated: enabled)
         calibrationMonitor.doubtAll() // a calibration for the simulated star doesn't fit the real one
+        loadScrewPlacement()
         guidance = makeGuidance()
         watchForInterruptions()
         if wasRunning { start() }
@@ -649,6 +652,7 @@ final class LocalSession: ControlSurface {
                 persistCalibrations()
                 calibrator = nil
                 calibrationMonitor.calibrated(result.mode)
+                moveScrews(to: result)
                 feedback.calibrationFinished()
             } else {
                 calibrator = cal
@@ -731,6 +735,7 @@ final class LocalSession: ControlSurface {
             return g
         }
         g.isCollimated = detector.isCollimated
+        g.pictureIsMirrored = trustedCalibration(for: analysisMode).flatMap(ScrewPlacement.isMirrored(in:))
         if !g.isCollimated, g.isCalibrated { g.calibrationDoubt = calibrationMonitor.doubt(for: analysisMode) }
         if !g.isCollimated, g.calibrationDoubt == nil, let c = calibrations[analysisMode], let e = estimate, e.mode == analysisMode, e.sampleCount >= 5 {
             g.instructions = GuidanceSolver.solve(error: GuidanceSolver.errorVector(e), calibration: c)
@@ -808,6 +813,7 @@ final class LocalSession: ControlSurface {
         calibrationMonitor.doubtAll() // the camera goes from one telescope to another
         calibrations = Self.byMode(profile.calibrations)
         imageOrientation = profile.orientation
+        loadScrewPlacement()
         // Camera first: whether the mount calibration is usable depends on the zoom and lens.
         if !usesSimulatedStar { setCameraSettings(profile.cameraSettings) }
         lastSavedMountCalibration = profile.mountCalibration
@@ -854,7 +860,11 @@ final class LocalSession: ControlSurface {
         imageOrientation = orientation
         // Calibrations are directions in the image: turn and mirror them with it.
         calibrations = calibrations.mapValues { $0.transformed(by: delta) }
-        updateActiveProfile { $0.orientation = orientation }
+        screwPlacement = screwPlacement?.transformed(by: delta)
+        updateActiveProfile {
+            $0.orientation = orientation
+            $0.screwPlacement = $0.screwPlacement?.transformed(by: delta)
+        }
         persistCalibrations()
         coordinator.transformCalibration(by: delta)
         // Measurements in the old orientation no longer apply.
@@ -1043,21 +1053,6 @@ final class LocalSession: ControlSurface {
         }
     }
 
-    /// Adjusts the exposure when automatic exposure is on and the frame is too dark or too bright.
-    /// - Parameters:
-    ///   - result: The frame's analysis.
-    ///   - now: The time.
-    private func runAutoExposure(_ result: AnalysisResult, now: Date) {
-        // Fine mode deliberately overexposes the core to show the rings; leave it manual.
-        guard autoExposure, analysisMode == .coarse, applyTask == nil,
-              now.timeIntervalSince(lastExposureChange) > 0.7,
-              let caps = cameraCapabilities, caps.manualExposure,
-              let next = ExposureAssistant.suggest(current: cameraSettings, capabilities: caps, result: result)
-        else { return }
-        lastExposureChange = now
-        setCameraSettings(next)
-    }
-
     /// Saves the camera settings: the simulated star's on their own, the camera's in the profile.
     private func persistSettings() {
         if usesSimulatedStar {
@@ -1075,6 +1070,67 @@ final class LocalSession: ControlSurface {
     private static func savedSimulatedSettings() -> CameraSettings {
         UserDefaults.standard.data(forKey: Keys.simulatedSettings)
             .flatMap { try? JSONDecoder().decode(CameraSettings.self, from: $0) } ?? .default
+    }
+}
+
+// MARK: - Automatic exposure
+
+extension LocalSession {
+    /// Adjusts the exposure when automatic exposure is on and the frame is too dark or too bright.
+    /// - Parameters:
+    ///   - result: The frame's analysis.
+    ///   - now: The time.
+    private func runAutoExposure(_ result: AnalysisResult, now: Date) {
+        // Fine mode deliberately overexposes the core to show the rings; leave it manual.
+        guard autoExposure, analysisMode == .coarse, applyTask == nil,
+              now.timeIntervalSince(lastExposureChange) > 0.7,
+              let caps = cameraCapabilities, caps.manualExposure,
+              let next = ExposureAssistant.suggest(current: cameraSettings, capabilities: caps, result: result)
+        else { return }
+        lastExposureChange = now
+        setCameraSettings(next)
+    }
+}
+
+// MARK: - Screws on the picture
+
+extension LocalSession {
+    /// Marks the screws on the picture and remembers where they are, except for the simulated star.
+    /// - Parameter placement: Where they are, or nil to stop marking them.
+    func setScrewPlacement(_ placement: ScrewPlacement?) {
+        var placement = placement
+        for mode in AnalysisMode.allCases {
+            if let calibration = trustedCalibration(for: mode) { placement?.learn(from: calibration) }
+        }
+        keepScrewPlacement(placement)
+        publishState()
+    }
+
+    /// Moves the marks to where a new calibration shows the screws.
+    /// - Parameter calibration: The calibration.
+    private func moveScrews(to calibration: ScrewCalibration) {
+        guard var placement = screwPlacement else { return }
+        placement.follow(calibration)
+        keepScrewPlacement(placement)
+    }
+
+    /// Shows the placement of the star in use: the profile's, or the simulated star's own.
+    private func loadScrewPlacement() {
+        screwPlacement = usesSimulatedStar ? .simulated(orientation: imageOrientation) : profileStore.active.screwPlacement
+    }
+
+    /// Takes over a placement, and saves it unless it is the simulated star's.
+    /// - Parameter placement: The placement, or nil.
+    private func keepScrewPlacement(_ placement: ScrewPlacement?) {
+        screwPlacement = placement
+        if !usesSimulatedStar { updateActiveProfile { $0.screwPlacement = placement } }
+    }
+
+    /// The calibration of a mode, if it fits as far as is known.
+    /// - Parameter mode: The mode.
+    /// - Returns: The calibration, or nil.
+    private func trustedCalibration(for mode: AnalysisMode) -> ScrewCalibration? {
+        calibrationMonitor.doubt(for: mode) == nil ? calibrations[mode] : nil
     }
 }
 

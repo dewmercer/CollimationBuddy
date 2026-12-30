@@ -37,6 +37,7 @@
                 </StackPanel>
                 <Button Content="{x:Bind Settings.CalibrateTitle, Mode=OneWay}" Style="{StaticResource WideButton}" Command="{x:Bind Settings.CalibrateCommand}" />
                 <Button x:Name="ClearScrews" Content="Clear Screw Calibration" Style="{StaticResource WideButton}" Command="{x:Bind Settings.ClearCalibrationCommand}" />
+                <Button Content="Mark Screws on the Picture" Style="{StaticResource WideButton}" Click="OnPlaceScrews" />
                 <CheckBox Content="Sound When Collimated" IsChecked="{x:Bind Settings.SoundCues, Mode=TwoWay}" />
             </StackPanel>
             <TextBlock Text="{x:Bind Settings.ToleranceText, Mode=OneWay}" Style="{StaticResource SectionNote}" />

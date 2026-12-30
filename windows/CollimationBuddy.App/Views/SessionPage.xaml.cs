@@ -55,7 +55,13 @@ public sealed partial class SessionPage : UserControl
         Guidance.Children.Add(new GuidanceView(session));
         Panels.Children.Add(mountView);
         Panels.Children.Add(new CameraView(session));
-        Panels.Children.Add(new SettingsView(session));
+        var settings = new SettingsView(session);
+        settings.PlaceScrewsAsked += PlaceScrews;
+        Panels.Children.Add(settings);
+        var placing = new ScrewPlacementPanel(session);
+        placing.Finished += EndPlacingScrews;
+        Live.AngleChosen += placing.Placement.Place;
+        PlacingPlace.Child = placing;
         mountView.FindStarAsked += ShowStarGuide;
         ShowTab();
         Live.LayoutChanged += PlaceArrows;
@@ -80,6 +86,24 @@ public sealed partial class SessionPage : UserControl
         _ = view.Guide.OpenAsync();
         try { await Dialogs.ShowPanelAsync("Stars", view, this); }
         finally { view.Guide.Dispose(); }
+    }
+
+    /// <summary>Lets the user show where the screws are. The arrows would be in the way, unless the mount is moving.</summary>
+    private void PlaceScrews()
+    {
+        if (isWide != true) Side.Visibility = Visibility.Collapsed;
+        EndJog();
+        Live.IsPlacingScrews = true;
+        PlacingPlace.Visibility = Visibility.Visible;
+        JogPlace.Visibility = Show.Unless(session.Mount.Activity.Kind == MountActivityKind.Idle);
+    }
+
+    /// <summary>The user is done placing the screws.</summary>
+    private void EndPlacingScrews()
+    {
+        Live.IsPlacingScrews = false;
+        PlacingPlace.Visibility = Visibility.Collapsed;
+        JogPlace.Visibility = Visibility.Visible;
     }
 
     /// <summary>Marks the session's mode.</summary>

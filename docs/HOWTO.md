@@ -112,11 +112,27 @@ After screw C, the app knows how each screw moves the pattern. If calibration fa
 
 <br clear="right">
 
+### Mark the screws on the picture
+
+<img src="images/screw-placing.png" width="260" align="right" alt="Placing screw A: the picture with marks A, B and C around the star, and the question Where is screw A?">
+
+The app can draw screws A, B and C around the star, in the directions they have on the real telescope. It needs your help once:
+
+1. Choose **Settings › Mark Screws on the Picture**.
+2. Defocus the star to a donut, and hold a finger in front of the telescope, reaching in from the tube's edge toward screw **A**. One side of the ring goes dark.
+3. Tap that side of the ring. You can drag to adjust.
+4. Set **Picture Is Mirrored**: on with a star diagonal, off without one. If you flipped the image in Settings, choose the other way around. When the screws are calibrated, the app knows this from the calibration, and shows it instead of asking.
+5. Tap **Done**.
+
+The marks belong to the telescope profile. If you turn the phone on the eyepiece, recalibrate, and the marks turn along. Place screw A again if you defocus to the other side of focus, because the shadows then change sides. While the app isn't sure that the phone is where it was, it hides the marks.
+
 ## 4. Follow the instructions
 
 <img src="images/instructions.png" width="260" align="right" alt="Screw instructions: Screw B tighten 1/2 turn, Screw A tighten 7/16 turn">
 
 After calibration, the guidance panel shows one or two screws and how far to turn each, for example **Screw B: tighten 1/2 turn**. The app prefers tightening, as Celestron recommends keeping the screws snug.
+
+If you marked the screws on the picture, the screws to turn are pointed out there too, each with a curved arrow and how far to turn it ([example](images/screw-marks.png)).
 
 1. **Make the first adjustment.** If the app says the correction is big, do about half of it, then check again.
 2. **Recenter the star** if it moved.
@@ -124,6 +140,8 @@ After calibration, the guidance panel shows one or two screws and how far to tur
 4. Repeat. The turns get smaller as you get close.
 
 If the app says **The reading got worse**, check that you turned the right screw the right way. If you did, the phone or camera has probably turned: tap **Recalibrate**. If you didn't, tap **Keep Going** and follow the new instruction.
+
+The screw to turn is also marked on the image once you have [shown the app where the screws are](#mark-the-screws-on-the-picture): yellow to tighten, orange to loosen, with the amount beside it.
 
 With the simulated star, an **Apply** button next to each instruction turns the simulated screw for you. With a real telescope you turn the screw yourself.
 

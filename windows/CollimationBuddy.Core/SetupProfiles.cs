@@ -38,9 +38,11 @@ public sealed record SetupProfile
     /// <param name="cameraSettings">Real-camera settings. Default <see cref="CameraSettings.Default"/>.</param>
     /// <param name="mountCalibration">The mount calibration, or null.</param>
     /// <param name="id">The id. Default a new random UUID.</param>
+    /// <param name="screwPlacement">Where the screws are on the picture, or null when not shown yet.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="name"/> is null.</exception>
     public SetupProfile(string name, IEnumerable<ScrewCalibration>? calibrations = null, ImageOrientation? orientation = null,
-        CameraSettings? cameraSettings = null, MountCalibration? mountCalibration = null, Guid? id = null)
+        CameraSettings? cameraSettings = null, MountCalibration? mountCalibration = null, Guid? id = null,
+        ScrewPlacement? screwPlacement = null)
     {
         Id = id ?? Guid.NewGuid();
         Name = name;
@@ -48,6 +50,7 @@ public sealed record SetupProfile
         Orientation = orientation ?? new ImageOrientation();
         CameraSettings = cameraSettings ?? CameraSettings.Default;
         MountCalibration = mountCalibration;
+        ScrewPlacement = screwPlacement;
     }
 
     /// <summary>Used by the JSON reader, which then sets every property (so a missing key can be rejected, as Swift does).</summary>
@@ -101,12 +104,16 @@ public sealed record SetupProfile
     /// <summary>The mount calibration, or null.</summary>
     public MountCalibration? MountCalibration { get; init; }
 
+    /// <summary>Where the screws are on the picture, or null until the user has shown it (omitted from JSON).</summary>
+    public ScrewPlacement? ScrewPlacement { get; init; }
+
     /// <summary>Value equality that compares the calibrations by content, as Swift's array equality does.</summary>
     /// <param name="other">The other profile.</param>
     /// <returns>True when every field is equal.</returns>
     public bool Equals(SetupProfile? other) =>
         other is not null && Id == other.Id && Name == other.Name && Calibrations.SequenceEqual(other.Calibrations)
-        && Orientation == other.Orientation && CameraSettings == other.CameraSettings && Equals(MountCalibration, other.MountCalibration);
+        && Orientation == other.Orientation && CameraSettings == other.CameraSettings && Equals(MountCalibration, other.MountCalibration)
+        && ScrewPlacement == other.ScrewPlacement;
 
     /// <summary>Hash consistent with <see cref="Equals(SetupProfile?)"/>.</summary>
     /// <returns>The hash code.</returns>

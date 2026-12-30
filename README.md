@@ -62,7 +62,8 @@ ToupTek's and QHYCCD's SDKs come without a licence that allows redistributing th
 1. Attach the iPhone to a medium-power eyepiece, open Collimation Buddy and choose **Scope Camera**.
 2. Center a bright star (or an artificial star in **Day** mode) and defocus it into a donut about a quarter of the screen across.
 3. Tap **Calibrate** and tighten each secondary screw by the small amount asked, so the app learns how your screws move the pattern.
-4. Follow the screw instructions until the app says **Collimated**, then switch to **Fine**, focus until the **Focus** meter's star size is smallest, calibrate again and repeat for the final touch.
+4. To see the screws on the picture, choose **Mark Screws on the Picture** in Settings and tap where the shadow of a finger at screw A falls. The app then marks the screw to turn, and which way.
+5. Follow the screw instructions until the app says **Collimated**, then switch to **Fine**, focus until the **Focus** meter's star size is smallest, calibrate again and repeat for the final touch.
 
 The zoomed view of the star in the corner of the image helps judge the rings by eye (**Settings › Display › Zoomed Star** turns it off on that device).
 

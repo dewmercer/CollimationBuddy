@@ -19,6 +19,8 @@ public struct SetupProfile: Codable, Sendable, Equatable, Identifiable {
     /// Real-camera settings (the simulated star keeps its own, outside profiles).
     public var cameraSettings: CameraSettings
     public var mountCalibration: MountCalibration?
+    /// Where the screws are on the picture, or nil until the user has shown it.
+    public var screwPlacement: ScrewPlacement?
 
     /// A telescope profile.
     /// - Parameters:
@@ -28,15 +30,17 @@ public struct SetupProfile: Codable, Sendable, Equatable, Identifiable {
     ///   - orientation: How to turn and mirror the image.
     ///   - cameraSettings: The camera settings to start with.
     ///   - mountCalibration: How the mount moves the star, or nil when not calibrated.
+    ///   - screwPlacement: Where the screws are on the picture, or nil when not shown yet.
     public init(id: UUID = UUID(), name: String, calibrations: [ScrewCalibration] = [],
                 orientation: ImageOrientation = ImageOrientation(), cameraSettings: CameraSettings = .default,
-                mountCalibration: MountCalibration? = nil) {
+                mountCalibration: MountCalibration? = nil, screwPlacement: ScrewPlacement? = nil) {
         self.id = id
         self.name = name
         self.calibrations = calibrations
         self.orientation = orientation
         self.cameraSettings = cameraSettings
         self.mountCalibration = mountCalibration
+        self.screwPlacement = screwPlacement
     }
 }
 

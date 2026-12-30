@@ -186,6 +186,7 @@ public sealed partial class ScopeSession
         _ = coordinator.RefreshCalibrationState(); // zoom and lens may differ
         source = MakeSource();
         calibrationMonitor.DoubtAll(); // a calibration for the simulated star doesn't fit the real one
+        LoadScrewPlacement();
         RefreshGuidance();
         if (wasRunning) Start();
     }

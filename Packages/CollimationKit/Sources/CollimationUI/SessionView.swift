@@ -20,6 +20,8 @@ public struct SessionView<S: ControlSurface>: View {
     @State private var showControls = false
     @State private var showMount = false
     @State private var showSettings = false
+    /// The user is showing where the screws are on the picture.
+    @State private var placingScrews = false
     /// Arrow key held down (hardware keyboard / Mac): jogs like the on-screen pad.
     @State private var heldKey: JogDirection?
     @FocusState private var focused: Bool
@@ -56,7 +58,7 @@ public struct SessionView<S: ControlSurface>: View {
                     imageArea(withSidebar: true)
                     Divider()
                     SessionSidebar(surface: surface, connectedTo: connectedTo, onDisconnect: onDisconnect,
-                                   tab: $sidebarTab)
+                                   placeScrews: { placingScrews = true }, tab: $sidebarTab)
                         .frame(width: Self.sidebarWidth)
                 }
             } else {
@@ -117,7 +119,7 @@ public struct SessionView<S: ControlSurface>: View {
         #endif
         .sheet(isPresented: $showSettings) {
             NavigationStack {
-                SettingsPanel(surface: surface, onDisconnect: onDisconnect)
+                SettingsPanel(surface: surface, placeScrews: { placingScrews = true }, onDisconnect: onDisconnect)
                     .navigationTitle("Settings")
                     #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
@@ -169,7 +171,8 @@ public struct SessionView<S: ControlSurface>: View {
     /// - Returns: The view.
     private func imageArea(withSidebar: Bool) -> some View {
         SessionImageArea(surface: surface, connectedTo: connectedTo, onDisconnect: onDisconnect, withSidebar: withSidebar,
-                         showControls: $showControls, showMount: $showMount, showSettings: $showSettings)
+                         showControls: $showControls, showMount: $showMount, showSettings: $showSettings,
+                         placingScrews: $placingScrews)
     }
 
     /// The direction of an arrow key.
@@ -200,6 +203,7 @@ private struct SessionImageArea<S: ControlSurface>: View {
     @Binding var showControls: Bool
     @Binding var showMount: Bool
     @Binding var showSettings: Bool
+    @Binding var placingScrews: Bool
     @AppStorage("showStarInset") private var showStarInset = true
     /// Global edges of the panels over the image, to keep the jog arrows clear of them.
     @State private var topPanelsBottom: CGFloat = 0
@@ -210,7 +214,18 @@ private struct SessionImageArea<S: ControlSurface>: View {
             LiveStarView(image: surface.latestImage, result: surface.latestResult, estimate: surface.estimate,
                          tolerance: surface.tolerance)
                 .ignoresSafeArea()
-            if surface.mount.connection.isConnected {
+            if placingScrews {
+                ScrewPlacementView(surface: surface, imageSize: imageSize,
+                                   topPanelsBottom: topPanelsBottom, bottomPanelsTop: bottomPanelsTop)
+                    .ignoresSafeArea()
+            } else if let placement = surface.screwPlacement, let outline = surface.latestResult?.outline {
+                ScrewMarksView(marks: placement.marks(for: surface.guidance), outline: outline, imageSize: imageSize,
+                               topPanelsBottom: topPanelsBottom,
+                               bottomPanelsTop: withSidebar ? .infinity : bottomPanelsTop)
+                    .ignoresSafeArea() // same frame as the image
+            }
+            // While placing the screws, the arrows would be in the way; a mount that moves keeps them.
+            if surface.mount.connection.isConnected, !placingScrews || surface.mount.activity != .idle {
                 MountOverlay(surface: surface, imageSize: imageSize,
                              topPanelsBottom: topPanelsBottom,
                              bottomPanelsTop: withSidebar ? .infinity : bottomPanelsTop)
@@ -249,9 +264,13 @@ private struct SessionImageArea<S: ControlSurface>: View {
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { topPanelsBottom = $0 }
                 Spacer()
-                if !withSidebar {
+                if placingScrews {
+                    ScrewPlacementPanel(surface: surface) { placingScrews = false }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { bottomPanelsTop = $0 }
+                } else if !withSidebar {
                     VStack {
-                        GuidancePanel(surface: surface)
+                        GuidancePanel(surface: surface) { placingScrews = true }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         controlBar
                     }
@@ -406,6 +425,8 @@ struct SessionSidebar<S: ControlSurface>: View {
     let surface: S
     var connectedTo: String?
     var onDisconnect: (() -> Void)?
+    /// Lets the user show where the screws are on the picture.
+    let placeScrews: () -> Void
     @Binding var tab: SessionSidebarTab
 
     var body: some View {
@@ -437,7 +458,7 @@ struct SessionSidebar<S: ControlSurface>: View {
                     .labelsHidden()
                     ObservingModeButton(surface: surface)
                 }
-                GuidancePanel(surface: surface)
+                GuidancePanel(surface: surface, placeScrews: placeScrews)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Picker("Panel", selection: $tab) {
                     ForEach(SessionSidebarTab.allCases) { Text($0.title).tag($0) }
@@ -451,7 +472,7 @@ struct SessionSidebar<S: ControlSurface>: View {
                 switch tab {
                 case .mount: MountPanel(surface: surface)
                 case .camera: CameraControlsView(surface: surface)
-                case .settings: SettingsPanel(surface: surface, onDisconnect: onDisconnect, isEmbedded: true)
+                case .settings: SettingsPanel(surface: surface, placeScrews: placeScrews, onDisconnect: onDisconnect, isEmbedded: true)
                 }
             }
             .frame(maxHeight: .infinity)

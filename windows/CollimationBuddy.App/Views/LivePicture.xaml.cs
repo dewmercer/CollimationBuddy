@@ -12,6 +12,7 @@ using CollimationBuddy.ViewModels.Drawing;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
@@ -39,17 +40,34 @@ public sealed partial class LivePicture : UserControl
     /// <summary>Whether a drawing is waiting for the screen to have time.</summary>
     private bool isWaiting;
 
+    /// <summary>Backs <see cref="IsPlacingScrews"/>.</summary>
+    private bool isPlacingScrews;
+
     /// <summary>Creates the view.</summary>
     public LivePicture() => InitializeComponent();
 
     /// <summary>Raised after each drawing, with the bitmap and the part that holds the star.</summary>
     internal event Action<WriteableBitmap?, PixelRect?>? Drawn;
 
+    /// <summary>Raised when the user has shown where screw A is: its direction in radians, clockwise from the right.</summary>
+    internal event Action<double>? AngleChosen;
+
     /// <summary>Raised when the picture has moved or changed size.</summary>
     internal event Action? LayoutChanged;
 
     /// <summary>Where the picture is; null when there is none.</summary>
     internal PictureLayout? PictureLayout { get; private set; }
+
+    /// <summary>Whether a click shows where screw A is.</summary>
+    internal bool IsPlacingScrews
+    {
+        get => isPlacingScrews;
+        set
+        {
+            isPlacingScrews = value;
+            DrawSoon();
+        }
+    }
 
     /// <summary>Shows a session's pictures.</summary>
     /// <param name="shownSession">The session.</param>
@@ -59,7 +77,8 @@ public sealed partial class LivePicture : UserControl
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(ScopeSession.LatestImage) or nameof(ScopeSession.LatestResult) or nameof(ScopeSession.StatusMessage)
-                or nameof(ScopeSession.Estimate) or nameof(ScopeSession.Tolerance)) DrawSoon();
+                or nameof(ScopeSession.Estimate) or nameof(ScopeSession.Tolerance)
+                or nameof(ScopeSession.Guidance) or nameof(ScopeSession.ScrewPlacement)) DrawSoon();
         };
         NightTheme.Changed += DrawSoon;
         DrawSoon();
@@ -102,10 +121,36 @@ public sealed partial class LivePicture : UserControl
             Canvas.SetTop(Screen, at.Y);
             foreach (OverlayShape shape in OverlayScene.Build(session.LatestResult, session.Estimate, session.Tolerance, at))
                 Overlay.Children.Add(Element(shape));
+            DrawScrews(image!, at);
         }
         if (PictureLayout != before) LayoutChanged?.Invoke();
         Drawn?.Invoke(bitmap, image is not null && session?.LatestResult is { } r && r.ImageWidth == image.Width && r.ImageHeight == image.Height
             ? StarCrop.Rect(r) : null);
+    }
+
+    /// <summary>Draws the screws around the star.</summary>
+    /// <param name="image">The picture.</param>
+    /// <param name="at">Where it is.</param>
+    private void DrawScrews(LumaImage image, PictureLayout at)
+    {
+        if (session?.ScrewPlacement is not { } placement) return;
+        Circle? outline = IsPlacingScrews ? ScrewScene.OutlineForPlacing(image, session.LatestResult) : session.LatestResult?.Outline();
+        if (outline is not { } around) return;
+        // While they are placed, all three show, also when the camera may have moved.
+        foreach (ScrewFigure figure in ScrewScene.Build(placement.Marks(IsPlacingScrews ? new GuidanceState() : session.Guidance), around, at))
+            ScrewDiagram.DrawMark(Overlay, figure, at);
+    }
+
+    /// <summary>A click on the picture; it shows where screw A is while the screws are placed.</summary>
+    /// <param name="sender">This view.</param>
+    /// <param name="e">Where.</param>
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!IsPlacingScrews || PictureLayout is not { } at || session?.LatestImage is not { } image) return;
+        Windows.Foundation.Point p = e.GetCurrentPoint(this).Position;
+        if (ScrewScene.AngleAt(new Point2(p.X, p.Y), ScrewScene.OutlineForPlacing(image, session.LatestResult), at) is not { } angle) return;
+        e.Handled = true;
+        AngleChosen?.Invoke(angle);
     }
 
     /// <summary>Copies a picture to the bitmap, unless it is there already.</summary>

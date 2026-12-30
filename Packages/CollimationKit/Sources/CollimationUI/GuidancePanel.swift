@@ -12,12 +12,17 @@ import SwiftUI
 /// Shows the screw calibration wizard, the screw instructions, or the collimated state.
 public struct GuidancePanel<S: ControlSurface>: View {
     let surface: S
+    /// Lets the user show where the screws are on the picture.
+    var placeScrews: () -> Void
     @AppStorage(VoiceCommandSettings.key) private var listenForDone = false
 
     /// The guidance of a session.
-    /// - Parameter surface: The session.
-    public init(surface: S) {
+    /// - Parameters:
+    ///   - surface: The session.
+    ///   - placeScrews: Lets the user show where the screws are on the picture.
+    public init(surface: S, placeScrews: @escaping () -> Void) {
         self.surface = surface
+        self.placeScrews = placeScrews
     }
 
     private var g: GuidanceState { surface.guidance }
@@ -121,6 +126,10 @@ public struct GuidancePanel<S: ControlSurface>: View {
                     Text("Make the first adjustment, recenter the star if needed, and let the reading settle.")
                         .font(.caption).foregroundStyle(.secondaryText)
                 }
+                if surface.screwPlacement == nil {
+                    Button("Mark Screws on the Picture", action: placeScrews)
+                        .font(.callout)
+                }
             }
         }
     }
@@ -211,24 +220,40 @@ public struct ScrewDiagram: View {
                 ctx.draw(Text(id.label).font(.system(size: max(8, 0.2 * r), weight: .bold)).foregroundStyle(on ? .black : .white),
                          at: p)
                 if on {
-                    // Curved arrow showing the turn direction.
-                    var arc = Path()
-                    let ar = dot * 1.9
-                    let (s0, e0) = tighten ? (Angle.degrees(-150), Angle.degrees(60)) : (Angle.degrees(60), Angle.degrees(-150))
-                    let (s, e) = (s0 + .radians(rotation), e0 + .radians(rotation))
-                    arc.addArc(center: p, radius: ar, startAngle: s, endAngle: e, clockwise: !tighten)
-                    ctx.stroke(arc, with: .color(tighten ? .yellow : .orange), lineWidth: 1.5)
-                    let tip = CGPoint(x: p.x + ar * cos(e.radians), y: p.y + ar * sin(e.radians))
-                    let dir = e.radians + (tighten ? .pi / 2 : -.pi / 2)
-                    var head = Path()
-                    for side in [-0.5, 0.5] {
-                        head.move(to: tip)
-                        head.addLine(to: CGPoint(x: tip.x - 0.12 * r * cos(dir + side), y: tip.y - 0.12 * r * sin(dir + side)))
-                    }
-                    ctx.stroke(head, with: .color(tighten ? .yellow : .orange), lineWidth: 1.5)
+                    Self.drawTurn(in: ctx, around: p, radius: dot * 1.9, head: 0.12 * r, tighten: tighten, rotation: rotation)
                 }
             }
         }
         .accessibilityLabel(highlighted.map { "Screw \($0.label)" } ?? "Secondary screws")
+    }
+
+    /// The color of a screw to turn.
+    /// - Parameter tighten: Whether to tighten it.
+    /// - Returns: Yellow for tightening, orange for loosening.
+    static func color(tighten: Bool) -> Color { tighten ? .yellow : .orange }
+
+    /// Draws the curved arrow that shows which way to turn a screw, as seen from the front.
+    /// - Parameters:
+    ///   - ctx: Where to draw.
+    ///   - center: The middle of the screw.
+    ///   - radius: The arrow's distance from the middle, in points.
+    ///   - head: The length of the arrow's head, in points.
+    ///   - tighten: Whether to turn it clockwise.
+    ///   - rotation: How far the arrow's gap is turned, in radians.
+    static func drawTurn(in ctx: GraphicsContext, around center: CGPoint, radius: CGFloat, head: CGFloat,
+                         tighten: Bool, rotation: Double = 0) {
+        let (s0, e0) = tighten ? (Angle.degrees(-150), Angle.degrees(60)) : (Angle.degrees(60), Angle.degrees(-150))
+        let (s, e) = (s0 + .radians(rotation), e0 + .radians(rotation))
+        var arc = Path()
+        arc.addArc(center: center, radius: radius, startAngle: s, endAngle: e, clockwise: !tighten)
+        ctx.stroke(arc, with: .color(color(tighten: tighten)), lineWidth: 1.5)
+        let tip = CGPoint(x: center.x + radius * cos(e.radians), y: center.y + radius * sin(e.radians))
+        let dir = e.radians + (tighten ? .pi / 2 : -.pi / 2)
+        var path = Path()
+        for side in [-0.5, 0.5] {
+            path.move(to: tip)
+            path.addLine(to: CGPoint(x: tip.x - head * cos(dir + side), y: tip.y - head * sin(dir + side)))
+        }
+        ctx.stroke(path, with: .color(color(tighten: tighten)), lineWidth: 1.5)
     }
 }

@@ -98,7 +98,7 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO \
             | tee "$RUNNER_TEMP/build-iOS.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-iOS.log"
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-iOS.log" || .github/scripts/explain-build-failure.sh "$RUNNER_TEMP/build-iOS.log"
       - name: Build macOS
         if: ${{ !cancelled() }}
         run: |
@@ -108,4 +108,4 @@ jobs:
             -destination "platform=macOS" \
             CODE_SIGNING_ALLOWED=NO \
             | tee "$RUNNER_TEMP/build-macOS.log" | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-macOS.log"
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build-macOS.log" || .github/scripts/explain-build-failure.sh "$RUNNER_TEMP/build-macOS.log"
