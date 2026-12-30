@@ -54,9 +54,17 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # Encryption is only CryptoKit (part of the OS): exempt, so no export-compliance questions per build.
         ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: CollimationBuddy/Support/CollimationBuddy.entitlements
+      properties:
+        # Other apps of the same developer read the calibrations here (SharedCalibrations.swift).
+        com.apple.security.application-groups:
+          - group.org.davemercer.telescope
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.CollimationBuddy
+        # Automatic signing registers the App Group with Apple and puts it in the profile.
+        REGISTER_APP_GROUPS: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Collimation Buddy
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -173,6 +181,9 @@ targets:
         # to an app with a group of its own, which makes Xcode sign it with a provisioning profile.
         keychain-access-groups:
           - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+        # Other apps of the same developer read the calibrations here (SharedCalibrations.swift).
+        com.apple.security.application-groups:
+          - group.org.davemercer.telescope
         # ToupTek's and QHYCCD's SDKs are not shipped (no licence to redistribute them); the app
         # loads them from where the user installed them (Camera/InstalledLibrary.swift). That
         # needs read access to those folders and permission to load libraries signed by others.
@@ -191,6 +202,8 @@ targets:
         PRODUCT_NAME: CollimationBuddy
         # Same ID as the iPhone app: one App Store record for both (universal purchase).
         PRODUCT_BUNDLE_IDENTIFIER: org.davemercer.CollimationBuddy
+        # Automatic signing registers the App Group with Apple and puts it in the profile.
+        REGISTER_APP_GROUPS: YES
         # Not generated: Xcode would override CFBundleName with PRODUCT_NAME.
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

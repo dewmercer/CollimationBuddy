@@ -66,6 +66,9 @@ final class LocalSession: ControlSurface {
     /// Telescope profiles; the active one holds calibrations, orientation, camera settings and
     /// the mount calibration.
     @ObservationIgnored private var profileStore: ProfileStore
+    /// Lets the developer's other apps on this device read the calibrations.
+    @ObservationIgnored private var sharing = CalibrationSharing(defaults: .standard, file: SharedCalibrations.file(),
+                                                                 device: LocalSession.deviceModel)
     private(set) var profiles: [ProfileSummary] = []
     private(set) var activeProfileID: UUID?
     /// Collimation sessions per profile, kept on this iPhone.
@@ -180,6 +183,7 @@ final class LocalSession: ControlSurface {
         mount = coordinator.state
         setUpStarGuide()
         publishProfiles()
+        sharing.share(profileStore)
     }
 
     /// Makes the source of the frames.
@@ -749,13 +753,6 @@ final class LocalSession: ControlSurface {
 
     // MARK: Profiles
 
-    /// Changes the active profile and saves it.
-    /// - Parameter change: Makes the change.
-    private func updateActiveProfile(_ change: (inout SetupProfile) -> Void) {
-        change(&profileStore.active)
-        ProfilePersistence.save(profileStore, to: .standard)
-    }
-
     /// Shows the profiles as they are now.
     private func publishProfiles() {
         profiles = profileStore.summaries
@@ -797,7 +794,7 @@ final class LocalSession: ControlSurface {
             publishState()
             return
         }
-        ProfilePersistence.save(profileStore, to: .standard)
+        saveProfiles()
         publishProfiles()
         if profileStore.activeID != before { loadActiveProfile() }
         publishState()
@@ -1152,4 +1149,23 @@ extension LocalSession {
 extension LocalSession {
     /// Where the mode is saved; the role choice reads it too, for its colors.
     nonisolated static let observingModeKey = "observingMode"
+}
+
+// MARK: - Saving profiles
+
+extension LocalSession {
+    /// Changes the active profile and saves it.
+    /// - Parameter change: Makes the change.
+    private func updateActiveProfile(_ change: (inout SetupProfile) -> Void) {
+        let before = profileStore.active
+        change(&profileStore.active)
+        if usesSimulatedStar { sharing.noteSimulated(from: before, to: profileStore.active) }
+        saveProfiles()
+    }
+
+    /// Saves the profiles, and shares their calibrations with the developer's other apps.
+    private func saveProfiles() {
+        ProfilePersistence.save(profileStore, to: .standard)
+        sharing.share(profileStore)
+    }
 }

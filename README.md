@@ -108,6 +108,7 @@ It re-analyzes every frame and reports the measurement spread (seeing) and wheth
 
   Run its tests with `swift test`.
 * `CollimationBuddyUITests` drive the app in the Simulator with a simulated star and mount (`xcodebuild test -scheme CollimationBuddy`). `RemoteFlowUITests` runs only when a scope camera is running in another Simulator; see the comment in that file.
+* Other apps by the same developer can read the calibrations through an App Group: [docs/SHARED_CALIBRATIONS.md](docs/SHARED_CALIBRATIONS.md) describes the file and how to read it.
 * Mount automation tests run in virtual time (`VirtualMountClock`), so timed moves are exact and the tests are fast and do not depend on machine load.
 * `Vendor/ZWO` (ZWO ASI camera SDK, MIT), `Vendor/PlayerOne` (Player One Camera SDK, permissive with notice) and `Vendor/libusb` (libusb, LGPL-2.1, dynamically linked and unmodified, used by both SDKs) are vendored for the Mac app's camera support, and ZWO's Windows library for the Windows app; `Tools/vendor-zwo-sdk.sh` and `Tools/vendor-playerone-sdk.sh` rebuild them. Their licence texts are bundled in the Mac app and credited in Settings › About Collimation Buddy. That About box, also on the app's first screen, links to this project, the user guide and the privacy policy too.
 * `Tools/render-app-icon.sh` regenerates the Airy disk app icons.
